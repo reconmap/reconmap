@@ -37,7 +37,7 @@ public class TasksControllerUpdateAssigneeTests
             """;
         var requestModel = JsonSerializer.Deserialize<ProjectTask>(body, new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
 
-        var controller = new TasksController(db, new TaskService(db))
+        var controller = new TasksController(db, new TaskService(db), new TestAccessScope())
         {
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
         };

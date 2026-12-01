@@ -48,8 +48,16 @@ public class FindingsController(
         var dbModel = await _dbContext.Findings.FindAsync(id);
         if (dbModel == null) return NotFound();
 
+        // The authorisation filter only sees the finding's current project, not the body,
+        // so moving it to another project is checked here against the target project.
+        if (finding.ProjectId != dbModel.ProjectId && !await accessScope.CanAccessProjectAsync(finding.ProjectId))
+            return Forbid();
+
         _dbContext.Entry(dbModel).CurrentValues.SetValues(finding);
         _dbContext.Entry(dbModel).Property(x => x.Id).IsModified = false;
+        // Authorship and template status cannot be changed through this endpoint.
+        _dbContext.Entry(dbModel).Property(x => x.CreatedById).IsModified = false;
+        _dbContext.Entry(dbModel).Property(x => x.IsTemplate).IsModified = false;
         await _dbContext.SaveChangesAsync();
 
         HttpContext.Items["AuditData"] = new { id };

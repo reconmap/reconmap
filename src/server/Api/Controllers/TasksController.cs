@@ -4,6 +4,7 @@ using Reconmap.Api.Common.Extensions;
 using Reconmap.Api.Domain.AuditActions;
 using Reconmap.Api.Domain.Entities;
 using Reconmap.Api.Infrastructure.Persistence;
+using Reconmap.Api.Infrastructure.Security;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -11,7 +12,8 @@ namespace Reconmap.Api.Controllers;
 
 [Route("api/[controller]")]
 [ApiController]
-public class TasksController(AppDbContext dbContext, ITaskService taskService) : AppController(dbContext)
+public class TasksController(AppDbContext dbContext, ITaskService taskService, IRequestAccessScope accessScope)
+    : AppController(dbContext)
 {
     [HttpPost]
     [Audit(AuditActions.Created, "Task")]
@@ -33,8 +35,15 @@ public class TasksController(AppDbContext dbContext, ITaskService taskService) :
         var dbModel = await dbContext.Tasks.FindAsync(id);
         if (dbModel == null) return NotFound();
 
+        // The authorisation filter only sees the task's current project, not the body,
+        // so moving it to another project is checked here against the target project.
+        if (requestModel.ProjectId != dbModel.ProjectId && !await accessScope.CanAccessProjectAsync(requestModel.ProjectId))
+            return Forbid();
+
         dbContext.Entry(dbModel).CurrentValues.SetValues(requestModel);
         dbContext.Entry(dbModel).Property(x => x.Id).IsModified = false;
+        // Authorship cannot be changed through this endpoint.
+        dbContext.Entry(dbModel).Property(x => x.CreatedById).IsModified = false;
 
         await dbContext.SaveChangesAsync();
 

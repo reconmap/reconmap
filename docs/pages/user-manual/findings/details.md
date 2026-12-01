@@ -19,3 +19,7 @@ From the finding details view, you can:
 - Map the finding to CVE IDs.
 
 The finding details view is where you can document findings and evidence of exploitation.
+
+## Moving a finding to another project
+
+When editing a finding, you can change its **Project** to any project you have access to. Moving it to a project you are not a member of is rejected. Administrators and superusers can move findings to any project. The finding's author (**Created by**) and whether it is a template cannot be changed after it is created.

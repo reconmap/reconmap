@@ -29,7 +29,7 @@ public class TasksControllerTests
         );
         await db.SaveChangesAsync();
 
-        var controller = new TasksController(db, new TaskService(db));
+        var controller = new TasksController(db, new TaskService(db), new TestAccessScope());
 
         var result = await controller.GetMany(null, null, null, null, "network");
 
@@ -49,7 +49,7 @@ public class TasksControllerTests
         );
         await db.SaveChangesAsync();
 
-        var controller = new TasksController(db, new TaskService(db));
+        var controller = new TasksController(db, new TaskService(db), new TestAccessScope());
 
         var result = await controller.GetMany(null, null, null, null, null);
 
@@ -68,7 +68,7 @@ public class TasksControllerTests
         );
         await db.SaveChangesAsync();
 
-        var controller = new TasksController(db, new TaskService(db));
+        var controller = new TasksController(db, new TaskService(db), new TestAccessScope());
 
         var result = await controller.GetMany(null, null, null, null, null, assignedToId: 7);
 
@@ -92,7 +92,7 @@ public class TasksControllerTests
         );
         await db.SaveChangesAsync();
 
-        var controller = new TasksController(db, new TaskService(db));
+        var controller = new TasksController(db, new TaskService(db), new TestAccessScope());
 
         var result = await controller.GetMany(null, null, null, null, null, projectIsArchived: 0);
 
@@ -113,7 +113,7 @@ public class TasksControllerTests
         );
         await db.SaveChangesAsync();
 
-        var controller = new TasksController(db, new TaskService(db));
+        var controller = new TasksController(db, new TaskService(db), new TestAccessScope());
 
         var result = await controller.GetMany(2, null, null, null, null);
 
