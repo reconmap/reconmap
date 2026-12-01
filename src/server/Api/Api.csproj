@@ -14,27 +14,27 @@
     <ItemGroup>
         <PackageReference Include="AspNetCore.HealthChecks.Rabbitmq" Version="9.0.0" />
         <PackageReference Include="AspNetCore.HealthChecks.Redis" Version="9.0.0" />
-        <PackageReference Include="AWSSDK.S3" Version="4.0.104.4" />
+        <PackageReference Include="AWSSDK.S3" Version="4.1.3.1" />
         <PackageReference Include="Azure.AI.OpenAI" Version="2.1.0" />
         <PackageReference Include="DocumentFormat.OpenXml" Version="3.5.1" />
         <PackageReference Include="EFCore.NamingConventions" Version="10.0.1" />
-        <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.13" />
-        <PackageReference Include="Microsoft.AspNetCore.DataProtection.StackExchangeRedis" Version="10.0.13" />
-        <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.13" GeneratePathProperty="true" />
-        <PackageReference Include="Microsoft.Extensions.AI" Version="10.11.0" />
-        <PackageReference Include="Microsoft.Extensions.AI.OpenAI" Version="10.11.0" />
-        <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" Version="10.0.13" />
-        <PackageReference Include="Microsoft.Extensions.Http.Resilience" Version="10.11.0" />
-        <PackageReference Include="ModelContextProtocol.AspNetCore" Version="2.2.0" />
-        <PackageReference Include="OllamaSharp" Version="5.5.0" />
-        <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.3" />
-        <PackageReference Include="RabbitMQ.Client" Version="7.2.2" />
-        <PackageReference Include="Sarif.Sdk" Version="5.8.0" />
-        <PackageReference Include="Schick.Keycloak.RestApiClient" Version="26.7.4" />
-        <PackageReference Include="Scriban" Version="7.5.1" />
+        <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.15" />
+        <PackageReference Include="Microsoft.AspNetCore.DataProtection.StackExchangeRedis" Version="10.0.15" />
+        <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.15" GeneratePathProperty="true" />
+        <PackageReference Include="Microsoft.Extensions.AI" Version="10.11.1" />
+        <PackageReference Include="Microsoft.Extensions.AI.OpenAI" Version="10.11.1" />
+        <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" Version="10.0.15" />
+        <PackageReference Include="Microsoft.Extensions.Http.Resilience" Version="10.11.1" />
+        <PackageReference Include="ModelContextProtocol.AspNetCore" Version="2.4.0" />
+        <PackageReference Include="OllamaSharp" Version="5.5.2" />
+        <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
+        <PackageReference Include="RabbitMQ.Client" Version="7.3.0" />
+        <PackageReference Include="Sarif.Sdk" Version="5.9.0" />
+        <PackageReference Include="Schick.Keycloak.RestApiClient" Version="26.8.2" />
+        <PackageReference Include="Scriban" Version="7.6.1" />
         <PackageReference Include="Serilog.AspNetCore" Version="10.0.0" />
         <PackageReference Include="Serilog.Sinks.Console" Version="6.1.1" />
-        <PackageReference Include="StackExchange.Redis" Version="3.4.5" />
+        <PackageReference Include="StackExchange.Redis" Version="3.4.35" />
         <PackageReference Include="Swashbuckle.AspNetCore.SwaggerUI" Version="10.3.1" />
     </ItemGroup>
 
