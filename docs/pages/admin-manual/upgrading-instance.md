@@ -24,3 +24,26 @@ docker-compose pull # Download latest version of the docker images
 docker-compose down -v # Stop and remove any containers and volumes
 docker-compose up -d # Build containers and start them
 ```
+
+### Keycloak 26.8.2 and later
+
+From Keycloak 26.8.2 the Admin REST API only accepts tokens that carry the `kc-admin-api` client scope, which adds the Admin API audience to the token. Without it, the Reconmap API cannot create runners or read user details, and its logs show `HTTP 401 Unauthorized` errors from Keycloak calls such as `PostClients` or `GetUsersByUserId`.
+
+New installations get the scope from the bundled realm. Keycloak only imports the realm the first time it starts, so on an existing installation assign the scope to `api-client` once. Keycloak's own upgrade creates the `kc-admin-api` scope in every realm.
+
+In the Keycloak admin console, open the `reconmap` realm, go to **Clients** > `api-client` > **Client scopes** > **Add client scope**, select `kc-admin-api` and add it as **Default**.
+
+Or, from the directory with your `compose.yaml`:
+
+```shell
+docker compose exec keycloak sh -c '
+  KCADM=/opt/keycloak/bin/kcadm.sh
+  $KCADM config credentials --server http://localhost:8080 --realm master \
+    --user "$KC_BOOTSTRAP_ADMIN_USERNAME" --password "$KC_BOOTSTRAP_ADMIN_PASSWORD"
+  CLIENT=$($KCADM get clients -r reconmap -q clientId=api-client --fields id --format csv --noquotes)
+  SCOPE=$($KCADM get client-scopes -r reconmap --fields id,name --format csv --noquotes | grep ",kc-admin-api$" | cut -d, -f1)
+  $KCADM update clients/$CLIENT/default-client-scopes/$SCOPE -r reconmap
+'
+```
+
+The change applies to the next token the API requests; the API does not need a restart.
