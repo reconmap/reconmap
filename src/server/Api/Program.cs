@@ -83,6 +83,7 @@ services.AddScoped<IProjectService, ProjectService>();
 services.AddScoped<ITaskService, TaskService>();
 services.AddScoped<IFindingService, FindingService>();
 services.AddScoped<IAssetUpsertService, AssetUpsertService>();
+services.AddSingleton<IRepositoryCredentialService, RepositoryCredentialService>();
 services.AddScoped<IRunnerService, RunnerService>();
 services.AddScoped<IMailSettingsService, MailSettingsService>();
 services.Configure<AiProviderCatalogOptions>(builder.Configuration.GetSection("AiProviders"));

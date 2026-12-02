@@ -34,6 +34,7 @@ public class ToolRecommendationService(IAiChatClientFactory clientFactory, ILogg
         ["snyk"] = ["code_repo"],
         ["trivy"] = ["code_repo"],
         ["syft"] = ["code_repo"],
+        ["gitleaks"] = ["code_repo"],
     };
 
     /// <summary>
@@ -44,12 +45,12 @@ public class ToolRecommendationService(IAiChatClientFactory clientFactory, ILogg
     {
         [ScanObjectives.FullReconnaissance] = null,
         [ScanObjectives.WebScan] = ["shcheck", "testssl", "nmap"],
-        [ScanObjectives.CodeAudit] = ["bandit", "semgrep", "snyk", "trivy", "syft"],
+        [ScanObjectives.CodeAudit] = ["gitleaks", "bandit", "semgrep", "snyk", "trivy", "syft"],
         [ScanObjectives.SslTlsCheck] = ["testssl"],
     };
 
     private static readonly string[] FullReconOrder =
-        ["subfinder", "nmap", "testssl", "shcheck", "bandit", "semgrep", "snyk", "trivy", "syft"];
+        ["subfinder", "nmap", "testssl", "shcheck", "gitleaks", "bandit", "semgrep", "snyk", "trivy", "syft"];
 
     public async Task<ToolRecommendationResponse> RecommendToolsAsync(ToolRecommendationRequest request)
     {

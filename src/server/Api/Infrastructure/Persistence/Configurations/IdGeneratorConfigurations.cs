@@ -48,3 +48,11 @@ public class FindingConfiguration : IEntityTypeConfiguration<Finding>
         builder.Property(e => e.Id).HasValueGenerator<GuidV4ValueGenerator>();
     }
 }
+
+public class ProjectRepositoryConfiguration : IEntityTypeConfiguration<ProjectRepository>
+{
+    public void Configure(EntityTypeBuilder<ProjectRepository> builder)
+    {
+        builder.Property(e => e.Id).HasValueGenerator<GuidV7ValueGenerator>();
+    }
+}

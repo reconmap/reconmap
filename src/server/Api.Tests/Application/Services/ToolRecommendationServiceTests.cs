@@ -121,6 +121,17 @@ public class ToolRecommendationServiceTests
 
         Assert.Equal("testssl", Assert.Single(response.Recommendations).CommandId);
     }
+
+    [Fact]
+    public async Task CodeAudit_ForRepository_RunsGitleaksFirstWithRedaction()
+    {
+        var response = await RuleBased().RecommendToolsAsync(Request("https://github.com/a/b.git", "code_repo", ScanObjectives.CodeAudit));
+
+        var ids = response.Recommendations.Select(r => r.CommandId).ToList();
+        Assert.Equal(["gitleaks", "bandit", "semgrep", "snyk", "trivy", "syft"], ids);
+        Assert.Contains("--redact", response.Recommendations[0].Arguments);
+        Assert.Equal("sarif", CommandDiscovery.FindUsageById("gitleaks-dir-sarif")!.OutputParser);
+    }
 }
 
 public class CommandArgumentsTests

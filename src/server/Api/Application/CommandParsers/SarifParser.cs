@@ -92,10 +92,12 @@ public class SarifParser(IAttachmentStorage attachmentStorage) : ICommandParser
                             var startLine = physLoc.Region?.StartLine;
                             if (!string.IsNullOrEmpty(uri))
                             {
-                                if (startLine.HasValue)
-                                    locationsList.Add($"{uri}:{startLine}");
-                                else
-                                    locationsList.Add(uri);
+                                var entry = startLine.HasValue ? $"{uri}:{startLine}" : uri;
+                                var link = job.RepositoryUrl == null
+                                    ? null
+                                    : RepositoryUrl.FileLink(job.RepositoryUrl, job.RepositoryProvider ?? "generic",
+                                        job.CommitSha, uri, startLine);
+                                locationsList.Add(link == null ? entry : $"{entry} ({link})");
                             }
                         }
                     }

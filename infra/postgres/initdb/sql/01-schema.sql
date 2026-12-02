@@ -231,6 +231,28 @@ CREATE UNIQUE INDEX asset_project_parent_name_idx
     ON asset (project_id, COALESCE(parent_id, '00000000-0000-0000-0000-000000000000'::uuid), name);
 CREATE INDEX asset_parent_id_idx ON asset (parent_id);
 
+-- 13b. project_repository
+CREATE TABLE project_repository
+(
+    id                  UUID PRIMARY KEY DEFAULT uuidv7(),
+    project_id          UUID         NOT NULL,
+    asset_id            UUID         NOT NULL,
+    created_at          TIMESTAMPTZ  NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at          TIMESTAMPTZ  NULL,
+    name                VARCHAR(200) NOT NULL,
+    url                 VARCHAR(500) NOT NULL,
+    default_branch      VARCHAR(200) NULL,
+    provider            VARCHAR(20)  NOT NULL DEFAULT 'generic',
+    auth_type           VARCHAR(20)  NOT NULL DEFAULT 'none',
+    auth_username       VARCHAR(200) NULL,
+    auth_token          TEXT         NULL,
+    last_scanned_commit VARCHAR(64)  NULL,
+    last_scanned_at     TIMESTAMPTZ  NULL,
+    UNIQUE (project_id, url),
+    FOREIGN KEY (project_id) REFERENCES project (id) ON DELETE CASCADE,
+    FOREIGN KEY (asset_id) REFERENCES asset (id) ON DELETE CASCADE
+);
+
 -- 14. finding_category
 CREATE TABLE finding_category
 (
@@ -313,6 +335,7 @@ CREATE TABLE command_schedule
     argument_values VARCHAR(1000) NULL,
     cron_expression VARCHAR(60)   NOT NULL,
     scan_run_task_id INT NULL,
+    repository_id   UUID NULL,
     FOREIGN KEY (project_id) REFERENCES project(id) ON DELETE SET NULL
 );
 
@@ -327,6 +350,7 @@ CREATE TABLE scan_run
     objective       VARCHAR(100)  NOT NULL,
     strategy        TEXT          NULL,
     status          VARCHAR(20)   NOT NULL DEFAULT 'queued',
+    repository_id   UUID          NULL,
     created_at      TIMESTAMPTZ   NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at      TIMESTAMPTZ   NULL,
     FOREIGN KEY (project_id) REFERENCES project(id) ON DELETE CASCADE
@@ -348,6 +372,7 @@ CREATE TABLE scan_run_task
     error            TEXT          NULL,
     started_at       TIMESTAMPTZ   NULL,
     finished_at      TIMESTAMPTZ   NULL,
+    commit_sha       VARCHAR(64)   NULL,
     FOREIGN KEY (scan_run_id) REFERENCES scan_run(id) ON DELETE CASCADE
 );
 
@@ -571,6 +596,7 @@ CREATE TRIGGER update_azure_devops_integration_updated_at BEFORE UPDATE ON azure
 CREATE TRIGGER update_organisation_updated_at BEFORE UPDATE ON organisation FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 CREATE TRIGGER update_vault_updated_at BEFORE UPDATE ON vault FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 CREATE TRIGGER update_asset_updated_at BEFORE UPDATE ON asset FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+CREATE TRIGGER update_project_repository_updated_at BEFORE UPDATE ON project_repository FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 CREATE TRIGGER update_finding_category_updated_at BEFORE UPDATE ON finding_category FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 CREATE TRIGGER update_finding_updated_at BEFORE UPDATE ON finding FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 CREATE TRIGGER update_task_updated_at BEFORE UPDATE ON task FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();

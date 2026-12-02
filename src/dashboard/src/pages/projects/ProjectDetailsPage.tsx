@@ -21,6 +21,7 @@ import ProjectAttachmentsTab from "components/projects/ProjectAttachmentsTab";
 import ProjectDetailsTab from "components/projects/ProjectDetailsTab";
 import CommentsPanel from "components/comments/CommentsPanel";
 import ProjectAssets from "components/projects/ProjectAssets";
+import ProjectRepositories from "components/projects/ProjectRepositories";
 import ProjectTasks from "components/projects/ProjectTasks";
 import ProjectVaultTab from "components/projects/vault/ProjectVaultTab";
 import ProjectFindings from "components/projects/ProjectFindings";
@@ -121,6 +122,7 @@ const ProjectDetailsPage = () => {
                             t("Details"),
                             t("Tasks"),
                             t("Assets"),
+                            t("Repositories"),
                             t("Findings"),
                             t("Comments"),
                             t("Attachments"),
@@ -149,25 +151,30 @@ const ProjectDetailsPage = () => {
                         )}
                         {3 === tabIndex && (
                             <div>
-                                <ProjectFindings project={project} />
+                                <ProjectRepositories project={project} />
                             </div>
                         )}
                         {4 === tabIndex && (
                             <div>
-                                <CommentsPanel parentType="project" parentId={project.id} />
+                                <ProjectFindings project={project} />
                             </div>
                         )}
                         {5 === tabIndex && (
                             <div>
-                                <ProjectAttachmentsTab project={project} />
+                                <CommentsPanel parentType="project" parentId={project.id} />
                             </div>
                         )}
                         {6 === tabIndex && (
                             <div>
-                                <ProjectVaultTab project={project} />
+                                <ProjectAttachmentsTab project={project} />
                             </div>
                         )}
                         {7 === tabIndex && (
+                            <div>
+                                <ProjectVaultTab project={project} />
+                            </div>
+                        )}
+                        {8 === tabIndex && (
                             <div>
                                 <ReportRevisions projectId={project.id} />
                             </div>

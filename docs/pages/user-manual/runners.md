@@ -33,3 +33,5 @@ Users with the `administrator` or `superuser` role can also open a terminal on t
 ### Running scans
 
 Runners poll the API for scheduled commands. For scans started from **Run scan**, a runner executes the stored command line, reports each task as running, succeeded or failed, and then uploads the command output (standard output, or the usage's output file from the runner's working directory) to Reconmap so it is parsed into the scan's project. The runner needs the scanning tools (for example `nmap`, `testssl`, `shcheck.py`) installed and on its `PATH`; a missing tool shows up as a failed task with the error. Tools that write to a file use a fixed name in the working directory, so avoid running two scans that use the same file name at the same time.
+
+For [code repository](projects/repositories.md) scans, the runner first makes a shallow clone of the repository into a new temporary directory, runs the tool inside it, uploads the report together with the scanned commit, and deletes the clone. Each tool gets its own clone, so code scans don't share output files. This needs `git` on the runner.

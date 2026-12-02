@@ -24,6 +24,14 @@ public class CommandProcessorJob
     public Guid ProjectId { get; set; }
     public int? UserId { get; set; }
     public string FilePath { get; set; } = string.Empty;
+
+    /// <summary>For repository scans: the asset findings without a more specific asset attach to.</summary>
+    public Guid? AssetId { get; set; }
+
+    public Guid? RepositoryId { get; set; }
+    public string? RepositoryUrl { get; set; }
+    public string? RepositoryProvider { get; set; }
+    public string? CommitSha { get; set; }
 }
 
 [Route("api/[controller]")]
@@ -157,6 +165,21 @@ public class CommandsController(
             UserId = userId,
             FilePath = uniqueName
         };
+
+        if (form.TryGetValue("repositoryId", out var repositoryIdValue) &&
+            Guid.TryParse(repositoryIdValue, out var repositoryId))
+        {
+            var repository = await dbContext.ProjectRepositories.AsNoTracking()
+                .FirstOrDefaultAsync(r => r.Id == repositoryId && r.ProjectId == parsedProjectId);
+            if (repository == null) return BadRequest("Repository not found in this project.");
+
+            job.RepositoryId = repository.Id;
+            job.AssetId = repository.AssetId;
+            job.RepositoryUrl = repository.Url;
+            job.RepositoryProvider = repository.Provider;
+            var commitSha = form["commitSha"].ToString().Trim().ToLowerInvariant();
+            if (commitSha.Length is >= 7 and <= 64 && commitSha.All(Uri.IsHexDigit)) job.CommitSha = commitSha;
+        }
 
         await messageQueue.PublishAsync("tasks", job);
 

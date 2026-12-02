@@ -23,6 +23,11 @@ LABEL org.opencontainers.image.vendor="Netfoe" \
     org.opencontainers.image.source="https://github.com/reconmap/reconmap/tree/main/src/runner" \
     org.opencontainers.image.documentation="https://reconmap.com"
 
+# git and the SSH client clone project repositories for code scans.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends git openssh-client ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
 WORKDIR /app
 
 COPY --from=builder /build/reconmapd /app/reconmapd

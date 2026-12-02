@@ -42,6 +42,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<ProjectMember> ProjectMembers { get; set; }
 
     public DbSet<Asset> Assets { get; set; }
+    public DbSet<ProjectRepository> ProjectRepositories { get; set; }
 
     public DbSet<Comment> Comments { get; set; }
     public DbSet<Webhook> Webhooks { get; set; }

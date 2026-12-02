@@ -33,6 +33,8 @@ public class ScanRun : TimestampedEntity
 
     [MaxLength(20)] public string Status { get; set; } = ScanStatus.Queued;
 
+    public Guid? RepositoryId { get; set; }
+
     public List<ScanRunTask> Tasks { get; set; } = [];
 
     /// <summary>
@@ -81,4 +83,7 @@ public class ScanRunTask
     [Column(TypeName = "timestamptz")] public DateTime? StartedAt { get; set; }
 
     [Column(TypeName = "timestamptz")] public DateTime? FinishedAt { get; set; }
+
+    /// <summary>The commit the runner scanned, for repository scans.</summary>
+    [MaxLength(64)] public string? CommitSha { get; set; }
 }

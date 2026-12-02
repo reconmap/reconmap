@@ -3,6 +3,7 @@ package internal
 import (
 	"net/http"
 	"os"
+	"path/filepath"
 	"reconmap/runner/internal/build"
 	"reconmap/runner/internal/configuration"
 	"runtime"
@@ -38,9 +39,10 @@ type App struct {
 	activeScheduleIds map[int]uuid.UUID
 
 	// API calls made while running a schedule; replaceable in tests.
-	reportTaskStatus func(apiBaseUri, accessToken string, taskId int, status, errorMessage string) error
-	getUsage         func(apiBaseUri, usageId string) (*models.CommandUsage, error)
-	uploadOutput     func(apiBaseUri, accessToken, usageId string, projectId string, fileName string, content []byte) error
+	reportTaskStatus    func(apiBaseUri, accessToken string, taskId int, status api.ScanTaskStatus) error
+	getUsage            func(apiBaseUri, usageId string) (*models.CommandUsage, error)
+	uploadOutput        func(apiBaseUri, accessToken string, output api.CommandOutput) error
+	getCloneCredentials func(apiBaseUri, accessToken, repositoryId string) (*models.RepositoryCloneCredentials, error)
 }
 
 var logger = logging.GetLoggerInstance()
@@ -51,13 +53,14 @@ func NewApp() App {
 	muxRouter.HandleFunc("/term", handleWebsocket)
 
 	return App{
-		muxRouter:         muxRouter,
-		Logger:            logging.GetLoggerInstance(),
-		Executor:          &sharedio.DefaultExecutor{},
-		activeScheduleIds: make(map[int]uuid.UUID),
-		reportTaskStatus:  api.ReportScanTaskStatus,
-		getUsage:          api.GetCommandUsageById,
-		uploadOutput:      api.UploadCommandOutput,
+		muxRouter:           muxRouter,
+		Logger:              logging.GetLoggerInstance(),
+		Executor:            &sharedio.DefaultExecutor{},
+		activeScheduleIds:   make(map[int]uuid.UUID),
+		reportTaskStatus:    api.ReportScanTaskStatus,
+		getUsage:            api.GetCommandUsageById,
+		uploadOutput:        api.UploadCommandOutput,
+		getCloneCredentials: api.GetRepositoryCloneCredentials,
 	}
 }
 
@@ -165,11 +168,11 @@ func splitCommandLine(commandLine string) []string {
 func (app *App) runSchedule(cSchedule models.CommandSchedule, restApiUrl string, accessToken string) {
 	app.Logger.Infof("running command on schedule: %s (%s)", cSchedule.CronExpression, cSchedule.ArgumentValues)
 
-	if err := app.executeSchedule(cSchedule, restApiUrl, accessToken); err != nil {
+	if commitSha, err := app.executeSchedule(cSchedule, restApiUrl, accessToken); err != nil {
 		app.Logger.Errorf("command execution failed with '%s'", err)
-		app.reportStatus(cSchedule, restApiUrl, accessToken, api.ScanTaskFailed, err.Error())
+		app.reportStatus(cSchedule, restApiUrl, accessToken, api.ScanTaskStatus{Status: api.ScanTaskFailed, Error: err.Error(), CommitSha: commitSha})
 	} else {
-		app.reportStatus(cSchedule, restApiUrl, accessToken, api.ScanTaskSucceeded, "")
+		app.reportStatus(cSchedule, restApiUrl, accessToken, api.ScanTaskStatus{Status: api.ScanTaskSucceeded, CommitSha: commitSha})
 	}
 
 	if cSchedule.CronExpression == "once" {
@@ -182,38 +185,52 @@ func (app *App) runSchedule(cSchedule models.CommandSchedule, restApiUrl string,
 	}
 }
 
-func (app *App) reportStatus(cSchedule models.CommandSchedule, restApiUrl string, accessToken string, status string, errorMessage string) {
+func (app *App) reportStatus(cSchedule models.CommandSchedule, restApiUrl string, accessToken string, status api.ScanTaskStatus) {
 	if cSchedule.ScanRunTaskId == 0 {
 		return
 	}
-	if err := app.reportTaskStatus(restApiUrl, accessToken, cSchedule.ScanRunTaskId, status, errorMessage); err != nil {
+	if err := app.reportTaskStatus(restApiUrl, accessToken, cSchedule.ScanRunTaskId, status); err != nil {
 		app.Logger.Errorf("unable to report status of scan task %d: %v", cSchedule.ScanRunTaskId, err)
 	}
 }
 
-func (app *App) executeSchedule(cSchedule models.CommandSchedule, restApiUrl string, accessToken string) error {
+// executeSchedule runs the schedule's command and uploads its output. For repository schedules the
+// command runs inside a fresh clone, and the cloned commit is returned.
+func (app *App) executeSchedule(cSchedule models.CommandSchedule, restApiUrl string, accessToken string) (string, error) {
 	// A command line with unreplaced placeholders (e.g. "{{{Host}}}") or no executable must never be run.
 	if strings.Contains(cSchedule.ArgumentValues, "{{{") {
-		return fmt.Errorf("command line has unresolved placeholders: %s", cSchedule.ArgumentValues)
+		return "", fmt.Errorf("command line has unresolved placeholders: %s", cSchedule.ArgumentValues)
 	}
 	parts := splitCommandLine(cSchedule.ArgumentValues)
 	if len(parts) == 0 {
-		return fmt.Errorf("schedule %d has no command to run", cSchedule.ID)
+		return "", fmt.Errorf("schedule %d has no command to run", cSchedule.ID)
 	}
 
-	app.reportStatus(cSchedule, restApiUrl, accessToken, api.ScanTaskRunning, "")
+	app.reportStatus(cSchedule, restApiUrl, accessToken, api.ScanTaskStatus{Status: api.ScanTaskRunning})
 
-	stdout, stderr, err := app.Executor.Execute(parts[0], parts[1:]...)
+	var workDir, commitSha string
+	if cSchedule.RepositoryId != "" {
+		repo, err := app.cloneRepository(restApiUrl, accessToken, cSchedule.RepositoryId)
+		if repo != nil {
+			defer os.RemoveAll(repo.Dir)
+		}
+		if err != nil {
+			return "", err
+		}
+		workDir, commitSha = repo.Dir, repo.CommitSha
+	}
+
+	stdout, stderr, err := app.Executor.ExecuteWith(sharedio.ExecOptions{Dir: workDir}, parts[0], parts[1:]...)
 	if err != nil {
-		return err
+		return commitSha, err
 	}
 	app.Logger.Debug(string(stdout))
 	app.Logger.Debug(string(stderr))
 
-	return app.uploadScheduleOutput(cSchedule, restApiUrl, accessToken, stdout)
+	return commitSha, app.uploadScheduleOutput(cSchedule, restApiUrl, accessToken, workDir, commitSha, stdout)
 }
 
-func (app *App) uploadScheduleOutput(cSchedule models.CommandSchedule, restApiUrl string, accessToken string, stdout []byte) error {
+func (app *App) uploadScheduleOutput(cSchedule models.CommandSchedule, restApiUrl string, accessToken string, workDir string, commitSha string, stdout []byte) error {
 	if cSchedule.CommandUsageId == "" || cSchedule.ProjectId == "" {
 		return nil
 	}
@@ -232,7 +249,7 @@ func (app *App) uploadScheduleOutput(cSchedule models.CommandSchedule, restApiUr
 			fileName = usage.ID + ".out"
 		}
 	case "file":
-		content, err = os.ReadFile(usage.OutputFilename)
+		content, err = os.ReadFile(filepath.Join(workDir, usage.OutputFilename))
 		if err != nil {
 			return fmt.Errorf("unable to read command output file: %w", err)
 		}
@@ -240,7 +257,15 @@ func (app *App) uploadScheduleOutput(cSchedule models.CommandSchedule, restApiUr
 		return nil
 	}
 
-	if err := app.uploadOutput(restApiUrl, accessToken, usage.ID, cSchedule.ProjectId, fileName, content); err != nil {
+	output := api.CommandOutput{
+		CommandUsageId: usage.ID,
+		ProjectId:      cSchedule.ProjectId,
+		RepositoryId:   cSchedule.RepositoryId,
+		CommitSha:      commitSha,
+		FileName:       fileName,
+		Content:        content,
+	}
+	if err := app.uploadOutput(restApiUrl, accessToken, output); err != nil {
 		return fmt.Errorf("unable to upload command output: %w", err)
 	}
 

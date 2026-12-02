@@ -8,6 +8,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router';
 import { requestScanRunPost } from 'api/requests/scans.js';
 import { ensureUrlAsset } from 'services/scans/url';
+import { startRepositoryScan } from 'services/scans/repository';
 import { toast } from "components/ui/toast";
 import { ScansUrls } from 'AppUrls';
 
@@ -40,20 +41,26 @@ const ScanTargetForm = () => {
         if (!target || !projectId) return;
         setAnalyzing(true);
         try {
-            if (targetType === "url") {
-                await ensureUrlAsset(projectId, target);
+            let run;
+            if (targetType === "code_repo") {
+                // Repository scans run in a fresh clone, so the repository is attached to the project first.
+                run = await startRepositoryScan(projectId, target, objective);
+            } else {
+                if (targetType === "url") {
+                    await ensureUrlAsset(projectId, target);
+                }
+                const resp = await requestScanRunPost({
+                    target,
+                    targetType,
+                    objective,
+                    projectId
+                });
+                if (!resp.ok) {
+                    const body = await resp.json().catch(() => null);
+                    throw new Error(body?.message || t("The scan could not be started."));
+                }
+                run = await resp.json();
             }
-            const resp = await requestScanRunPost({
-                target,
-                targetType,
-                objective,
-                projectId
-            });
-            if (!resp.ok) {
-                const body = await resp.json().catch(() => null);
-                throw new Error(body?.message || t("The scan could not be started."));
-            }
-            const run = await resp.json();
             await queryClient.invalidateQueries({ queryKey: ["scans"] });
             // The scan lives on the server from here on: follow it on its own page.
             navigate(`${ScansUrls.Runs}/${run.id}`);
@@ -90,6 +97,7 @@ const ScanTargetForm = () => {
                                 className="input" 
                                 type="text" 
                                 placeholder={t("e.g. https://example.com, 192.168.1.1, example.com")}
+                                title={t("Git repositories (git@host:org/repo.git or https://host/org/repo.git) are attached to the project and scanned in a fresh clone.")}
                                 value={target}
                                 onChange={handleTargetChange}
                             />

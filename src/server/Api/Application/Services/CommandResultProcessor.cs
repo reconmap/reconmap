@@ -83,6 +83,11 @@ public class CommandResultProcessor(
                             commandUsage.OutputParser, stoppingToken)).Asset.Id;
                         finding.Asset = null;
                     }
+                    else if (finding.AssetId == null && job.AssetId.HasValue)
+                    {
+                        // Repository scans: findings belong to the scanned repository.
+                        finding.AssetId = job.AssetId;
+                    }
 
                     if (await IsDuplicateFinding(db, finding))
                     {

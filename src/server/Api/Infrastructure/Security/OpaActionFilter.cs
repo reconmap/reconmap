@@ -69,6 +69,10 @@ public class OpaActionFilter(OpaAuthorizationService opaService, AppDbContext db
                 {
                     projectId = await dbContext.Tasks.Where(t => t.Id == id).Select(t => (Guid?)t.ProjectId).FirstOrDefaultAsync();
                 }
+                else if (controller == "repositories")
+                {
+                    projectId = await dbContext.ProjectRepositories.Where(r => r.Id == id).Select(r => (Guid?)r.ProjectId).FirstOrDefaultAsync();
+                }
                 else if (controller == "reports")
                 {
                     projectId = await dbContext.Reports.Where(r => r.Id == id && !r.IsTemplate).Select(r => r.ProjectId).FirstOrDefaultAsync();
@@ -93,6 +97,10 @@ public class OpaActionFilter(OpaAuthorizationService opaService, AppDbContext db
         {
             projectId = p.Id;
             resourceId = p.Id;
+        }
+        else if (context.ActionArguments.Values.FirstOrDefault(v => v is IProjectScopedRequest) is IProjectScopedRequest scoped)
+        {
+            projectId = scoped.ProjectId;
         }
 
         var resourceData = new

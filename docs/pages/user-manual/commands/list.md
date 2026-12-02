@@ -15,7 +15,7 @@ Instead of manually picking which security tools to run, the **Scans** page now 
     - *Full reconnaissance*: every applicable tool (for example Subfinder only for domains, code scanners only for code repositories).
     - *Web scan*: shcheck, testssl and Nmap.
     - *SSL/TLS check*: testssl.
-    - *Code audit*: Bandit, Semgrep, Snyk, Trivy and Syft (code repositories).
+    - *Code audit*: Gitleaks, Bandit, Semgrep, Snyk, Trivy and Syft (code repositories). Repository targets (`git@...` or `https://....git`) are attached to the project as [code repositories](../projects/repositories.md) and scanned in a fresh clone on the runner.
    If no tool supports the chosen objective for the target type, the scan is not started and the reason is shown.
 3. **AI-Powered Recommendation**: If an AI provider is configured under **System → AI Settings**, Reconmap asks the LLM to choose and order tools from the catalog. Tools that are not in the catalog or do not apply to the target are discarded, and if nothing valid is left the rule-based matching engine is used instead. Command arguments are always filled in by Reconmap (for example the host of a URL for Nmap), never by the model.
 4. **Tracked job execution**: Starting the scan creates a *scan* with one task per tool and opens its page. Each task shows the exact command that will run, its rationale and its status (Queued, Running, Succeeded or Failed, with the error when it fails). The scan is stored on the server and continues if you close the page or navigate away: open **Scan history** (or the **Recent scans** list on **Run scan**) at any time to see running and past scans. Tasks are also visible, until they run, in **View scheduled scans**.

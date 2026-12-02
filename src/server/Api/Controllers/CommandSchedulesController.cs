@@ -123,6 +123,8 @@ public class CommandSchedulesController(AppDbContext dbContext)
 
         commandSchedule.CommandId = commandId;
         commandSchedule.CreatedById = HttpContext.GetCurrentUser()!.Id;
+        // Repository clones are only scheduled through POST /api/repositories/{id}/scans, which checks project access.
+        commandSchedule.RepositoryId = null;
         dbContext.CommandSchedules.Add(commandSchedule);
         await dbContext.SaveChangesAsync();
 

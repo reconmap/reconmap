@@ -33,6 +33,9 @@ public class CommandSchedule : TimestampedEntity
 
     public int? ScanRunTaskId { get; set; }
 
+    /// <summary>When set, the runner clones this repository and runs the command inside the clone.</summary>
+    public Guid? RepositoryId { get; set; }
+
     [Required]
     [MaxLength(60)]
     public string CronExpression { get; set; } = null!;

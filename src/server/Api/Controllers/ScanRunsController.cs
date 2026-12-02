@@ -20,6 +20,9 @@ public class UpdateScanRunTaskStatusRequest
 {
     public string Status { get; set; } = string.Empty;
     public string? Error { get; set; }
+
+    /// <summary>For repository scans: the commit the runner checked out.</summary>
+    public string? CommitSha { get; set; }
 }
 
 [Route("api/scans")]
@@ -59,62 +62,17 @@ public class ScanRunsController(AppDbContext dbContext, IToolRecommendationServi
         if (string.IsNullOrWhiteSpace(request.Target)) return BadRequest("A target is required.");
         if (!await dbContext.Projects.AnyAsync(p => p.Id == request.ProjectId)) return BadRequest("Project not found.");
 
-        var target = request.Target.Trim();
-        var recommendations = await recommendationService.RecommendToolsAsync(new ToolRecommendationRequest
-        {
-            Target = target,
-            TargetType = request.TargetType,
-            Objective = request.Objective,
-            ProjectId = request.ProjectId
-        });
-
-        if (recommendations.Recommendations.Count == 0)
-            return UnprocessableEntity(new { message = recommendations.Strategy });
-
-        var userId = HttpContext.GetCurrentUser()!.Id;
-        var run = new ScanRun
+        var result = await ScanRunScheduler.ScheduleAsync(dbContext, recommendationService, new ScanRunSpec
         {
             ProjectId = request.ProjectId,
-            CreatedById = userId,
-            Target = target,
-            TargetType = request.TargetType.ToLowerInvariant(),
-            Objective = request.Objective,
-            Strategy = recommendations.Strategy
-        };
+            CreatedById = HttpContext.GetCurrentUser()!.Id,
+            Target = request.Target.Trim(),
+            TargetType = request.TargetType,
+            Objective = request.Objective
+        });
 
-        foreach (var rec in recommendations.Recommendations)
-        {
-            run.Tasks.Add(new ScanRunTask
-            {
-                Position = rec.Order,
-                CommandId = rec.CommandId,
-                CommandName = rec.CommandName,
-                CommandUsageId = rec.UsageId,
-                ExecutablePath = rec.ExecutablePath,
-                Arguments = rec.Arguments,
-                Rationale = rec.Rationale
-            });
-        }
-
-        dbContext.ScanRuns.Add(run);
-        await dbContext.SaveChangesAsync();
-
-        // The runner picks up "once" schedules; each one points back at its task so it can report progress.
-        foreach (var task in run.Tasks)
-        {
-            dbContext.CommandSchedules.Add(new CommandSchedule
-            {
-                CreatedById = userId,
-                CommandId = task.CommandId,
-                CommandUsageId = task.CommandUsageId,
-                ProjectId = run.ProjectId,
-                ArgumentValues = $"{task.ExecutablePath} {task.Arguments}".Trim(),
-                CronExpression = "once",
-                ScanRunTaskId = task.Id
-            });
-        }
-
-        await dbContext.SaveChangesAsync();
+        if (result.Run == null) return UnprocessableEntity(new { message = result.Error });
+        var run = result.Run;
 
         return Created($"/api/scans/{run.Id}", run);
     }
@@ -135,11 +93,31 @@ public class ScanRunsController(AppDbContext dbContext, IToolRecommendationServi
         if (request.Status == ScanStatus.Running) task.StartedAt = DateTime.UtcNow;
         if (request.Status is ScanStatus.Succeeded or ScanStatus.Failed) task.FinishedAt = DateTime.UtcNow;
 
+        var commitSha = NormalizeCommitSha(request.CommitSha);
+        if (commitSha != null) task.CommitSha = commitSha;
+
         var run = await dbContext.ScanRuns.Include(r => r.Tasks).FirstAsync(r => r.Id == task.ScanRunId);
         run.RecomputeStatus();
+
+        if (commitSha != null && request.Status == ScanStatus.Succeeded && run.RepositoryId.HasValue)
+        {
+            var repository = await dbContext.ProjectRepositories.FirstOrDefaultAsync(r => r.Id == run.RepositoryId.Value);
+            if (repository != null)
+            {
+                repository.LastScannedCommit = commitSha;
+                repository.LastScannedAt = DateTime.UtcNow;
+            }
+        }
 
         await dbContext.SaveChangesAsync();
 
         return NoContent();
+    }
+
+    private static string? NormalizeCommitSha(string? sha)
+    {
+        if (string.IsNullOrWhiteSpace(sha)) return null;
+        sha = sha.Trim().ToLowerInvariant();
+        return sha.Length is >= 7 and <= 64 && sha.All(Uri.IsHexDigit) ? sha : null;
     }
 }

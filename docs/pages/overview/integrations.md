@@ -15,6 +15,7 @@ In addition, Reconmap ships with a built-in command and tooling catalog to suppo
 | --------------------------- | ----------------------------------------------------------------- |
 | Bandit                      | https://bandit.readthedocs.io/                                    |
 | Generic LLM                 |                                                                   |
+| Gitleaks                    | https://github.com/gitleaks/gitleaks                              |
 | Go Security Checker (gosec) | https://github.com/securego/gosec                                 |
 | Nmap                        | https://nmap.org/                                                 |
 | Semgrep                     | https://semgrep.dev/                                              |

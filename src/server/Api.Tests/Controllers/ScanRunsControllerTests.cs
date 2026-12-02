@@ -144,4 +144,41 @@ public class ScanRunsControllerTests
 
         Assert.Equal(["c", "a"], Assert.IsAssignableFrom<IEnumerable<ScanRun>>(ok.Value).Select(r => r.Target));
     }
+
+    [Fact]
+    public async Task UpdateTaskStatus_RecordsTheScannedCommitOnTaskAndRepository()
+    {
+        using var db = await DbWithProject();
+        var repositoryId = TestIds.Of(9);
+        db.ProjectRepositories.Add(new ProjectRepository { Id = repositoryId, ProjectId = TestIds.Of(1), Name = "app", Url = "https://github.com/a/app.git" });
+        var run = new ScanRun { ProjectId = TestIds.Of(1), Target = "https://github.com/a/app.git", TargetType = "code_repo", RepositoryId = repositoryId };
+        run.Tasks.Add(new ScanRunTask { CommandId = "semgrep", CommandName = "Semgrep", CommandUsageId = "semgrep-sarif" });
+        db.ScanRuns.Add(run);
+        await db.SaveChangesAsync();
+        var controller = CreateController(db, TwoTools());
+
+        await controller.UpdateTaskStatus(run.Tasks[0].Id,
+            new UpdateScanRunTaskStatusRequest { Status = ScanStatus.Succeeded, CommitSha = "ABCDEF1234567" });
+
+        var task = await db.ScanRunTasks.SingleAsync();
+        Assert.Equal("abcdef1234567", task.CommitSha);
+        var repository = await db.ProjectRepositories.SingleAsync();
+        Assert.Equal("abcdef1234567", repository.LastScannedCommit);
+        Assert.NotNull(repository.LastScannedAt);
+    }
+
+    [Fact]
+    public async Task UpdateTaskStatus_IgnoresMalformedCommits()
+    {
+        using var db = await DbWithProject();
+        var run = new ScanRun { ProjectId = TestIds.Of(1), Target = "x", TargetType = "code_repo" };
+        run.Tasks.Add(new ScanRunTask { CommandId = "semgrep", CommandName = "Semgrep", CommandUsageId = "semgrep-sarif" });
+        db.ScanRuns.Add(run);
+        await db.SaveChangesAsync();
+
+        await CreateController(db, TwoTools()).UpdateTaskStatus(run.Tasks[0].Id,
+            new UpdateScanRunTaskStatusRequest { Status = ScanStatus.Succeeded, CommitSha = "<script>" });
+
+        Assert.Null((await db.ScanRunTasks.SingleAsync()).CommitSha);
+    }
 }

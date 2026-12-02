@@ -55,7 +55,7 @@ allow if {
 	input.user.role == "user"
 
 	# Can list and read anything within their assigned projects
-	project_scoped_resources := ["projects", "tasks", "findings", "reports", "comments"]
+	project_scoped_resources := ["projects", "tasks", "findings", "reports", "comments", "repositories"]
 	input.resource_type in project_scoped_resources
 
 	# If project_id is provided, check membership

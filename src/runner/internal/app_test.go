@@ -3,6 +3,8 @@ package internal
 import (
 	"errors"
 	"fmt"
+	"github.com/reconmap/shared-lib/pkg/api"
+	sharedio "github.com/reconmap/shared-lib/pkg/io"
 	"github.com/reconmap/shared-lib/pkg/models"
 	"net/http"
 	"net/http/httptest"
@@ -15,6 +17,10 @@ type MockExecutor struct {
 }
 
 func (m *MockExecutor) Execute(name string, args ...string) ([]byte, []byte, error) {
+	return m.ExecuteFunc(name, args...)
+}
+
+func (m *MockExecutor) ExecuteWith(_ sharedio.ExecOptions, name string, args ...string) ([]byte, []byte, error) {
 	return m.ExecuteFunc(name, args...)
 }
 
@@ -100,15 +106,15 @@ func newScanTestApp(t *testing.T, rec *scanTestRecorder, execErr error) *App {
 		rec.executed = append(rec.executed, name+" "+strings.Join(args, "|"))
 		return []byte("<nmaprun/>"), nil, execErr
 	}}
-	app.reportTaskStatus = func(_, _ string, taskId int, status, errorMessage string) error {
-		rec.statuses = append(rec.statuses, fmt.Sprintf("%d:%s:%s", taskId, status, errorMessage))
+	app.reportTaskStatus = func(_, _ string, taskId int, status api.ScanTaskStatus) error {
+		rec.statuses = append(rec.statuses, fmt.Sprintf("%d:%s:%s", taskId, status.Status, status.Error))
 		return nil
 	}
 	app.getUsage = func(_, id string) (*models.CommandUsage, error) {
 		return &models.CommandUsage{ID: id, OutputCapturingMode: "stdout"}, nil
 	}
-	app.uploadOutput = func(_, _, usageId string, projectId string, fileName string, content []byte) error {
-		rec.uploads = append(rec.uploads, fmt.Sprintf("%s:%s:%s", usageId, projectId, content))
+	app.uploadOutput = func(_, _ string, output api.CommandOutput) error {
+		rec.uploads = append(rec.uploads, fmt.Sprintf("%s:%s:%s", output.CommandUsageId, output.ProjectId, output.Content))
 		return nil
 	}
 	return app

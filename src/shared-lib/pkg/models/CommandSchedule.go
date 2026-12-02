@@ -9,4 +9,5 @@ type CommandSchedule struct {
 	ArgumentValues string `json:"argumentValues"`
 	CronExpression string `json:"cronExpression"`
 	ScanRunTaskId  int    `json:"scanRunTaskId"`
+	RepositoryId   string `json:"repositoryId"`
 }

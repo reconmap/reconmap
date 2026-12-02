@@ -7,6 +7,9 @@ import (
 	"io"
 	"mime/multipart"
 	"net/http"
+	"net/url"
+
+	"github.com/reconmap/shared-lib/pkg/models"
 )
 
 const (
@@ -16,8 +19,29 @@ const (
 )
 
 type scanTaskStatusRequest struct {
-	Status string `json:"status"`
-	Error  string `json:"error,omitempty"`
+	Status    string `json:"status"`
+	Error     string `json:"error,omitempty"`
+	CommitSha string `json:"commitSha,omitempty"`
+}
+
+// ScanTaskStatus is a progress report for a scan task.
+type ScanTaskStatus struct {
+	Status string
+	// Error is only sent for failed tasks.
+	Error string
+	// CommitSha is the commit a repository scan ran against, if any.
+	CommitSha string
+}
+
+// CommandOutput is the result of a command run, to be parsed into a project.
+type CommandOutput struct {
+	CommandUsageId string
+	ProjectId      string
+	// RepositoryId and CommitSha are set for commands run against a project repository.
+	RepositoryId string
+	CommitSha    string
+	FileName     string
+	Content      []byte
 }
 
 func doAuthorised(req *http.Request, accessToken string) error {
@@ -38,9 +62,8 @@ func doAuthorised(req *http.Request, accessToken string) error {
 }
 
 // ReportScanTaskStatus tells the API how a scan task is progressing.
-// errorMessage is only sent for failed tasks.
-func ReportScanTaskStatus(apiBaseUri string, accessToken string, taskId int, status string, errorMessage string) error {
-	payload, err := json.Marshal(scanTaskStatusRequest{Status: status, Error: errorMessage})
+func ReportScanTaskStatus(apiBaseUri string, accessToken string, taskId int, status ScanTaskStatus) error {
+	payload, err := json.Marshal(scanTaskStatusRequest{Status: status.Status, Error: status.Error, CommitSha: status.CommitSha})
 	if err != nil {
 		return err
 	}
@@ -55,21 +78,29 @@ func ReportScanTaskStatus(apiBaseUri string, accessToken string, taskId int, sta
 }
 
 // UploadCommandOutput sends the output of a command to the API so it is parsed into the project.
-func UploadCommandOutput(apiBaseUri string, accessToken string, commandUsageId string, projectId string, fileName string, content []byte) error {
+func UploadCommandOutput(apiBaseUri string, accessToken string, output CommandOutput) error {
 	var body bytes.Buffer
 	writer := multipart.NewWriter(&body)
 
-	if err := writer.WriteField("commandUsageId", commandUsageId); err != nil {
-		return err
+	fields := [][2]string{
+		{"commandUsageId", output.CommandUsageId},
+		{"projectId", output.ProjectId},
+		{"repositoryId", output.RepositoryId},
+		{"commitSha", output.CommitSha},
 	}
-	if err := writer.WriteField("projectId", projectId); err != nil {
-		return err
+	for _, field := range fields {
+		if field[1] == "" {
+			continue
+		}
+		if err := writer.WriteField(field[0], field[1]); err != nil {
+			return err
+		}
 	}
-	part, err := writer.CreateFormFile("resultFile", fileName)
+	part, err := writer.CreateFormFile("resultFile", output.FileName)
 	if err != nil {
 		return err
 	}
-	if _, err = part.Write(content); err != nil {
+	if _, err = part.Write(output.Content); err != nil {
 		return err
 	}
 	if err = writer.Close(); err != nil {
@@ -83,4 +114,30 @@ func UploadCommandOutput(apiBaseUri string, accessToken string, commandUsageId s
 	req.Header.Add("Content-Type", writer.FormDataContentType())
 
 	return doAuthorised(req, accessToken)
+}
+
+// GetRepositoryCloneCredentials fetches what is needed to clone a project repository.
+// The API only answers while a schedule for that repository is pending.
+func GetRepositoryCloneCredentials(apiBaseUri string, accessToken string, repositoryId string) (*models.RepositoryCloneCredentials, error) {
+	req, err := http.NewRequest("GET", fmt.Sprintf("%s/repositories/%s/clone-credentials", apiBaseUri, url.PathEscape(repositoryId)), nil)
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Add("Authorization", "Bearer "+accessToken)
+
+	response, err := DefaultHTTPClient.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer response.Body.Close()
+
+	if response.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("unexpected status code from API: %s", response.Status)
+	}
+
+	credentials := &models.RepositoryCloneCredentials{}
+	if err := json.NewDecoder(response.Body).Decode(credentials); err != nil {
+		return nil, fmt.Errorf("unable to decode clone credentials: %w", err)
+	}
+	return credentials, nil
 }

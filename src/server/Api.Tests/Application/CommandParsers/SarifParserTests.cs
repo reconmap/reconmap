@@ -160,4 +160,56 @@ public class SarifParserTests
         var r3 = result.findings.First(f => f.Summary == "None message");
         Assert.Equal("none", r3.Risk);
     }
+
+    private const string GitleaksSarif = @"{
+      ""$schema"": ""https://json.schemastore.org/sarif-2.1.0.json"",
+      ""version"": ""2.1.0"",
+      ""runs"": [{
+        ""tool"": { ""driver"": {
+          ""name"": ""gitleaks"",
+          ""semanticVersion"": ""v8.21.0"",
+          ""informationUri"": ""https://github.com/gitleaks/gitleaks"",
+          ""rules"": [{ ""id"": ""aws-access-token"", ""shortDescription"": { ""text"": ""Identified a pattern that may indicate AWS credentials."" } }]
+        } },
+        ""results"": [{
+          ""message"": { ""text"": ""aws-access-token has detected secret for file config/prod.env."" },
+          ""ruleId"": ""aws-access-token"",
+          ""locations"": [{ ""physicalLocation"": {
+            ""artifactLocation"": { ""uri"": ""config/prod.env"" },
+            ""region"": { ""startLine"": 3, ""startColumn"": 1, ""endLine"": 3, ""endColumn"": 30, ""snippet"": { ""text"": ""REDACTED"" } }
+          } }],
+          ""partialFingerprints"": { ""commitSha"": """", ""email"": """", ""author"": """", ""date"": """", ""commitMessage"": """" }
+        }]
+      }]
+    }";
+
+    [Fact]
+    public void Parse_GitleaksReport_ProducesFindingWithLocation()
+    {
+        var parser = new SarifParser(new FakeAttachmentStorage(GitleaksSarif));
+
+        var result = parser.Parse(new CommandProcessorJob { FilePath = "results.sarif" });
+
+        var finding = Assert.Single(result.findings);
+        Assert.Equal("Identified a pattern that may indicate AWS credentials.", finding.Summary);
+        Assert.Equal("Locations:\nconfig/prod.env:3", finding.ProofOfConcept);
+    }
+
+    [Fact]
+    public void Parse_RepositoryScan_LinksLocationsToTheScannedCommit()
+    {
+        var parser = new SarifParser(new FakeAttachmentStorage(GitleaksSarif));
+
+        var result = parser.Parse(new CommandProcessorJob
+        {
+            FilePath = "results.sarif",
+            RepositoryUrl = "https://github.com/acme/app.git",
+            RepositoryProvider = "github",
+            CommitSha = "abc1234"
+        });
+
+        var finding = Assert.Single(result.findings);
+        Assert.Equal("Locations:\nconfig/prod.env:3 (https://github.com/acme/app/blob/abc1234/config/prod.env#L3)",
+            finding.ProofOfConcept);
+    }
 }

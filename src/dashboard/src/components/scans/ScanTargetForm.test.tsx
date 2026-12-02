@@ -2,6 +2,7 @@ import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { vi, describe, it, expect, beforeEach } from "vitest";
 import ScanTargetForm from "./ScanTargetForm";
 import { ensureUrlAsset } from "services/scans/url";
+import { startRepositoryScan } from "services/scans/repository";
 import { requestScanRunPost } from "api/requests/scans";
 import { useProjectsQuery } from "api/projects";
 import { toast } from "components/ui/toast";
@@ -31,6 +32,10 @@ vi.mock("api/requests/scans.js", () => ({
 
 vi.mock("services/scans/url", () => ({
     ensureUrlAsset: vi.fn(),
+}));
+
+vi.mock("services/scans/repository", () => ({
+    startRepositoryScan: vi.fn(),
 }));
 
 vi.mock("components/ui/toast", () => ({
@@ -119,5 +124,19 @@ describe("ScanTargetForm", () => {
 
         await waitFor(() => expect(toast.error).toHaveBeenCalledWith("No tool supports this objective"));
         expect(navigate).not.toHaveBeenCalled();
+    });
+
+    it("scans git repositories through the project's repositories", async () => {
+        vi.mocked(startRepositoryScan).mockResolvedValue({ id: 123 } as any);
+
+        render(<ScanTargetForm />);
+        fillAndSubmit("018f0000-0000-7000-8000-000000000001", "git@github.com:acme/app.git", "Code audit");
+
+        await waitFor(() => {
+            expect(startRepositoryScan).toHaveBeenCalledWith("018f0000-0000-7000-8000-000000000001", "git@github.com:acme/app.git", "Code audit");
+            expect(navigate).toHaveBeenCalledWith("/scans/runs/123");
+        });
+        expect(requestScanRunPost).not.toHaveBeenCalled();
+        expect(ensureUrlAsset).not.toHaveBeenCalled();
     });
 });

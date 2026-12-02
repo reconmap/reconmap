@@ -66,3 +66,35 @@ test_project_membership_uses_uuid_ids if {
 		"method": "GET",
 	}
 }
+
+test_members_can_manage_their_project_repositories if {
+	data.reconmap.authz.allow with input as {
+		"user": {"role": "user", "member_project_ids": ["p1"]},
+		"resource": {"project_id": "p1"},
+		"resource_type": "repositories",
+		"method": "GET",
+	}
+
+	data.reconmap.authz.allow with input as {
+		"user": {"role": "user", "member_project_ids": ["p1"]},
+		"resource": {"project_id": "p1"},
+		"resource_type": "repositories",
+		"method": "POST",
+	}
+}
+
+test_non_members_cannot_access_project_repositories if {
+	not data.reconmap.authz.allow with input as {
+		"user": {"role": "user", "member_project_ids": ["p1"]},
+		"resource": {"project_id": "p2"},
+		"resource_type": "repositories",
+		"method": "GET",
+	}
+
+	not data.reconmap.authz.allow with input as {
+		"user": {"role": "user", "member_project_ids": ["p1"]},
+		"resource": {},
+		"resource_type": "repositories",
+		"method": "GET",
+	}
+}
