@@ -20,7 +20,7 @@ Give it a target. Reconmap plans the scan, runs the tools, triages the findings 
 - **Writes the fix.** Generate remediation steps per finding, or suggest next commands per asset.
 - **Reports.** Export to Word, Markdown or HTML.
 - **Scales across engagements.** Many projects, many people, SSO through Keycloak.
-- **Bring your own model.** Ollama for fully local inference, or Azure OpenAI, OpenRouter and other OpenAI-compatible endpoints.
+- **Bring your own model.** Ollama, LM Studio, llama.cpp or vLLM for fully local inference, or any OpenAI-compatible endpoint (OpenAI, Anthropic, LiteLLM, Azure OpenAI, OpenRouter...), with presets for the common ones.
 - **MCP server.** Let your AI assistant query and drive Reconmap.
 
 ## Quickstart

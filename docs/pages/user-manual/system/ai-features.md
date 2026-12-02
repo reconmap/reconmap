@@ -7,6 +7,7 @@ Reconmap integrates an AI assistant to automate repetitive analyst tasks and mak
 AI features are powered by whichever model you configure under **System → AI Settings**. The platform supports:
 
 - **Ollama** (default) — run any compatible model locally; no data leaves your infrastructure
+- **OpenAI-compatible (custom endpoint)** — any server or service that speaks the OpenAI chat completions API, at a base URL you choose: local servers such as Ollama, LM Studio, llama.cpp and vLLM, gateways such as LiteLLM, or hosted APIs such as OpenAI and Anthropic. See [Using your own model server](#using-your-own-model-server).
 - **Azure OpenAI** — use a cloud-hosted deployment
 - **OpenRouter** — access hundreds of models via a single API key
 - **AnonRouter** — an OpenAI-compatible router reached with a single API key; requires both an API key and a model identifier
@@ -25,14 +26,52 @@ ollama pull hf.co/BugTraceAI/BugTraceAI-CORE-Fast
 Then in **System → AI Settings**, set:
 
 - **Provider**: `Ollama`
-- **Base URL**: `http://localhost:11434/` (or your Ollama host)
+- **Base URL**: `http://host.docker.internal:11434/` when Reconmap runs with Docker Compose and Ollama runs on the host (or your Ollama host)
 - **Model**: `hf.co/BugTraceAI/BugTraceAI-CORE-Fast`
 
 Any Ollama-compatible model works — this is just a recommended starting point for security-focused workloads.
 
+### Using your own model server
+
+Choose **OpenAI-compatible (custom endpoint)** as the provider to use any model
+server or service with an OpenAI-compatible API. It has three settings:
+
+- **Base URL**: the API root, usually ending in `/v1`.
+- **API key**: optional. Leave it empty for local servers that do not check
+  it; hosted services such as OpenAI and Anthropic require one. The key is
+  encrypted at rest.
+- **Model**: the model name the server expects.
+
+The **Preset** list fills in the base URL and model for common setups. Pick one,
+then change the model to one your server actually has, and enter an API key if
+the service needs it. A preset never sets the API key.
+
+| Preset | Base URL | Model |
+|---|---|---|
+| Ollama (local) | `http://host.docker.internal:11434/v1` | `llama3.2` |
+| LM Studio (local) | `http://host.docker.internal:1234/v1` | `qwen2.5-7b-instruct` |
+| llama.cpp server (local) | `http://host.docker.internal:8080/v1` | `default` (llama-server ignores it) |
+| vLLM (self-hosted) | `http://host.docker.internal:8000/v1` | `meta-llama/Llama-3.1-8B-Instruct` |
+| LiteLLM proxy (self-hosted) | `http://host.docker.internal:4000/v1` | `gpt-5.4-mini` (use one of your proxy's model aliases) |
+| OpenAI | `https://api.openai.com/v1` | `gpt-5.4-mini` |
+| Anthropic | `https://api.anthropic.com/v1` | `claude-opus-5-5` |
+
+The local presets use `host.docker.internal`, which is how the API container
+reaches a server running on the Docker host. The Docker Compose file maps that
+name to the host for the API service, so it also works on Linux. Make sure the
+server listens on an address the container can reach (for Ollama, set
+`OLLAMA_HOST=0.0.0.0`). On Kubernetes or a bare-metal install, replace it with
+the server's actual host name, for example `http://ollama.ai.svc:11434/v1`.
+
+Local Ollama works with either the **Ollama** provider or the custom endpoint
+preset. The **Ollama** provider uses Ollama's native API; its base URL is the
+server root (`http://host.docker.internal:11434/`), without `/v1`.
+
 ### Adding an OpenAI-compatible provider
 
-Deployment maintainers can add another OpenAI-compatible model router without
+Most deployments do not need to change the catalog: use the
+[custom endpoint](#using-your-own-model-server) instead. Deployment maintainers
+can still add another OpenAI-compatible model router without
 changing the database, API DTOs, or dashboard. Add its definition to
 `src/server/Api/ai-providers.json` with a unique ID, display name, the
 `openai-compatible` adapter, an absolute API endpoint, and its form fields.
@@ -59,6 +98,22 @@ For example:
     }
   ]
 }
+```
+
+Leave out `Endpoint` and add a `baseUrl` field (type `url`) to let users choose
+the endpoint, as the built-in custom endpoint provider does. In that case the
+`apiKey` field is only required when it is marked `Required`. A provider can
+also list `Presets`, each with a `Name`, an optional `Description` and the
+`Values` it fills in; presets cannot set secret fields:
+
+```json
+"Presets": [
+  {
+    "Name": "Ollama (local)",
+    "Description": "Ollama's OpenAI-compatible API on the Docker host.",
+    "Values": { "baseUrl": "http://host.docker.internal:11434/v1", "model": "llama3.2" }
+  }
+]
 ```
 
 Supported field types are `text`, `url`, and `secret`. Secret fields are

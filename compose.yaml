@@ -137,6 +137,9 @@ services:
       - dataprotection-keys:/home/app/.aspnet/DataProtection-Keys
     ports:
       - "5510:5510"
+    extra_hosts:
+      # Lets the API reach model servers running on the host (Ollama, LM Studio...).
+      - "host.docker.internal:host-gateway"
     environment:
       - ASPNETCORE_ENVIRONMENT=Production
       - ASPNETCORE_URLS=http://0.0.0.0:5510

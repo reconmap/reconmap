@@ -21,6 +21,14 @@ public sealed class AiProviderResponse
     public required string Id { get; init; }
     public required string Name { get; init; }
     public required IReadOnlyList<AiProviderFieldResponse> Fields { get; init; }
+    public required IReadOnlyList<AiProviderPresetResponse> Presets { get; init; }
+}
+
+public sealed class AiProviderPresetResponse
+{
+    public required string Name { get; init; }
+    public string? Description { get; init; }
+    public required IReadOnlyDictionary<string, string> Values { get; init; }
 }
 
 public sealed class AiSettingsResponse
@@ -186,7 +194,20 @@ public sealed class AiSettingsService(
                 };
             }).ToList();
 
-            providers.Add(new AiProviderResponse { Id = provider.Id, Name = provider.Name, Fields = fields });
+            var presets = provider.Presets.Select(preset => new AiProviderPresetResponse
+            {
+                Name = preset.Name,
+                Description = preset.Description,
+                Values = preset.Values
+            }).ToList();
+
+            providers.Add(new AiProviderResponse
+            {
+                Id = provider.Id,
+                Name = provider.Name,
+                Fields = fields,
+                Presets = presets
+            });
             values[provider.Id] = visibleValues;
         }
 

@@ -65,6 +65,55 @@ public class AiChatClientFactoryTests
         Assert.Equal("Router API key is not configured.", exception.Message);
     }
 
+    [Fact]
+    public async Task CreateAsync_WithUserSetBaseUrl_DoesNotRequireAnApiKey()
+    {
+        var provider = new AiProviderDefinition
+        {
+            Id = "Custom",
+            Name = "Custom",
+            Adapter = "openai-compatible",
+            Fields =
+            [
+                new AiProviderFieldDefinition { Key = "baseUrl", Label = "Base URL", Type = "url", Required = true },
+                new AiProviderFieldDefinition { Key = "apiKey", Label = "API key", Type = "secret" },
+                new AiProviderFieldDefinition { Key = "model", Label = "Model", Required = true }
+            ]
+        };
+        var factory = new AiChatClientFactory(new FakeSettingsService(new AiRuntimeSettings(
+            provider,
+            4000,
+            new Dictionary<string, string>
+            {
+                ["baseUrl"] = "http://localhost:11434/v1",
+                ["model"] = "llama3.2"
+            })));
+
+        var result = await factory.CreateAsync();
+
+        Assert.NotNull(result.Client);
+    }
+
+    [Fact]
+    public async Task CreateAsync_WithCustomEndpointButNoBaseUrl_ThrowsHelpfulError()
+    {
+        var provider = new AiProviderDefinition
+        {
+            Id = "Custom",
+            Name = "Custom",
+            Adapter = "openai-compatible",
+            Fields = [new AiProviderFieldDefinition { Key = "baseUrl", Label = "Base URL", Type = "url" }]
+        };
+        var factory = new AiChatClientFactory(new FakeSettingsService(new AiRuntimeSettings(
+            provider,
+            4000,
+            new Dictionary<string, string> { ["model"] = "llama3.2" })));
+
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(() => factory.CreateAsync());
+
+        Assert.Equal("Custom endpoint is not configured.", exception.Message);
+    }
+
     private sealed class FakeSettingsService(AiRuntimeSettings settings) : IAiSettingsService
     {
         public Task<AiRuntimeSettings> GetRuntimeSettingsAsync(CancellationToken cancellationToken = default) =>

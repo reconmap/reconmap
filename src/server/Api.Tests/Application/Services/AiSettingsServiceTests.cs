@@ -99,6 +99,19 @@ public class AiSettingsServiceTests
         Assert.Empty(db.AiProviderSettings);
     }
 
+    [Fact]
+    public async Task GetAsync_ReturnsProviderPresets()
+    {
+        await using var db = CreateDbContext();
+        var service = CreateService(db);
+
+        var response = await service.GetAsync();
+
+        var preset = Assert.Single(response.Providers.Single().Presets);
+        Assert.Equal("Fast model", preset.Name);
+        Assert.Equal("vendor/fast", preset.Values["model"]);
+    }
+
     private static AppDbContext CreateDbContext()
     {
         var options = new DbContextOptionsBuilder<AppDbContext>()
@@ -132,6 +145,14 @@ public class AiSettingsServiceTests
                         new AiProviderFieldDefinition
                         {
                             Key = "model", Label = "Model", Required = true, DefaultValue = "default/model"
+                        }
+                    ],
+                    Presets =
+                    [
+                        new AiProviderPresetDefinition
+                        {
+                            Name = "Fast model",
+                            Values = new Dictionary<string, string> { ["model"] = "vendor/fast" }
                         }
                     ]
                 }

@@ -32,16 +32,7 @@ public sealed class AiChatClientFactory(IAiSettingsService settingsService, IAiU
                     new System.ClientModel.ApiKeyCredential(GetRequired(settings, "apiKey")))
                 .GetChatClient(GetRequired(settings, "deployment"))
                 .AsIChatClient(),
-            "openai-compatible" => new OpenAIClient(
-                    new System.ClientModel.ApiKeyCredential(GetRequired(settings, "apiKey")),
-                    new OpenAIClientOptions
-                    {
-                        Endpoint = new Uri(provider.Endpoint ??
-                                           throw new InvalidOperationException(
-                                               $"{provider.Name} endpoint is not configured."))
-                    })
-                .GetChatClient(GetRequired(settings, "model"))
-                .AsIChatClient(),
+            "openai-compatible" => CreateOpenAiCompatibleClient(settings),
             _ => throw new InvalidOperationException(
                 $"AI provider '{provider.Id}' uses unsupported adapter '{provider.Adapter}'.")
         };
@@ -61,6 +52,37 @@ public sealed class AiChatClientFactory(IAiSettingsService settingsService, IAiU
         }
 
         return new AiChatClientContext(client, settings.MaxOutputTokens);
+    }
+
+    // Local servers (Ollama, LM Studio, llama.cpp, vLLM) usually ignore the key, but the
+    // OpenAI client requires a non-empty one.
+    private const string UnusedApiKey = "not-needed";
+
+    private static IChatClient CreateOpenAiCompatibleClient(AiRuntimeSettings settings)
+    {
+        var provider = settings.Provider;
+        var endpoint = settings.Values.TryGetValue(AiProviderFieldKeys.BaseUrl, out var baseUrl) &&
+                       !string.IsNullOrWhiteSpace(baseUrl)
+            ? baseUrl
+            : provider.Endpoint ??
+              throw new InvalidOperationException($"{provider.Name} endpoint is not configured.");
+
+        // Providers with a fixed endpoint are hosted services and always need a key.
+        // Providers whose endpoint the user sets only need one when the field says so.
+        var apiKeyField = provider.Fields.FirstOrDefault(f =>
+            f.Key.Equals(AiProviderFieldKeys.ApiKey, StringComparison.OrdinalIgnoreCase));
+        var apiKeyRequired = provider.Endpoint != null || apiKeyField is { Required: true };
+        var apiKey = apiKeyRequired
+            ? GetRequired(settings, AiProviderFieldKeys.ApiKey)
+            : settings.Values.TryGetValue(AiProviderFieldKeys.ApiKey, out var key) && !string.IsNullOrWhiteSpace(key)
+                ? key
+                : UnusedApiKey;
+
+        return new OpenAIClient(
+                new System.ClientModel.ApiKeyCredential(apiKey),
+                new OpenAIClientOptions { Endpoint = new Uri(endpoint) })
+            .GetChatClient(GetRequired(settings, "model"))
+            .AsIChatClient();
     }
 
     private static string GetModelName(AiRuntimeSettings settings)

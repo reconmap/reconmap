@@ -32,6 +32,22 @@ export const buildSettingsPayload = (provider, providerValues, clearedSecrets) =
     return settings;
 };
 
+// A preset only fills plain fields: secrets such as API keys are always typed by the user.
+export const applyPreset = (provider, providerValues, preset) => {
+    const values = { ...providerValues };
+    for (const field of provider.fields) {
+        if (field.type !== "secret" && preset.values?.[field.key] !== undefined) {
+            values[field.key] = preset.values[field.key];
+        }
+    }
+    return values;
+};
+
+export const findMatchingPreset = (provider, providerValues) =>
+    (provider.presets ?? []).find((preset) =>
+        Object.entries(preset.values ?? {}).every(([key, value]) => (providerValues?.[key] ?? "") === value),
+    );
+
 const buildAiForm = (data) => {
     const values = {};
     for (const provider of data?.providers ?? []) {
@@ -78,6 +94,18 @@ const SystemAiSettingsPage = () => {
         }));
     };
 
+    const selectPreset = (presetName) => {
+        const preset = provider?.presets?.find((candidate) => candidate.name === presetName);
+        if (!preset) return;
+        updateForm((form) => ({
+            ...form,
+            values: {
+                ...form.values,
+                [providerId]: applyPreset(provider, form.values[providerId], preset),
+            },
+        }));
+    };
+
     const toggleClearSecret = (key, checked) => {
         updateForm((form) => ({ ...form, clearedSecrets: { ...form.clearedSecrets, [key]: checked } }));
         if (checked) updateSetting(key, "");
@@ -115,6 +143,9 @@ const SystemAiSettingsPage = () => {
     };
 
     if (isLoading || !data || !provider) return <PageSkeleton />;
+
+    const presets = provider.presets ?? [];
+    const matchingPreset = findMatchingPreset(provider, values[provider.id]);
 
     return (
         <div>
@@ -162,6 +193,34 @@ const SystemAiSettingsPage = () => {
 
                 <hr />
                 <h2 className="title is-5">{provider.name}</h2>
+
+                {presets.length > 0 && (
+                    <FormField
+                        label="Preset"
+                        htmlFor="aiPreset"
+                        control={
+                            <>
+                                <NativeSelect
+                                    id="aiPreset"
+                                    name="preset"
+                                    value={matchingPreset?.name ?? ""}
+                                    onChange={(event: ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => selectPreset(event.target.value)}
+                                >
+                                    <option value="">Custom</option>
+                                    {presets.map((preset) => (
+                                        <option key={preset.name} value={preset.name}>
+                                            {preset.name}
+                                        </option>
+                                    ))}
+                                </NativeSelect>
+                                <p className="help">
+                                    {matchingPreset?.description ??
+                                        "Choose a preset to fill in the base URL and model, then adjust them if needed."}
+                                </p>
+                            </>
+                        }
+                    />
+                )}
 
                 {provider.fields.map((field) => {
                     const isSecret = field.type === "secret";

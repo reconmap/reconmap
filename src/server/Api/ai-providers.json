@@ -12,8 +12,8 @@
             "Label": "Base URL",
             "Type": "url",
             "Required": true,
-            "DefaultValue": "http://localhost:11434/",
-            "Placeholder": "http://localhost:11434/"
+            "DefaultValue": "http://host.docker.internal:11434/",
+            "Placeholder": "http://host.docker.internal:11434/"
           },
           {
             "Key": "model",
@@ -36,6 +36,108 @@
             "Type": "text",
             "Required": false,
             "Placeholder": "0 (leave empty to track tokens only)"
+          }
+        ]
+      },
+      {
+        "Id": "OpenAICompatible",
+        "Name": "OpenAI-compatible (custom endpoint)",
+        "Adapter": "openai-compatible",
+        "Fields": [
+          {
+            "Key": "baseUrl",
+            "Label": "Base URL",
+            "Type": "url",
+            "Required": true,
+            "DefaultValue": "http://host.docker.internal:11434/v1",
+            "Placeholder": "https://api.example.com/v1"
+          },
+          {
+            "Key": "apiKey",
+            "Label": "API key",
+            "Type": "secret",
+            "Required": false,
+            "Placeholder": "Leave empty for local servers that do not need one"
+          },
+          {
+            "Key": "model",
+            "Label": "Model",
+            "Type": "text",
+            "Required": true,
+            "DefaultValue": "llama3.2",
+            "Placeholder": "llama3.2"
+          },
+          {
+            "Key": "inputPricePerMTok",
+            "Label": "Input price (USD per 1M tokens)",
+            "Type": "text",
+            "Required": false,
+            "Placeholder": "0 (leave empty to track tokens only)"
+          },
+          {
+            "Key": "outputPricePerMTok",
+            "Label": "Output price (USD per 1M tokens)",
+            "Type": "text",
+            "Required": false,
+            "Placeholder": "0 (leave empty to track tokens only)"
+          }
+        ],
+        "Presets": [
+          {
+            "Name": "Ollama (local)",
+            "Description": "Ollama's OpenAI-compatible API on the Docker host.",
+            "Values": {
+              "baseUrl": "http://host.docker.internal:11434/v1",
+              "model": "llama3.2"
+            }
+          },
+          {
+            "Name": "LM Studio (local)",
+            "Description": "LM Studio's local server on the Docker host.",
+            "Values": {
+              "baseUrl": "http://host.docker.internal:1234/v1",
+              "model": "qwen2.5-7b-instruct"
+            }
+          },
+          {
+            "Name": "llama.cpp server (local)",
+            "Description": "llama-server on the Docker host; the model name is ignored.",
+            "Values": {
+              "baseUrl": "http://host.docker.internal:8080/v1",
+              "model": "default"
+            }
+          },
+          {
+            "Name": "vLLM (self-hosted)",
+            "Description": "A vLLM server on the Docker host; use the model it serves.",
+            "Values": {
+              "baseUrl": "http://host.docker.internal:8000/v1",
+              "model": "meta-llama/Llama-3.1-8B-Instruct"
+            }
+          },
+          {
+            "Name": "LiteLLM proxy (self-hosted)",
+            "Description": "A LiteLLM gateway in front of any provider; use one of its model aliases.",
+            "Values": {
+              "baseUrl": "http://host.docker.internal:4000/v1",
+              "model": "gpt-5.4-mini"
+            }
+          },
+          {
+            "Name": "OpenAI",
+            "Description": "OpenAI's API. Requires an API key.",
+            "Values": {
+              "baseUrl": "https://api.openai.com/v1",
+              "model": "gpt-5.4-mini"
+            }
+          },
+          {
+            "Name": "Anthropic",
+            "Description": "Anthropic's OpenAI-compatible endpoint. Requires an API key.",
+            "Values": {
+              "baseUrl": "https://api.anthropic.com/v1",
+              "model": "claude-opus-5-5"
+            }
           }
         ]
       },
