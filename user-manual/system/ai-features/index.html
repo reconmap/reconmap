@@ -2254,6 +2254,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../projects/repositories/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Code repositories
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../projects/restricting-project-access/" class="md-nav__link">
         
   
@@ -2554,6 +2582,17 @@
     <span class="md-ellipsis">
       
         Recommended: Ollama with a security-focused model
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#using-your-own-model-server" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Using your own model server
       
     </span>
   </a>
@@ -3174,6 +3213,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#using-your-own-model-server" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Using your own model server
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#adding-an-openai-compatible-provider" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3325,6 +3375,7 @@
 <p>AI features are powered by whichever model you configure under <strong>System → AI Settings</strong>. The platform supports:</p>
 <ul>
 <li><strong>Ollama</strong> (default) — run any compatible model locally; no data leaves your infrastructure</li>
+<li><strong>OpenAI-compatible (custom endpoint)</strong> — any server or service that speaks the OpenAI chat completions API, at a base URL you choose: local servers such as Ollama, LM Studio, llama.cpp and vLLM, gateways such as LiteLLM, or hosted APIs such as OpenAI and Anthropic. See <a href="#using-your-own-model-server">Using your own model server</a>.</li>
 <li><strong>Azure OpenAI</strong> — use a cloud-hosted deployment</li>
 <li><strong>OpenRouter</strong> — access hundreds of models via a single API key</li>
 <li><strong>AnonRouter</strong> — an OpenAI-compatible router reached with a single API key; requires both an API key and a model identifier</li>
@@ -3339,12 +3390,82 @@
 <p>Then in <strong>System → AI Settings</strong>, set:</p>
 <ul>
 <li><strong>Provider</strong>: <code>Ollama</code></li>
-<li><strong>Base URL</strong>: <code>http://localhost:11434/</code> (or your Ollama host)</li>
+<li><strong>Base URL</strong>: <code>http://host.docker.internal:11434/</code> when Reconmap runs with Docker Compose and Ollama runs on the host (or your Ollama host)</li>
 <li><strong>Model</strong>: <code>hf.co/BugTraceAI/BugTraceAI-CORE-Fast</code></li>
 </ul>
 <p>Any Ollama-compatible model works — this is just a recommended starting point for security-focused workloads.</p>
+<h3 id="using-your-own-model-server">Using your own model server</h3>
+<p>Choose <strong>OpenAI-compatible (custom endpoint)</strong> as the provider to use any model
+server or service with an OpenAI-compatible API. It has three settings:</p>
+<ul>
+<li><strong>Base URL</strong>: the API root, usually ending in <code>/v1</code>.</li>
+<li><strong>API key</strong>: optional. Leave it empty for local servers that do not check
+  it; hosted services such as OpenAI and Anthropic require one. The key is
+  encrypted at rest.</li>
+<li><strong>Model</strong>: the model name the server expects.</li>
+</ul>
+<p>The <strong>Preset</strong> list fills in the base URL and model for common setups. Pick one,
+then change the model to one your server actually has, and enter an API key if
+the service needs it. A preset never sets the API key.</p>
+<table>
+<thead>
+<tr>
+<th>Preset</th>
+<th>Base URL</th>
+<th>Model</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ollama (local)</td>
+<td><code>http://host.docker.internal:11434/v1</code></td>
+<td><code>llama3.2</code></td>
+</tr>
+<tr>
+<td>LM Studio (local)</td>
+<td><code>http://host.docker.internal:1234/v1</code></td>
+<td><code>qwen2.5-7b-instruct</code></td>
+</tr>
+<tr>
+<td>llama.cpp server (local)</td>
+<td><code>http://host.docker.internal:8080/v1</code></td>
+<td><code>default</code> (llama-server ignores it)</td>
+</tr>
+<tr>
+<td>vLLM (self-hosted)</td>
+<td><code>http://host.docker.internal:8000/v1</code></td>
+<td><code>meta-llama/Llama-3.1-8B-Instruct</code></td>
+</tr>
+<tr>
+<td>LiteLLM proxy (self-hosted)</td>
+<td><code>http://host.docker.internal:4000/v1</code></td>
+<td><code>gpt-5.4-mini</code> (use one of your proxy's model aliases)</td>
+</tr>
+<tr>
+<td>OpenAI</td>
+<td><code>https://api.openai.com/v1</code></td>
+<td><code>gpt-5.4-mini</code></td>
+</tr>
+<tr>
+<td>Anthropic</td>
+<td><code>https://api.anthropic.com/v1</code></td>
+<td><code>claude-opus-5-5</code></td>
+</tr>
+</tbody>
+</table>
+<p>The local presets use <code>host.docker.internal</code>, which is how the API container
+reaches a server running on the Docker host. The Docker Compose file maps that
+name to the host for the API service, so it also works on Linux. Make sure the
+server listens on an address the container can reach (for Ollama, set
+<code>OLLAMA_HOST=0.0.0.0</code>). On Kubernetes or a bare-metal install, replace it with
+the server's actual host name, for example <code>http://ollama.ai.svc:11434/v1</code>.</p>
+<p>Local Ollama works with either the <strong>Ollama</strong> provider or the custom endpoint
+preset. The <strong>Ollama</strong> provider uses Ollama's native API; its base URL is the
+server root (<code>http://host.docker.internal:11434/</code>), without <code>/v1</code>.</p>
 <h3 id="adding-an-openai-compatible-provider">Adding an OpenAI-compatible provider</h3>
-<p>Deployment maintainers can add another OpenAI-compatible model router without
+<p>Most deployments do not need to change the catalog: use the
+<a href="#using-your-own-model-server">custom endpoint</a> instead. Deployment maintainers
+can still add another OpenAI-compatible model router without
 changing the database, API DTOs, or dashboard. Add its definition to
 <code>src/server/Api/ai-providers.json</code> with a unique ID, display name, the
 <code>openai-compatible</code> adapter, an absolute API endpoint, and its form fields.
@@ -3369,6 +3490,19 @@ For example:</p>
 </span><span id="__span-1-18"><a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a><span class="w">    </span><span class="p">}</span>
 </span><span id="__span-1-19"><a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a><span class="w">  </span><span class="p">]</span>
 </span><span id="__span-1-20"><a id="__codelineno-1-20" name="__codelineno-1-20" href="#__codelineno-1-20"></a><span class="p">}</span>
+</span></code></pre></div>
+<p>Leave out <code>Endpoint</code> and add a <code>baseUrl</code> field (type <code>url</code>) to let users choose
+the endpoint, as the built-in custom endpoint provider does. In that case the
+<code>apiKey</code> field is only required when it is marked <code>Required</code>. A provider can
+also list <code>Presets</code>, each with a <code>Name</code>, an optional <code>Description</code> and the
+<code>Values</code> it fills in; presets cannot set secret fields:</p>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nt">"Presets"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">  </span><span class="p">{</span>
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">    </span><span class="nt">"Name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Ollama (local)"</span><span class="p">,</span>
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="w">    </span><span class="nt">"Description"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Ollama's OpenAI-compatible API on the Docker host."</span><span class="p">,</span>
+</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="w">    </span><span class="nt">"Values"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"baseUrl"</span><span class="p">:</span><span class="w"> </span><span class="s2">"http://host.docker.internal:11434/v1"</span><span class="p">,</span><span class="w"> </span><span class="nt">"model"</span><span class="p">:</span><span class="w"> </span><span class="s2">"llama3.2"</span><span class="w"> </span><span class="p">}</span>
+</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="p">]</span>
 </span></code></pre></div>
 <p>Supported field types are <code>text</code>, <code>url</code>, and <code>secret</code>. Secret fields are
 write-only in the settings API and encrypted at rest. Provider and field IDs
@@ -3437,7 +3571,7 @@ corresponding API adapter.</p>
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 1, 2026 20:30:11 UTC">December 1, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 2, 2026 20:29:07 UTC">December 2, 2026</span>
   </span>
 
     
