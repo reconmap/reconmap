@@ -1,0 +1,17 @@
+id: cdxgen
+name: cdxgen
+description: Generates CycloneDX SBOMs for most languages and package managers, with dependency trees.
+moreInfoUrl: https://github.com/CycloneDX/cdxgen
+tags: [sbom, supply-chain, sca]
+executable: cdxgen
+dockerImage: ghcr.io/cyclonedx/cdxgen
+targetTypes: [code_repo]
+deniedArgs: ["--server", "--server-url", "--api-key", "--config", "--include-crypto"]
+usages:
+  - id: cdxgen-sbom
+    description: Generate a CycloneDX SBOM of every project in the repository.
+    objectives: [Dependency audit]
+    phase: analysis
+    arguments: "-r -o results.json ."
+    requiredArgs: ["-o", "results.json"]
+    output: { capture: file, file: results.json, parser: cyclonedx }

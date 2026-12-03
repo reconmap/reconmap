@@ -1,0 +1,14 @@
+id: whois
+name: whois
+description: Domain registration lookup.
+tags: [osint, dns, passive]
+executable: whois
+targetTypes: [domain]
+deniedArgs: ["-h", "--host"]
+usages:
+  - id: whois-domain
+    description: Fetch registrar, registration dates, name servers and contacts for the domain.
+    objectives: [DNS enumeration]
+    phase: recon
+    arguments: "{{{Domain}}}"
+    output: { capture: stdout, parser: genericLlm }

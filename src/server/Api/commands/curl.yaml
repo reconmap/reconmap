@@ -1,0 +1,51 @@
+id: curl
+name: curl
+description: Command line HTTP client, used for targeted, single-request checks.
+moreInfoUrl: https://curl.se/
+tags: [web, http, headers]
+executable: curl
+targetTypes: [url, domain, hostname]
+# Only read-only requests: no uploads, request bodies, local files or credentials.
+deniedArgs: ["-o", "--output", "-O", "--remote-name", "-K", "--config", "-T", "--upload-file", "-d", "--data", "--data-raw", "--data-binary", "--data-urlencode", "--json", "-F", "--form", "-u", "--user", "-b", "--cookie", "-c", "--cookie-jar", "--unix-socket", "--abstract-unix-socket", "-D", "--dump-header", "--trace", "--trace-ascii", "--libcurl", "--stderr", "-E", "--cert", "--key"]
+usages:
+  - id: curl-response-headers
+    description: Show the response headers, following redirects.
+    objectives: [Web scan]
+    phase: discovery
+    arguments: "-sS -I -L --max-redirs 5 --max-time 30 {{{URL}}}"
+    output: { capture: stdout, parser: genericLlm }
+
+  - id: curl-http-methods
+    description: Ask which HTTP methods the server allows (OPTIONS request).
+    objectives: [Web scan]
+    phase: enumeration
+    arguments: "-sS -i -X OPTIONS --max-time 30 {{{URL}}}"
+    output: { capture: stdout, parser: genericLlm }
+
+  - id: curl-cors
+    description: Check whether the server reflects an arbitrary Origin in its CORS headers.
+    objectives: [Web scan]
+    phase: vulnerability
+    arguments: "-sS -I -H \"Origin: https://reconmap-cors-check.example\" --max-time 30 {{{URL}}}"
+    output: { capture: stdout, parser: genericLlm }
+
+  - id: curl-robots
+    description: Fetch robots.txt to find paths the site does not want indexed.
+    objectives: [Web scan]
+    phase: recon
+    arguments: "-sS -L --max-time 30 https://{{{Host}}}/robots.txt"
+    output: { capture: stdout, parser: genericLlm }
+
+  - id: curl-security-txt
+    description: Fetch /.well-known/security.txt (vulnerability disclosure contact).
+    objectives: [Web scan]
+    phase: recon
+    arguments: "-sS -L --max-time 30 https://{{{Host}}}/.well-known/security.txt"
+    output: { capture: stdout, parser: genericLlm }
+
+  - id: curl-http-redirect
+    description: Check whether plain HTTP redirects to HTTPS.
+    objectives: [Web scan, SSL/TLS check]
+    phase: enumeration
+    arguments: "-sS -I --max-time 30 http://{{{Host}}}/"
+    output: { capture: stdout, parser: genericLlm }

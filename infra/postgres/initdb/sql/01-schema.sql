@@ -351,6 +351,12 @@ CREATE TABLE scan_run
     strategy        TEXT          NULL,
     status          VARCHAR(20)   NOT NULL DEFAULT 'queued',
     repository_id   UUID          NULL,
+    aggregate_status VARCHAR(20)  NOT NULL DEFAULT 'pending',
+    assets_found    INT           NULL,
+    findings_found  INT           NULL,
+    report_status   VARCHAR(20)   NOT NULL DEFAULT 'pending',
+    report_id       UUID          NULL,
+    report_error    TEXT          NULL,
     created_at      TIMESTAMPTZ   NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at      TIMESTAMPTZ   NULL,
     FOREIGN KEY (project_id) REFERENCES project(id) ON DELETE CASCADE
@@ -368,11 +374,16 @@ CREATE TABLE scan_run_task
     executable_path  VARCHAR(500)  NULL,
     arguments        VARCHAR(1000) NULL,
     rationale        TEXT          NULL,
+    arguments_adapted BOOLEAN      NOT NULL DEFAULT FALSE,
     status           VARCHAR(20)   NOT NULL DEFAULT 'queued',
     error            TEXT          NULL,
     started_at       TIMESTAMPTZ   NULL,
     finished_at      TIMESTAMPTZ   NULL,
     commit_sha       VARCHAR(64)   NULL,
+    parse_status     VARCHAR(20)   NOT NULL DEFAULT 'pending',
+    parse_error      TEXT          NULL,
+    assets_found     INT           NULL,
+    findings_found   INT           NULL,
     FOREIGN KEY (scan_run_id) REFERENCES scan_run(id) ON DELETE CASCADE
 );
 

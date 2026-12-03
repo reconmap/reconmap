@@ -14,4 +14,12 @@ public static class ScanObjectives
     public const string WebScan = "Web scan";
     public const string CodeAudit = "Code audit";
     public const string SslTlsCheck = "SSL/TLS check";
+    public const string NetworkScan = "Network scan";
+    public const string DnsEnumeration = "DNS enumeration";
+    public const string SecretsScan = "Secrets scan";
+    public const string DependencyAudit = "Dependency audit";
+    public const string IacAudit = "IaC audit";
+
+    public static readonly string[] All =
+        [FullReconnaissance, WebScan, NetworkScan, DnsEnumeration, SslTlsCheck, CodeAudit, SecretsScan, DependencyAudit, IacAudit];
 }

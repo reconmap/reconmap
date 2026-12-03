@@ -1,0 +1,33 @@
+id: shcheck
+name: Shcheck
+description: Checks the security headers of a web server.
+moreInfoUrl: https://github.com/santatic/shcheck
+tags: [headers, webapp, scanner]
+executable: shcheck.py
+targetTypes: [url, domain, hostname]
+deniedArgs: ["--proxy", "--hfile", "-c", "--cookie", "-a", "--add-header"]
+usages:
+  - id: shcheck-headers
+    description: Check the target web server for missing security headers.
+    objectives: [Web scan]
+    phase: enumeration
+    default: true
+    arguments: "-j {{{URL}}}"
+    requiredArgs: ["-j"]
+    output: { capture: stdout, parser: shcheck }
+
+  - id: shcheck-information-disclosure
+    description: Also report headers that disclose information and caching headers.
+    objectives: [Web scan]
+    phase: enumeration
+    arguments: "-j -i -x {{{URL}}}"
+    requiredArgs: ["-j"]
+    output: { capture: stdout, parser: shcheck }
+
+  - id: shcheck-deprecated
+    description: Also report deprecated security headers still being sent.
+    objectives: [Web scan]
+    phase: enumeration
+    arguments: "-j -k {{{URL}}}"
+    requiredArgs: ["-j"]
+    output: { capture: stdout, parser: shcheck }

@@ -1,0 +1,59 @@
+id: trivy
+name: Trivy
+description: Scanner for vulnerabilities, secrets, misconfigurations and licenses in file systems and repositories.
+moreInfoUrl: https://github.com/aquasecurity/trivy
+tags: [sca, container, vulnerability, iac, sarif]
+executable: trivy
+dockerImage: aquasec/trivy
+targetTypes: [code_repo]
+deniedArgs: ["--config", "-c", "--cache-dir", "--ignorefile", "--ignore-policy", "--template", "-t", "--exit-code", "--secret-config", "--skip-db-update", "--server", "--token"]
+usages:
+  - id: trivy-fs-sarif
+    description: Scan the repository for vulnerable dependencies and secrets.
+    objectives: [Code audit, Dependency audit]
+    phase: analysis
+    default: true
+    arguments: "fs -f sarif -o results.sarif ."
+    requiredArgs: ["fs", "-f", "sarif", "-o", "results.sarif"]
+    output: { capture: file, file: results.sarif, parser: sarif }
+
+  - id: trivy-fs-vulnerabilities
+    description: Only look for vulnerable dependencies of high or critical severity that have a fix.
+    objectives: [Dependency audit]
+    phase: analysis
+    arguments: "fs --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed -f sarif -o results.sarif ."
+    requiredArgs: ["fs", "-f", "sarif", "-o", "results.sarif"]
+    output: { capture: file, file: results.sarif, parser: sarif }
+
+  - id: trivy-fs-secrets
+    description: Only look for secrets (values are masked in the report).
+    objectives: [Secrets scan]
+    phase: analysis
+    arguments: "fs --scanners secret -f sarif -o results.sarif ."
+    requiredArgs: ["fs", "-f", "sarif", "-o", "results.sarif"]
+    output: { capture: file, file: results.sarif, parser: sarif }
+
+  - id: trivy-config
+    description: Check infrastructure as code (Terraform, CloudFormation, Kubernetes, Dockerfile, Helm) for misconfigurations.
+    objectives: [IaC audit]
+    phase: analysis
+    default: true
+    arguments: "config -f sarif -o results.sarif ."
+    requiredArgs: ["config", "-f", "sarif", "-o", "results.sarif"]
+    output: { capture: file, file: results.sarif, parser: sarif }
+
+  - id: trivy-fs-licenses
+    description: Report dependency licenses that may be a legal risk (copyleft, unknown).
+    objectives: [Dependency audit]
+    phase: analysis
+    arguments: "fs --scanners license -f sarif -o results.sarif ."
+    requiredArgs: ["fs", "-f", "sarif", "-o", "results.sarif"]
+    output: { capture: file, file: results.sarif, parser: sarif }
+
+  - id: trivy-fs-sbom
+    description: Generate a CycloneDX SBOM of the repository's dependencies.
+    objectives: [Dependency audit]
+    phase: analysis
+    arguments: "fs -f cyclonedx -o results.json ."
+    requiredArgs: ["fs", "-f", "cyclonedx", "-o", "results.json"]
+    output: { capture: file, file: results.json, parser: cyclonedx }

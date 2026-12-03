@@ -1,0 +1,32 @@
+id: gobuster
+name: Gobuster
+description: Brute forces URIs, DNS subdomains and virtual host names.
+moreInfoUrl: https://github.com/OJ/gobuster
+tags: [web, dns, content-discovery]
+executable: gobuster
+targetTypes: [url, domain, hostname]
+deniedArgs: ["-p", "--proxy", "-c", "--cookies", "-U", "--username", "-P", "--password", "--debug"]
+usages:
+  - id: gobuster-dir
+    description: Brute force common directories and files.
+    objectives: [Web scan]
+    phase: enumeration
+    arguments: "dir -u {{{URL}}} -w /usr/share/seclists/Discovery/Web-Content/common.txt -t 10 --delay 50ms -q --no-error -o gobuster-output.txt"
+    requiredArgs: ["dir"]
+    output: { capture: file, file: gobuster-output.txt, parser: genericLlm }
+
+  - id: gobuster-dns
+    description: Brute force subdomains from a 5000-word list.
+    objectives: [DNS enumeration]
+    phase: recon
+    arguments: "dns -d {{{Domain}}} -w /usr/share/seclists/Discovery/DNS/subdomains-top1million-5000.txt -t 20 -q --no-error -o gobuster-output.txt"
+    requiredArgs: ["dns"]
+    output: { capture: file, file: gobuster-output.txt, parser: genericLlm }
+
+  - id: gobuster-vhost
+    description: Brute force virtual host names on the web server.
+    objectives: [Web scan, DNS enumeration]
+    phase: enumeration
+    arguments: "vhost -u {{{URL}}} --append-domain -w /usr/share/seclists/Discovery/DNS/subdomains-top1million-5000.txt -t 10 -q --no-error -o gobuster-output.txt"
+    requiredArgs: ["vhost"]
+    output: { capture: file, file: gobuster-output.txt, parser: genericLlm }

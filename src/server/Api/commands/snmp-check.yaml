@@ -1,0 +1,14 @@
+id: snmp-check
+name: snmp-check
+description: Enumerates SNMP devices using a community string.
+moreInfoUrl: https://www.nothink.org/codes/snmpcheck/
+tags: [snmp, network, enumeration]
+executable: snmp-check
+targetTypes: [hostname, ip]
+usages:
+  - id: snmp-check-public
+    description: Test whether SNMP answers to the default 'public' community and list what it exposes.
+    objectives: [Network scan]
+    phase: enumeration
+    arguments: "-c public {{{Host}}}"
+    output: { capture: stdout, parser: genericLlm }

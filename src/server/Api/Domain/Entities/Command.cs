@@ -15,4 +15,10 @@ public class Command : TimestampedEntity
     public string? MoreInfoUrl { get; set; }
 
     public string? Tags { get; set; }
+
+    public string? Executable { get; set; }
+
+    public string[] TargetTypes { get; set; } = [];
+
+    public int UsageCount { get; set; }
 }

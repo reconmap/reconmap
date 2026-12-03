@@ -1,0 +1,41 @@
+id: httpx
+name: httpx
+description: "Fast HTTP prober: finds live web servers and fingerprints them."
+moreInfoUrl: https://github.com/projectdiscovery/httpx
+tags: [web, fingerprint, probe]
+executable: httpx
+dockerImage: projectdiscovery/httpx
+targetTypes: [url, domain, hostname, ip]
+deniedArgs: ["-l", "-list", "-o", "-output", "-config", "-srd", "-store-response-dir", "-sr", "-store-response"]
+usages:
+  - id: httpx-fingerprint
+    description: Probe the target and report status, title, web server and detected technologies.
+    objectives: [Web scan]
+    phase: discovery
+    arguments: "-u {{{Host}}} -status-code -title -web-server -tech-detect -follow-redirects -json -silent"
+    requiredArgs: ["-json"]
+    output: { capture: stdout, parser: genericLlm }
+
+  - id: httpx-ports
+    description: Probe common web ports for HTTP(S) services.
+    objectives: [Web scan, Network scan]
+    phase: discovery
+    arguments: "-u {{{Host}}} -ports 80,443,3000,5000,8000,8008,8080,8443,8888,9000,9443 -status-code -title -json -silent"
+    requiredArgs: ["-json"]
+    output: { capture: stdout, parser: genericLlm }
+
+  - id: httpx-tls
+    description: Grab TLS certificate details (issuer, expiry, subject alternative names).
+    objectives: [SSL/TLS check]
+    phase: enumeration
+    arguments: "-u {{{Host}}} -tls-grab -json -silent"
+    requiredArgs: ["-json"]
+    output: { capture: stdout, parser: genericLlm }
+
+  - id: httpx-cdn-waf
+    description: Detect whether the target sits behind a CDN or WAF, and which.
+    objectives: [Web scan]
+    phase: discovery
+    arguments: "-u {{{Host}}} -cdn -ip -cname -json -silent"
+    requiredArgs: ["-json"]
+    output: { capture: stdout, parser: genericLlm }

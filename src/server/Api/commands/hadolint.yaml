@@ -1,0 +1,17 @@
+id: hadolint
+name: Hadolint
+description: Dockerfile linter that flags insecure and non-reproducible instructions.
+moreInfoUrl: https://github.com/hadolint/hadolint
+tags: [iac, docker, sarif]
+executable: hadolint
+dockerImage: hadolint/hadolint
+targetTypes: [code_repo]
+deniedArgs: ["-c", "--config"]
+usages:
+  - id: hadolint-dockerfile
+    description: Lint the Dockerfile at the repository root.
+    objectives: [IaC audit]
+    phase: analysis
+    arguments: "--format sarif --no-fail Dockerfile"
+    requiredArgs: ["--format", "sarif", "--no-fail"]
+    output: { capture: stdout, parser: sarif }

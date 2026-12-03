@@ -18,7 +18,11 @@ public class GenericLlmParser(IAiService aiService, IAttachmentStorage attachmen
         var result = new CommandParserResult();
 
         var commandUsage = CommandDiscovery.FindUsageById(job.CommandUsageId);
-        var toolName = commandUsage?.Description ?? "Unknown Tool";
+        var command = commandUsage == null ? null : CommandDiscovery.FindById(commandUsage.CommandId);
+        // e.g. "Nikto: Only check interesting files, misconfigurations and information disclosure (faster)."
+        var toolName = command == null
+            ? commandUsage?.Description ?? "Unknown Tool"
+            : $"{command.Name}: {commandUsage!.Description}";
 
         using var stream = attachmentStorage.GetFileStreamAsync(job.FilePath).GetAwaiter().GetResult();
         using var reader = new StreamReader(stream);

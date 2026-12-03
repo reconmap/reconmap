@@ -1,0 +1,16 @@
+id: brakeman
+name: Brakeman
+description: Static analysis security scanner for Ruby on Rails applications.
+moreInfoUrl: https://brakemanscanner.org/
+tags: [sast, ruby, rails, sarif]
+executable: brakeman
+targetTypes: [code_repo]
+deniedArgs: ["-c", "--config-file", "--compare", "-i", "--ignore-config"]
+usages:
+  - id: brakeman-sarif
+    description: Scan a Rails application.
+    objectives: [Code audit]
+    phase: analysis
+    arguments: "-q --no-pager --no-exit-on-warn --no-exit-on-error -f sarif -o results.sarif ."
+    requiredArgs: ["-f", "sarif", "-o", "results.sarif", "--no-exit-on-warn", "--no-exit-on-error"]
+    output: { capture: file, file: results.sarif, parser: sarif }

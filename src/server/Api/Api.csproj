@@ -36,6 +36,7 @@
         <PackageReference Include="Serilog.Sinks.Console" Version="6.1.1" />
         <PackageReference Include="StackExchange.Redis" Version="3.4.35" />
         <PackageReference Include="Swashbuckle.AspNetCore.SwaggerUI" Version="10.3.1" />
+        <PackageReference Include="YamlDotNet" Version="18.1.0" />
     </ItemGroup>
 
   <ItemGroup>
@@ -49,6 +50,7 @@
 
   <ItemGroup>
     <Content Update="ai-providers.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="commands/*.yaml" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <Target Name="DisableCompileTimeOpenApiXmlGenerator" BeforeTargets="CoreCompile">

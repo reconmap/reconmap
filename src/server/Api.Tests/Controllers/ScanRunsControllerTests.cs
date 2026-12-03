@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Reconmap.Api.Application.Services;
+using Reconmap.Api.Common.Messaging;
 using Reconmap.Api.Controllers;
 using Reconmap.Api.Domain.Entities;
 using Reconmap.Api.Infrastructure.Persistence;
@@ -16,14 +17,29 @@ public class ScanRunsControllerTests
             Task.FromResult(response);
     }
 
+    private sealed class RecordingQueue : IMessageQueue
+    {
+        public List<(string Queue, object? Message)> Published { get; } = [];
+
+        public Task PublishAsync<T>(string queueName, T message)
+        {
+            Published.Add((queueName, message));
+            return Task.CompletedTask;
+        }
+
+        public Task SubscribeAsync<T>(string queueName, Func<T, Task> handler, CancellationToken cancellationToken) =>
+            Task.CompletedTask;
+    }
+
     private static AppDbContext CreateDbContext() =>
         new(new DbContextOptionsBuilder<AppDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString())
             .Options);
 
-    private static ScanRunsController CreateController(AppDbContext db, ToolRecommendationResponse response)
+    private static ScanRunsController CreateController(AppDbContext db, ToolRecommendationResponse response,
+        IMessageQueue? queue = null)
     {
-        var controller = new ScanRunsController(db, new StubRecommendations(response))
+        var controller = new ScanRunsController(db, new StubRecommendations(response), queue ?? new RecordingQueue())
         {
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
         };
@@ -180,5 +196,23 @@ public class ScanRunsControllerTests
             new UpdateScanRunTaskStatusRequest { Status = ScanStatus.Succeeded, CommitSha = "<script>" });
 
         Assert.Null((await db.ScanRunTasks.SingleAsync()).CommitSha);
+    }
+
+    [Fact]
+    public async Task UpdateTaskStatus_WhenAllToolsFailed_SkipsParseAggregateAndReport()
+    {
+        using var db = await DbWithProject();
+        var queue = new RecordingQueue();
+        var controller = CreateController(db, TwoTools(), queue);
+        await controller.CreateOne(NewRequest());
+
+        foreach (var task in await db.ScanRunTasks.ToListAsync())
+            await controller.UpdateTaskStatus(task.Id, new UpdateScanRunTaskStatusRequest { Status = ScanStatus.Failed, Error = "boom" });
+
+        var run = await db.ScanRuns.Include(r => r.Tasks).SingleAsync();
+        Assert.All(run.Tasks, t => Assert.Equal(ScanStatus.Skipped, t.ParseStatus));
+        Assert.Equal(ScanStatus.Skipped, run.AggregateStatus);
+        Assert.Equal(ScanStatus.Skipped, run.ReportStatus);
+        Assert.Empty(queue.Published);
     }
 }

@@ -1,0 +1,17 @@
+id: dalfox
+name: Dalfox
+description: Parameter analysis and XSS scanner.
+moreInfoUrl: https://github.com/hahwul/dalfox
+tags: [web, xss, injection]
+executable: dalfox
+targetTypes: [url]
+deniedArgs: ["file", "pipe", "sxss", "--blind", "-b", "--proxy", "--custom-payload", "--remote-payloads", "--config", "--har-file-path"]
+usages:
+  - id: dalfox-url
+    description: Analyse the URL's parameters and test them for reflected XSS.
+    objectives: [Web scan]
+    phase: vulnerability
+    intrusive: true
+    arguments: "url {{{URL}}} --delay 100 --format json -o dalfox-output.json --silence --no-color"
+    requiredArgs: ["url", "--format", "json"]
+    output: { capture: file, file: dalfox-output.json, parser: genericLlm }

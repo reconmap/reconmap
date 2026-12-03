@@ -1,0 +1,27 @@
+# Gosec. The id "sarif" is historical: scheduled scans reference it, so it is kept.
+id: sarif
+name: Gosec
+description: Inspects Go source code for security problems.
+moreInfoUrl: https://github.com/securego/gosec
+tags: [sast, go, sarif]
+executable: gosec
+dockerImage: securego/gosec
+targetTypes: [code_repo]
+deniedArgs: ["-conf", "-log", "-stdout"]
+usages:
+  - id: sarif-gosec
+    description: Scan every Go package in the repository.
+    objectives: [Code audit]
+    phase: analysis
+    default: true
+    arguments: "-fmt sarif -out results.sarif -no-fail ./..."
+    requiredArgs: ["-fmt", "sarif", "-out", "results.sarif", "-no-fail"]
+    output: { capture: file, file: results.sarif, parser: sarif }
+
+  - id: sarif-gosec-high
+    description: Only report high severity, high confidence issues, skipping tests and vendored code.
+    objectives: [Code audit]
+    phase: analysis
+    arguments: "-fmt sarif -out results.sarif -no-fail -severity high -confidence high -tests=false -exclude-dir=vendor ./..."
+    requiredArgs: ["-fmt", "sarif", "-out", "results.sarif", "-no-fail"]
+    output: { capture: file, file: results.sarif, parser: sarif }

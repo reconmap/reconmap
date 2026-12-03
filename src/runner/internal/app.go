@@ -262,6 +262,7 @@ func (app *App) uploadScheduleOutput(cSchedule models.CommandSchedule, restApiUr
 		ProjectId:      cSchedule.ProjectId,
 		RepositoryId:   cSchedule.RepositoryId,
 		CommitSha:      commitSha,
+		ScanRunTaskId:  cSchedule.ScanRunTaskId,
 		FileName:       fileName,
 		Content:        content,
 	}

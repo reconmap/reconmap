@@ -1,0 +1,117 @@
+# Command catalog entry. Schema: docs/pages/user-manual/commands/catalog.md
+id: nmap
+name: Nmap
+description: Network exploration tool and security / port scanner.
+moreInfoUrl: https://nmap.org/
+tags: [scanner, ports, network]
+executable: nmap
+dockerImage: instrumentisto/nmap
+targetTypes: [url, domain, hostname, ip]
+# Reading targets from files or picking random hosts would scan something other than the requested target.
+deniedArgs: ["-iL", "-iR", "--excludefile", "--datadir", "--servicedb", "--versiondb", "--script-args-file", "--resume", "-oN", "-oG", "-oS", "-oA", "--stylesheet"]
+usages:
+  - id: nmap-tcp-syn
+    description: Scan the 1000 most common TCP ports.
+    objectives: [Network scan, Web scan]
+    phase: discovery
+    default: true
+    arguments: "-oX - {{{Host}}}"
+    requiredArgs: ["-oX", "-"]
+    output: { capture: stdout, parser: nmap }
+
+  - id: nmap-tcp-full
+    description: Scan all 65535 TCP ports (slower, finds services on unusual ports).
+    objectives: [Network scan]
+    phase: discovery
+    arguments: "-p- -T4 --open -oX - {{{Host}}}"
+    requiredArgs: ["-oX", "-"]
+    output: { capture: stdout, parser: nmap }
+
+  - id: nmap-service-version
+    description: Detect service names and versions on the 1000 most common TCP ports.
+    objectives: [Network scan, Web scan]
+    phase: enumeration
+    arguments: "-sV -T4 --open -oX - {{{Host}}}"
+    requiredArgs: ["-oX", "-"]
+    output: { capture: stdout, parser: nmap }
+
+  - id: nmap-default-scripts
+    description: Service detection plus Nmap's default (safe) scripts.
+    objectives: [Network scan]
+    phase: enumeration
+    arguments: "-sC -sV -T4 --open -oX - {{{Host}}}"
+    requiredArgs: ["-oX", "-"]
+    output: { capture: stdout, parser: nmap }
+
+  - id: nmap-udp-top
+    description: Scan the 100 most common UDP ports (needs root on the runner).
+    objectives: [Network scan]
+    phase: discovery
+    arguments: "-sU --top-ports 100 -T4 --open -oX - {{{Host}}}"
+    requiredArgs: ["-oX", "-"]
+    output: { capture: stdout, parser: nmap }
+
+  - id: nmap-web-ports
+    description: Look for web servers on common HTTP/HTTPS ports and identify them.
+    objectives: [Web scan]
+    phase: discovery
+    arguments: "-p 80,443,3000,5000,8000,8008,8080,8443,8888,9000,9443 -sV --open -oX - {{{Host}}}"
+    requiredArgs: ["-oX", "-"]
+    output: { capture: stdout, parser: nmap }
+
+  - id: nmap-http-enum
+    description: Enumerate web servers with HTTP scripts (titles, headers, allowed methods, common paths).
+    objectives: [Web scan]
+    phase: enumeration
+    arguments: "-p 80,443,8080,8443 --script http-title,http-headers,http-methods,http-enum -oX - {{{Host}}}"
+    requiredArgs: ["-oX", "-"]
+    output: { capture: stdout, parser: nmap }
+
+  - id: nmap-ssl-ciphers
+    description: List the TLS protocols and ciphers offered, and inspect the certificate.
+    objectives: [SSL/TLS check]
+    phase: enumeration
+    arguments: "-p 443 --script ssl-enum-ciphers,ssl-cert -oX - {{{Host}}}"
+    requiredArgs: ["-oX", "-"]
+    output: { capture: stdout, parser: nmap }
+
+  - id: nmap-ssh-audit
+    description: List SSH host keys and the key exchange, cipher and MAC algorithms offered.
+    objectives: [Network scan]
+    phase: enumeration
+    arguments: "-p 22 --script ssh2-enum-algos,ssh-hostkey,ssh-auth-methods -oX - {{{Host}}}"
+    requiredArgs: ["-oX", "-"]
+    output: { capture: stdout, parser: nmap }
+
+  - id: nmap-smb-enum
+    description: Check SMB protocol versions, signing and OS information.
+    objectives: [Network scan]
+    phase: enumeration
+    arguments: "-p 139,445 --script smb-protocols,smb2-security-mode,smb-security-mode,smb-os-discovery -oX - {{{Host}}}"
+    requiredArgs: ["-oX", "-"]
+    output: { capture: stdout, parser: nmap }
+
+  - id: nmap-dns-service
+    description: Check whether a DNS server allows open recursion and reveals its version (needs root on the runner).
+    objectives: [Network scan]
+    phase: enumeration
+    arguments: "-sU -p 53 --script dns-recursion,dns-nsid -oX - {{{Host}}}"
+    requiredArgs: ["-oX", "-"]
+    output: { capture: stdout, parser: nmap }
+
+  - id: nmap-os-detection
+    description: Guess the operating system (needs root on the runner).
+    objectives: [Network scan]
+    phase: enumeration
+    arguments: "-O --osscan-guess -oX - {{{Host}}}"
+    requiredArgs: ["-oX", "-"]
+    output: { capture: stdout, parser: nmap }
+
+  - id: nmap-vuln-scripts
+    description: Run Nmap's vulnerability scripts against detected services. Active checks.
+    objectives: [Network scan]
+    phase: vulnerability
+    intrusive: true
+    arguments: "-sV --script vuln -oX - {{{Host}}}"
+    requiredArgs: ["-oX", "-"]
+    output: { capture: stdout, parser: nmap }

@@ -1,0 +1,253 @@
+.workflow {
+    --wf-gap: 4rem;
+    --wf-columns: minmax(15rem, 1.4fr) minmax(12rem, 1fr) minmax(11rem, 0.9fr) minmax(11rem, 0.9fr);
+    --wf-waiting: var(--bulma-border);
+    --wf-working: var(--bulma-info);
+    --wf-done: var(--bulma-success);
+    --wf-failed: var(--bulma-danger);
+
+    background-color: var(--bulma-background);
+    border-radius: 0.75rem;
+    overflow-x: auto;
+    padding: 1.25rem 1.5rem 1.5rem;
+}
+
+.stageHeaders,
+.graph {
+    column-gap: var(--wf-gap);
+    display: grid;
+    grid-template-columns: var(--wf-columns);
+    min-width: 58rem;
+}
+
+.stageHeaders {
+    color: var(--bulma-text-weak);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    margin-bottom: 0.75rem;
+    text-transform: uppercase;
+}
+
+.graph {
+    position: relative;
+    row-gap: 1rem;
+}
+
+.edges {
+    height: 100%;
+    inset: 0;
+    overflow: visible;
+    pointer-events: none;
+    position: absolute;
+    width: 100%;
+}
+
+.edge {
+    fill: none;
+    stroke: var(--wf-waiting);
+    stroke-linecap: round;
+    stroke-width: 2;
+    transition: stroke 0.3s;
+}
+
+.edge-done {
+    stroke: var(--wf-done);
+}
+
+.edge-dead {
+    opacity: 0.6;
+    stroke-dasharray: 2 6;
+}
+
+.edge-flowing {
+    animation: flow 0.8s linear infinite;
+    stroke: var(--wf-working);
+    stroke-dasharray: 8 6;
+}
+
+@keyframes flow {
+    to {
+        stroke-dashoffset: -14;
+    }
+}
+
+.cell {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    position: relative; /* above the edges */
+}
+
+.toolCell {
+    grid-column: 1;
+}
+
+.parseCell {
+    grid-column: 2;
+}
+
+.aggregateCell {
+    grid-column: 3;
+}
+
+.reportCell {
+    grid-column: 4;
+}
+
+.node {
+    background-color: var(--bulma-scheme-main);
+    border: 1px solid var(--bulma-border);
+    border-left: 4px solid var(--wf-waiting);
+    border-radius: 0.6rem;
+    box-shadow: var(--bulma-shadow);
+    min-width: 0;
+    padding: 0.75rem 0.9rem;
+    transition:
+        border-color 0.3s,
+        opacity 0.3s;
+}
+
+.node.pending,
+.node.skipped {
+    opacity: 0.7;
+}
+
+.node.queued {
+    border-left-color: var(--bulma-text-weak);
+}
+
+.node.running {
+    animation: pulse 1.6s ease-in-out infinite;
+    border-left-color: var(--wf-working);
+}
+
+.node.succeeded {
+    border-left-color: var(--wf-done);
+}
+
+.node.failed {
+    border-left-color: var(--wf-failed);
+}
+
+@keyframes pulse {
+    50% {
+        box-shadow:
+            var(--bulma-shadow),
+            0 0 0 4px var(--bulma-info-soft);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .node.running,
+    .edge-flowing {
+        animation: none;
+    }
+}
+
+.nodeHeader {
+    align-items: center;
+    display: flex;
+    gap: 0.5rem;
+}
+
+.nodeIcon {
+    align-items: center;
+    background-color: var(--bulma-background);
+    border-radius: 0.4rem;
+    color: var(--bulma-text-weak);
+    display: inline-flex;
+    flex: 0 0 1.75rem;
+    height: 1.75rem;
+    justify-content: center;
+}
+
+.nodeTitle {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.badge {
+    border-radius: 999px;
+    flex: none;
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 0.15rem 0.55rem;
+    white-space: nowrap;
+}
+
+.badge.pending,
+.badge.skipped,
+.badge.queued {
+    background-color: var(--bulma-background);
+    color: var(--bulma-text-weak);
+}
+
+.badge.running {
+    background-color: var(--bulma-info-soft);
+    color: var(--bulma-info-bold, var(--wf-working));
+}
+
+.badge.succeeded {
+    background-color: var(--bulma-success-soft);
+    color: var(--bulma-success-bold, var(--wf-done));
+}
+
+.badge.failed {
+    background-color: var(--bulma-danger-soft);
+    color: var(--bulma-danger-bold, var(--wf-failed));
+}
+
+.nodeBody {
+    font-size: 0.85rem;
+    margin-top: 0.6rem;
+}
+
+.nodeBody p {
+    margin: 0.4rem 0 0;
+}
+
+.command {
+    display: block;
+    font-size: 0.78rem;
+    overflow: hidden;
+    padding: 0.3rem 0.5rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.meta {
+    align-items: center;
+    color: var(--bulma-text-weak);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 0.4rem;
+}
+
+.meta:empty {
+    display: none;
+}
+
+.rationale,
+.muted {
+    color: var(--bulma-text-weak);
+}
+
+.error {
+    color: var(--wf-failed);
+    overflow-wrap: anywhere;
+}
+
+.counts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 1rem;
+}
+
+.counts strong {
+    font-size: 1.15rem;
+}

@@ -18,39 +18,8 @@ public interface IToolRecommendationService
 
 public class ToolRecommendationService(IAiChatClientFactory clientFactory, ILogger<ToolRecommendationService> logger) : IToolRecommendationService
 {
-    private static readonly string[] WebTargetTypes = ["url", "domain", "hostname", "ip"];
-
-    /// <summary>
-    /// Target types each tool can be pointed at.
-    /// </summary>
-    private static readonly Dictionary<string, string[]> ToolTargetTypes = new()
-    {
-        ["nmap"] = WebTargetTypes,
-        ["testssl"] = WebTargetTypes,
-        ["shcheck"] = ["url", "domain", "hostname"],
-        ["subfinder"] = ["domain"],
-        ["bandit"] = ["code_repo"],
-        ["semgrep"] = ["code_repo"],
-        ["snyk"] = ["code_repo"],
-        ["trivy"] = ["code_repo"],
-        ["syft"] = ["code_repo"],
-        ["gitleaks"] = ["code_repo"],
-    };
-
-    /// <summary>
-    /// Tools to run for each objective, in execution order.
-    /// A null entry means "every tool that applies to the target type".
-    /// </summary>
-    private static readonly Dictionary<string, string[]?> ObjectiveTools = new(StringComparer.OrdinalIgnoreCase)
-    {
-        [ScanObjectives.FullReconnaissance] = null,
-        [ScanObjectives.WebScan] = ["shcheck", "testssl", "nmap"],
-        [ScanObjectives.CodeAudit] = ["gitleaks", "bandit", "semgrep", "snyk", "trivy", "syft"],
-        [ScanObjectives.SslTlsCheck] = ["testssl"],
-    };
-
-    private static readonly string[] FullReconOrder =
-        ["subfinder", "nmap", "testssl", "shcheck", "gitleaks", "bandit", "semgrep", "snyk", "trivy", "syft"];
+    /// <summary>Upper bound on the tasks one scan schedules, whatever the model asks for.</summary>
+    internal const int MaxRecommendations = 12;
 
     public async Task<ToolRecommendationResponse> RecommendToolsAsync(ToolRecommendationRequest request)
     {
@@ -72,28 +41,30 @@ public class ToolRecommendationService(IAiChatClientFactory clientFactory, ILogg
         return GetRuleBasedRecommendations(request);
     }
 
-    private static IEnumerable<(ICommand Command, CommandUsageDefinition Usage)> ApplicableUsages(ToolRecommendationRequest request)
+    /// <summary>
+    /// Catalog examples that fit the target type and objective, in execution order (phase, then tool).
+    /// Intrusive examples are never scheduled automatically.
+    /// </summary>
+    internal static List<(CommandDefinition Command, CommandUsageDefinition Usage)> ApplicableUsages(ToolRecommendationRequest request)
     {
-        var allowedIds = ObjectiveTools.TryGetValue(request.Objective ?? string.Empty, out var ids) && ids != null
-            ? ids
-            : FullReconOrder;
+        var fullRecon = string.IsNullOrEmpty(request.Objective) ||
+                        request.Objective.Equals(ScanObjectives.FullReconnaissance, StringComparison.OrdinalIgnoreCase);
 
-        foreach (var toolId in allowedIds)
-        {
-            if (!ToolTargetTypes.TryGetValue(toolId, out var targetTypes) || !targetTypes.Contains(request.TargetType))
-                continue;
-
-            var cmd = CommandDiscovery.FindById(toolId);
-            if (cmd == null) continue;
-
-            foreach (var usage in cmd.Usages)
-                yield return (cmd, usage);
-        }
+        return CommandDiscovery.GetAll()
+            .Where(c => c.TargetTypes.Contains(request.TargetType))
+            .SelectMany(c => c.Usages.Select(u => (Command: c, Usage: u)))
+            .Where(a => !a.Usage.Intrusive)
+            .Where(a => fullRecon
+                ? a.Usage.Objectives.Length > 0
+                : a.Usage.Objectives.Contains(request.Objective, StringComparer.OrdinalIgnoreCase))
+            .OrderBy(a => CommandPhases.Rank(a.Usage.Phase))
+            .ThenBy(a => a.Command.Id, StringComparer.Ordinal)
+            .ToList();
     }
 
     private async Task<ToolRecommendationResponse?> GetAiRecommendationsAsync(ToolRecommendationRequest request)
     {
-        var applicable = ApplicableUsages(request).ToList();
+        var applicable = ApplicableUsages(request);
         if (applicable.Count == 0) return null;
 
         var context = await clientFactory.CreateAsync(
@@ -103,25 +74,40 @@ public class ToolRecommendationService(IAiChatClientFactory clientFactory, ILogg
         {
             commandId = a.Command.Id,
             usageId = a.Usage.Id,
-            description = a.Command.Description,
-            usage = a.Usage.Description
+            tool = a.Command.Name,
+            description = a.Usage.Description,
+            phase = a.Usage.Phase,
+            arguments = a.Usage.Arguments,
+            mustKeep = a.Usage.RequiredArgs.Length > 0 ? a.Usage.RequiredArgs : null
         });
 
         var prompt = $$"""
-            You are a security tool recommendation engine.
+            You are a penetration tester planning an automated scan.
             Target: '{{request.Target}}' (type: {{request.TargetType}}). Objective: '{{request.Objective}}'.
-            Choose, from the catalog below only, the tools that best serve the objective for this target, in the order they should run.
-            Use only commandId/usageId pairs that appear in the catalog. Do not invent tools or arguments; arguments are filled in by the system.
+
+            The catalog below lists example invocations of the security tools available on the runner.
+            Choose the examples that best serve the objective for this target, at most {{MaxRecommendations}}, in the order they should run.
+            Prefer a small, complementary set over running every similar example.
+
+            You may adapt an example's arguments to this target and objective (for example ports, rate limits,
+            templates, wordlists, depth or scope). When you do, follow these rules:
+            - Use only commandId/usageId pairs from the catalog. Never invent tools.
+            - Return only the arguments, never the executable.
+            - Keep the placeholders written in triple braces, such as Host or URL (they are replaced with the target), or write the target literally.
+            - Keep every "mustKeep" token and the output file names, so the results can be parsed.
+            - Do not use shell syntax (pipes, redirection, ;, &, $, backticks). Commands run without a shell.
+            - Stay non-destructive: no brute forcing, exploitation or denial-of-service options.
+            Omit "arguments" to run the example unchanged.
 
             Return strictly this JSON:
             {
               "strategy": "one or two sentences describing the plan",
               "recommendations": [
-                { "commandId": "string", "usageId": "string", "rationale": "why this tool for this target" }
+                { "commandId": "string", "usageId": "string", "arguments": "string (optional)", "rationale": "why this tool for this target" }
               ]
             }
 
-            Catalog: {{JsonSerializer.Serialize(catalog)}}
+            Catalog: {{JsonSerializer.Serialize(catalog, CatalogJsonOptions)}}
             """;
 
         var response = await context.Client.GetResponseAsync(
@@ -160,11 +146,12 @@ public class ToolRecommendationService(IAiChatClientFactory clientFactory, ILogg
                 a.Usage.Id.Equals(item.UsageId, StringComparison.OrdinalIgnoreCase));
             if (match.Command == null || !seen.Add(match.Usage.Id)) continue;
 
-            var recommendation = BuildRecommendation(match.Command, match.Usage, request, item.Rationale);
+            var recommendation = BuildRecommendation(match.Command, match.Usage, request, item.Rationale, item.Arguments);
             if (recommendation == null) continue;
 
             recommendation.Order = result.Recommendations.Count + 1;
             result.Recommendations.Add(recommendation);
+            if (result.Recommendations.Count >= MaxRecommendations) break;
         }
 
         return result;
@@ -174,7 +161,8 @@ public class ToolRecommendationService(IAiChatClientFactory clientFactory, ILogg
     {
         var response = new ToolRecommendationResponse();
 
-        foreach (var (cmd, usage) in ApplicableUsages(request))
+        // Without AI only the baseline example of each tool runs; the rest of the catalog needs the model to choose.
+        foreach (var (cmd, usage) in ApplicableUsages(request).Where(a => a.Usage.IsDefault).Take(MaxRecommendations))
         {
             var recommendation = BuildRecommendation(cmd, usage, request,
                 $"{request.Objective} for {request.TargetType} targets.");
@@ -191,8 +179,8 @@ public class ToolRecommendationService(IAiChatClientFactory clientFactory, ILogg
         return response;
     }
 
-    private ToolRecommendation? BuildRecommendation(ICommand cmd, CommandUsageDefinition usage,
-        ToolRecommendationRequest request, string? rationale)
+    private ToolRecommendation? BuildRecommendation(CommandDefinition cmd, CommandUsageDefinition usage,
+        ToolRecommendationRequest request, string? rationale, string? adaptedArguments = null)
     {
         var arguments = CommandArguments.Resolve(usage.Arguments, request.Target, request.TargetType);
         if (arguments == null)
@@ -202,17 +190,43 @@ public class ToolRecommendationService(IAiChatClientFactory clientFactory, ILogg
             return null;
         }
 
+        var adapted = false;
+        if (!string.IsNullOrWhiteSpace(adaptedArguments))
+        {
+            var candidate = CommandArguments.Resolve(adaptedArguments.Trim(), request.Target, request.TargetType);
+            var check = candidate == null
+                ? ArgumentGuard.Result.Reject("arguments contain placeholders that cannot be resolved")
+                : ArgumentGuard.Check(cmd, usage, candidate, request.Target, request.TargetType);
+
+            if (check.Accepted && candidate != arguments)
+            {
+                arguments = candidate!;
+                adapted = true;
+            }
+            else if (!check.Accepted)
+            {
+                logger.LogWarning("Ignoring AI-adapted arguments for {Usage} ({Reason}); using the catalog example instead",
+                    usage.Id, check.Reason);
+            }
+        }
+
         return new ToolRecommendation
         {
             CommandId = cmd.Id,
             CommandName = cmd.Name,
-            Description = cmd.Description,
+            Description = usage.Description ?? cmd.Description,
             UsageId = usage.Id,
             ExecutablePath = usage.ExecutablePath,
             Arguments = arguments,
-            Rationale = string.IsNullOrWhiteSpace(rationale) ? cmd.Description : rationale
+            ArgumentsAdapted = adapted,
+            Rationale = string.IsNullOrWhiteSpace(rationale) ? usage.Description ?? cmd.Description : rationale
         };
     }
+
+    private static readonly JsonSerializerOptions CatalogJsonOptions = new()
+    {
+        DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull
+    };
 
     private sealed class AiPlan
     {
@@ -224,6 +238,7 @@ public class ToolRecommendationService(IAiChatClientFactory clientFactory, ILogg
     {
         public string? CommandId { get; set; }
         public string? UsageId { get; set; }
+        public string? Arguments { get; set; }
         public string? Rationale { get; set; }
     }
 }

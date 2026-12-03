@@ -1,5 +1,6 @@
 import { useScanRunQuery } from "api/scans";
 import { isScanRunActive } from "api/requests/scans";
+import ScanRunWorkflow from "components/scans/ScanRunWorkflow";
 import ScanStatusTag from "components/scans/ScanStatusTag";
 import RelativeDateFormatter from "components/ui/RelativeDateFormatter";
 import Skeleton from "components/ui/Skeleton";
@@ -31,54 +32,68 @@ const ScanRunDetailsPage = () => {
         );
     }
 
+    const toolsDone = run.tasks.filter((task) => task.status === "succeeded" || task.status === "failed").length;
+    const toolsFailed = run.tasks.filter((task) => task.status === "failed").length;
+
     return (
         <div>
             <PageTitleHeader title={run.target} subHeader={t("Scan")} />
 
-            <div className="content">
-                <p>
-                    <ScanStatusTag status={run.status} /> <span className="ml-2">{run.objective}</span>
-                    {run.createdAt && (
-                        <span className="ml-2 has-text-grey">
-                            <RelativeDateFormatter date={run.createdAt} />
-                        </span>
-                    )}
-                </p>
-                {isScanRunActive(run) && (
-                    <p className="has-text-grey">{t("This scan keeps running if you leave this page. Come back any time from Scan history.")}</p>
+            <div className="is-flex is-flex-wrap-wrap is-align-items-center mb-4" style={{ gap: "0.75rem" }}>
+                <ScanStatusTag status={run.status} />
+                <span>{run.objective}</span>
+                {run.createdAt && (
+                    <span className="has-text-grey">
+                        <RelativeDateFormatter date={run.createdAt} />
+                    </span>
                 )}
-                {run.strategy && (
-                    <div className="notification is-info is-light">
-                        <strong>{t("Strategy")}: </strong>
-                        {run.strategy}
-                    </div>
-                )}
-
-                <div className="columns is-multiline">
-                    {run.tasks.map((task) => (
-                        <div key={task.id} className="column is-12">
-                            <div className="card">
-                                <div className="card-content">
-                                    <div className="is-flex is-justify-content-space-between is-align-items-center">
-                                        <div>
-                                            <span className="tag is-info mr-2">#{task.position}</span>
-                                            <strong>{task.commandName}</strong>
-                                        </div>
-                                        <ScanStatusTag status={task.status} />
-                                    </div>
-                                    {task.rationale && <p className="mt-2">{task.rationale}</p>}
-                                    <p className="mt-2">
-                                        <code>{`${task.executablePath ?? ""} ${task.arguments ?? ""}`.trim()}</code>
-                                    </p>
-                                    {task.error && <p className="mt-2 has-text-danger">{task.error}</p>}
-                                </div>
-                            </div>
-                        </div>
-                    ))}
-                </div>
-
-                <Link to={ScansUrls.Runs}>{t("Back to scan history")}</Link>
             </div>
+
+            <nav className="level box">
+                <div className="level-item has-text-centered">
+                    <div>
+                        <p className="heading">{t("Tools finished")}</p>
+                        <p className="title is-5">
+                            {toolsDone} / {run.tasks.length}
+                        </p>
+                    </div>
+                </div>
+                <div className="level-item has-text-centered">
+                    <div>
+                        <p className="heading">{t("Tools failed")}</p>
+                        <p className={`title is-5 ${toolsFailed > 0 ? "has-text-danger" : ""}`}>{toolsFailed}</p>
+                    </div>
+                </div>
+                <div className="level-item has-text-centered">
+                    <div>
+                        <p className="heading">{t("New assets")}</p>
+                        <p className="title is-5">{run.assetsFound ?? "–"}</p>
+                    </div>
+                </div>
+                <div className="level-item has-text-centered">
+                    <div>
+                        <p className="heading">{t("New findings")}</p>
+                        <p className="title is-5">{run.findingsFound ?? "–"}</p>
+                    </div>
+                </div>
+            </nav>
+
+            {isScanRunActive(run) && (
+                <p className="has-text-grey mb-3">{t("This scan keeps running if you leave this page. Come back any time from Scan history.")}</p>
+            )}
+
+            <ScanRunWorkflow run={run} />
+
+            {run.strategy && (
+                <div className="notification is-info is-light mt-5">
+                    <strong>{t("Strategy")}: </strong>
+                    {run.strategy}
+                </div>
+            )}
+
+            <p className="mt-4">
+                <Link to={ScansUrls.Runs}>{t("Back to scan history")}</Link>
+            </p>
         </div>
     );
 };

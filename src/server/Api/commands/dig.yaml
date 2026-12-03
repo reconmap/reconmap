@@ -1,0 +1,29 @@
+id: dig
+name: dig
+description: DNS lookup utility.
+moreInfoUrl: https://www.isc.org/bind/
+tags: [dns, email]
+executable: dig
+targetTypes: [domain, hostname]
+deniedArgs: ["-f", "-k", "-y"]
+usages:
+  - id: dig-records
+    description: Look up the domain's A, AAAA, MX, NS, TXT and CAA records.
+    objectives: [DNS enumeration]
+    phase: recon
+    arguments: "+noall +answer {{{Domain}}} A {{{Domain}}} AAAA {{{Domain}}} MX {{{Domain}}} NS {{{Domain}}} TXT {{{Domain}}} CAA"
+    output: { capture: stdout, parser: genericLlm }
+
+  - id: dig-email-security
+    description: Check email anti-spoofing records (SPF in TXT, DMARC and the default DKIM selector).
+    objectives: [DNS enumeration]
+    phase: enumeration
+    arguments: "+noall +answer {{{Domain}}} TXT _dmarc.{{{Domain}}} TXT default._domainkey.{{{Domain}}} TXT"
+    output: { capture: stdout, parser: genericLlm }
+
+  - id: dig-dnssec
+    description: Check whether the domain is signed with DNSSEC.
+    objectives: [DNS enumeration]
+    phase: enumeration
+    arguments: "+dnssec +multi {{{Domain}}} DNSKEY {{{Domain}}} DS"
+    output: { capture: stdout, parser: genericLlm }

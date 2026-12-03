@@ -56,6 +56,7 @@ public static class ScanRunScheduler
                 CommandUsageId = rec.UsageId,
                 ExecutablePath = rec.ExecutablePath,
                 Arguments = rec.Arguments,
+                ArgumentsAdapted = rec.ArgumentsAdapted,
                 Rationale = rec.Rationale
             });
         }

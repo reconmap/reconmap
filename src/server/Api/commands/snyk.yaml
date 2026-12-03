@@ -1,0 +1,41 @@
+id: snyk
+name: Snyk
+description: Developer security platform for code, dependencies, containers and IaC (needs SNYK_TOKEN on the runner).
+moreInfoUrl: https://snyk.io/
+tags: [sast, sca, iac, sarif]
+executable: snyk
+targetTypes: [code_repo]
+deniedArgs: ["--json-file-output", "--org", "--remote-repo-url", "monitor", "auth", "config", "ignore", "--project-name"]
+usages:
+  - id: snyk-test-sarif
+    description: Test the project's dependencies for vulnerabilities.
+    objectives: [Code audit, Dependency audit]
+    phase: analysis
+    default: true
+    arguments: "test --sarif-file-output=results.sarif"
+    requiredArgs: ["test", "--sarif-file-output=results.sarif"]
+    output: { capture: file, file: results.sarif, parser: sarif }
+
+  - id: snyk-test-all-projects
+    description: Test every project (manifest) found in the repository.
+    objectives: [Dependency audit]
+    phase: analysis
+    arguments: "test --all-projects --sarif-file-output=results.sarif"
+    requiredArgs: ["test", "--sarif-file-output=results.sarif"]
+    output: { capture: file, file: results.sarif, parser: sarif }
+
+  - id: snyk-code-test
+    description: Static analysis of the source code with Snyk Code.
+    objectives: [Code audit]
+    phase: analysis
+    arguments: "code test --sarif-file-output=results.sarif"
+    requiredArgs: ["code", "test", "--sarif-file-output=results.sarif"]
+    output: { capture: file, file: results.sarif, parser: sarif }
+
+  - id: snyk-iac-test
+    description: Check infrastructure as code for misconfigurations.
+    objectives: [IaC audit]
+    phase: analysis
+    arguments: "iac test --sarif-file-output=results.sarif"
+    requiredArgs: ["iac", "test", "--sarif-file-output=results.sarif"]
+    output: { capture: file, file: results.sarif, parser: sarif }

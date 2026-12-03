@@ -1,0 +1,16 @@
+id: feroxbuster
+name: feroxbuster
+description: Recursive content discovery tool.
+moreInfoUrl: https://github.com/epi052/feroxbuster
+tags: [web, content-discovery]
+executable: feroxbuster
+targetTypes: [url, domain, hostname]
+deniedArgs: ["--stdin", "--resume-from", "--burp", "--burp-replay", "-p", "--proxy", "-P", "--replay-proxy", "--debug-log", "-b", "--cookies", "--data", "--time-limit"]
+usages:
+  - id: feroxbuster-recursive
+    description: Recursively discover content two directories deep, rate limited.
+    objectives: [Web scan]
+    phase: enumeration
+    arguments: "-u {{{URL}}} -w /usr/share/seclists/Discovery/Web-Content/common.txt -d 2 --rate-limit 50 --auto-tune --silent --json -o feroxbuster-output.json"
+    requiredArgs: ["--json"]
+    output: { capture: file, file: feroxbuster-output.json, parser: genericLlm }

@@ -10,6 +10,8 @@ When you initiate a scan under **Scans -> Run scan** and provide a URL as the ta
 
 Everything a parser finds is stored as a tree of [assets](../projects/assets.md): re-running a scan does not duplicate what is already there, it only refreshes when each asset was last seen.
 
+Findings are not duplicated either: a parsed finding with the same summary on the same asset as one already in the project is skipped, whatever that finding's status. A finding you closed is not reopened or added again when a later scan reports it.
+
 ### Step 1 - Choose a command under Scans
 
 Reconmap has built-in, code-defined commands and usages. You do not need to manually configure executable paths or associate output parsers.

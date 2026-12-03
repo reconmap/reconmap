@@ -69,6 +69,12 @@ foreach (var type in parserTypes)
     services.AddScoped(type);
 }
 
+// Load the command catalog now so an invalid YAML definition stops the API at startup, not mid-scan.
+var commandCatalog = Reconmap.Api.Application.Commands.CommandDiscovery.Initialize(
+    builder.Configuration.GetSection("Commands:ExtraCatalogPaths").Get<string[]>());
+Log.Information("Command catalog loaded: {CommandCount} commands, {UsageCount} usages",
+    commandCatalog.Count, commandCatalog.Sum(c => c.Usages.Count));
+
 services.AddHttpContextAccessor();
 services.AddSingleton<Reconmap.Api.Infrastructure.Keycloak.IKeycloakUserCache, Reconmap.Api.Infrastructure.Keycloak.RedisKeycloakUserCache>();
 services.AddSingleton<Reconmap.Api.Infrastructure.Keycloak.IKeycloakUserDirectory, Reconmap.Api.Infrastructure.Keycloak.KeycloakUserDirectory>();

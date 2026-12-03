@@ -131,8 +131,9 @@ corresponding API adapter.
 Reconmap automates scanning by analyzing target inputs (URL, domain, IP, hostname, code repository) and generating an optimal execution plan:
 
 - **Target Analysis**: When entering a target on the **Run scan** page, the AI identifies the target type and scope.
-- **Ordered Tool Recommendations**: The AI parses the system command catalog and recommends matching tools (e.g. Subfinder, Nmap, Testssl, Trivy, Bandit) in an optimal execution order, along with a written strategy and rationale.
-- **Validated plans**: Only tools from the command catalog that apply to the target type are accepted from the model, and Reconmap fills in the command arguments itself. If the AI is unavailable or returns nothing usable, a rule-based plan for the chosen objective is used.
+- **Ordered Tool Recommendations**: The AI receives the usage examples from the [command catalog](../commands/catalog.md) that fit the target type and objective, and picks and orders the relevant ones (up to 12), along with a written strategy and rationale.
+- **Adapted arguments**: The AI may adapt an example's arguments to the target, for example to scan fewer ports or pick other templates. Reconmap checks the result: the target must still be there, the output flags the parser needs must be kept, and there may be no shell syntax, denied flags or paths outside a cloned repository. Arguments that fail a check are replaced by the example's own. Accepted changes are marked **Adapted by AI** on the scan page. See [AI-adapted arguments](../commands/catalog.md#ai-adapted-arguments).
+- **Validated plans**: Only examples from the command catalog that apply to the target type are accepted from the model, and intrusive examples (brute force, exploitation) are never scheduled. If the AI is unavailable or returns nothing usable, a rule-based plan with each tool's default example is used.
 - **Tracked execution**: The plan becomes a scan whose tool-by-tool progress is kept on the server and listed under **Scan history**.
 
 ### Automatic finding triage (background)

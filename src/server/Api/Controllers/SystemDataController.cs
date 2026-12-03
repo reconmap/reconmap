@@ -67,14 +67,7 @@ public class SystemDataController(AppDbContext db) : AppController(db)
         return new Dictionary<string, Func<CancellationToken, Task<object>>>
         {
             ["audit_log"] = async ct => await _db.AuditEntries.AsNoTracking().ToListAsync(ct),
-            ["commands"] = ct => Task.FromResult<object>(CommandDiscovery.GetAll().Select(c => new Command
-            {
-                Id = c.Id,
-                Name = c.Name,
-                Description = c.Description,
-                MoreInfoUrl = c.MoreInfoUrl,
-                Tags = string.Join(",", c.Tags)
-            }).ToList()),
+            ["commands"] = ct => Task.FromResult<object>(CommandDiscovery.GetAll().Select(c => c.ToEntity()).ToList()),
             ["projects"] = async ct => await _db.Projects.AsNoTracking().Where(p => !p.IsTemplate).ToListAsync(ct),
             ["project_templates"] = async ct =>
                 await _db.Projects.AsNoTracking().Where(p => p.IsTemplate).ToListAsync(ct),

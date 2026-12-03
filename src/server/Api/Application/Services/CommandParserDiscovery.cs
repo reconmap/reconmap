@@ -13,6 +13,10 @@ public static class CommandParserDiscovery
             .Select(t => (ICommandParser)sp.GetRequiredService(t));
     }
 
+    /// <summary>True when <paramref name="name"/> resolves to a parser (same lookup as <see cref="Create"/>).</summary>
+    public static bool Exists(string name) =>
+        !string.IsNullOrWhiteSpace(name) && ParserMap.Value.ContainsKey(name);
+
     public static ICommandParser Create(IServiceProvider sp, string name)
     {
         if (string.IsNullOrWhiteSpace(name))

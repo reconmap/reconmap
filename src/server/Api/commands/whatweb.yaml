@@ -1,0 +1,22 @@
+id: whatweb
+name: WhatWeb
+description: "Identifies web technologies: CMS, frameworks, servers, analytics, versions."
+moreInfoUrl: https://github.com/urbanadventurer/WhatWeb
+tags: [web, fingerprint]
+executable: whatweb
+targetTypes: [url, domain, hostname, ip]
+deniedArgs: ["-i", "--input-file", "--log-verbose", "--log-brief", "--log-xml", "--log-sql", "--log-sql-create", "--log-mongo-database", "--log-elastic-index", "--plugins", "-p"]
+usages:
+  - id: whatweb-stealthy
+    description: Fingerprint the site with a single request.
+    objectives: [Web scan]
+    phase: discovery
+    arguments: "-a 1 --no-errors --log-json=whatweb-output.json {{{URL}}}"
+    output: { capture: file, file: whatweb-output.json, parser: genericLlm }
+
+  - id: whatweb-aggressive
+    description: Fingerprint with extra requests per plugin for more precise versions.
+    objectives: [Web scan]
+    phase: enumeration
+    arguments: "-a 3 --no-errors --log-json=whatweb-output.json {{{URL}}}"
+    output: { capture: file, file: whatweb-output.json, parser: genericLlm }

@@ -1,0 +1,17 @@
+id: masscan
+name: Masscan
+description: Internet-scale asynchronous port scanner. Very fast and very noisy.
+moreInfoUrl: https://github.com/robertdavidgraham/masscan
+tags: [scanner, ports, network]
+executable: masscan
+targetTypes: [ip]
+deniedArgs: ["-iL", "--includefile", "--excludefile", "-c", "--conf", "-oX", "-oG", "-oJ", "-oB", "--echo"]
+usages:
+  - id: masscan-full-tcp
+    description: Sweep all TCP ports of an IP address at 1000 packets per second (needs root).
+    objectives: [Network scan]
+    phase: discovery
+    intrusive: true
+    arguments: "-p1-65535 --rate 1000 -oL - {{{IP}}}"
+    requiredArgs: ["-oL", "-"]
+    output: { capture: stdout, parser: genericLlm }

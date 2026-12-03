@@ -117,8 +117,13 @@ const ScanTargetForm = () => {
                     <NativeSelect onChange={(event: ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setObjective(event.target.value)} value={objective}>
                         <option value="Full reconnaissance">{t("Full reconnaissance")}</option>
                         <option value="Web scan">{t("Web scan")}</option>
-                        <option value="Code audit">{t("Code audit")}</option>
+                        <option value="Network scan">{t("Network scan")}</option>
+                        <option value="DNS enumeration">{t("DNS enumeration")}</option>
                         <option value="SSL/TLS check">{t("SSL/TLS check")}</option>
+                        <option value="Code audit">{t("Code audit")}</option>
+                        <option value="Secrets scan">{t("Secrets scan")}</option>
+                        <option value="Dependency audit">{t("Dependency audit")}</option>
+                        <option value="IaC audit">{t("IaC audit")}</option>
                     </NativeSelect>
                 }
             />

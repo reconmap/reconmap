@@ -138,7 +138,12 @@ public sealed class ReportGenerationJob
     public Guid ReportId { get; set; }
     public Guid ProjectId { get; set; }
     public Guid ReportTemplateId { get; set; }
-    public int CreatedByUserId { get; set; }
+
+    /// <summary>Who is notified when the report is ready; nobody when the run had no creator.</summary>
+    public int? CreatedByUserId { get; set; }
+
+    /// <summary>Set for reports generated at the end of a scan run, so the run tracks the report's progress.</summary>
+    public int? ScanRunId { get; set; }
 }
 
 public sealed class ReportGenerationProcessor(
@@ -162,7 +167,25 @@ public sealed class ReportGenerationProcessor(
     {
         using var scope = scopeFactory.CreateScope();
         var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        var attachmentStorage = scope.ServiceProvider.GetRequiredService<IAttachmentStorage>();
+
+        if (job.ScanRunId is int runId)
+            await ScanRunPipeline.SetReportStatusAsync(dbContext, runId, ScanStatus.Running, cancellationToken: cancellationToken);
+
+        var error = await GenerateAsync(scope.ServiceProvider, dbContext, job, cancellationToken);
+
+        if (job.ScanRunId is int finishedRunId)
+        {
+            dbContext.ChangeTracker.Clear();
+            await ScanRunPipeline.SetReportStatusAsync(dbContext, finishedRunId,
+                error == null ? ScanStatus.Succeeded : ScanStatus.Failed, error, cancellationToken);
+        }
+    }
+
+    /// <summary>Generates the report, and returns why it could not be generated, or null on success.</summary>
+    private async Task<string?> GenerateAsync(IServiceProvider services, AppDbContext dbContext, ReportGenerationJob job,
+        CancellationToken cancellationToken)
+    {
+        var attachmentStorage = services.GetRequiredService<IAttachmentStorage>();
 
         logger.LogInformation("Starting generation of report {ReportId} for project {ProjectId}", job.ReportId, job.ProjectId);
 
@@ -176,7 +199,7 @@ public sealed class ReportGenerationProcessor(
             if (project == null)
             {
                 logger.LogError("Project {ProjectId} not found for report {ReportId}", job.ProjectId, job.ReportId);
-                return;
+                return "The project was not found.";
             }
 
             var report = await dbContext.Reports
@@ -185,7 +208,7 @@ public sealed class ReportGenerationProcessor(
             if (report == null)
             {
                 logger.LogError("Report {ReportId} not found in database", job.ReportId);
-                return;
+                return "The report was not found.";
             }
 
             var templateAttachment = await dbContext.Attachments
@@ -195,7 +218,7 @@ public sealed class ReportGenerationProcessor(
             if (templateAttachment == null)
             {
                 logger.LogError("Template attachment not found for template ID {TemplateId}", job.ReportTemplateId);
-                return;
+                return "The report template file was not found.";
             }
 
             var templateExtension = Path.GetExtension(templateAttachment.FileName);
@@ -265,7 +288,7 @@ public sealed class ReportGenerationProcessor(
                         {
                             logger.LogWarning("{Message} {Start} {End}", error.Message, error.Span.Start, error.Span.End);
                         }
-                        return;
+                        return "The report template has errors.";
                     }
                     var renderedTemplate = await template.RenderAsync(new { project });
                     await System.IO.File.WriteAllTextAsync(tempFilePath, renderedTemplate, cancellationToken);
@@ -273,7 +296,7 @@ public sealed class ReportGenerationProcessor(
                 else
                 {
                     logger.LogWarning("Unsupported template extension: {Extension}", templateExtension);
-                    return;
+                    return $"Unsupported template format: {templateExtension}";
                 }
 
                 await using (var resultStream = System.IO.File.OpenRead(tempFilePath))
@@ -294,22 +317,25 @@ public sealed class ReportGenerationProcessor(
                 };
 
                 dbContext.Attachments.Add(attachment);
-                
-                var notification = new Notification
+
+                if (job.CreatedByUserId is int toUserId)
                 {
-                    ToUserId = job.CreatedByUserId,
-                    Title = "Report generated",
-                    Content = $"The report for project '{project.Name}' was successfully generated.",
-                    Status = "unread"
-                };
-                dbContext.Notifications.Add(notification);
-                
+                    dbContext.Notifications.Add(new Notification
+                    {
+                        ToUserId = toUserId,
+                        Title = "Report generated",
+                        Content = $"The report for project '{project.Name}' was successfully generated.",
+                        Status = "unread"
+                    });
+                }
+
                 await dbContext.SaveChangesAsync(cancellationToken);
 
                 logger.LogInformation("Successfully generated report {ReportId} for project {ProjectId}", job.ReportId, job.ProjectId);
 
                 // Publish update notifications
                 await messageQueue.PublishAsync("notifications", new { type = "message" });
+                return null;
             }
             finally
             {
@@ -322,6 +348,7 @@ public sealed class ReportGenerationProcessor(
         catch (Exception ex)
         {
             logger.LogError(ex, "Failed to generate report {ReportId} for project {ProjectId}", job.ReportId, job.ProjectId);
+            return ex.Message;
         }
     }
 }

@@ -1,0 +1,16 @@
+id: pip-audit
+name: pip-audit
+description: Audits Python dependencies for known vulnerabilities (PyPI advisory database).
+moreInfoUrl: https://github.com/pypa/pip-audit
+tags: [sca, python, vulnerability]
+executable: pip-audit
+targetTypes: [code_repo]
+deniedArgs: ["--fix", "--cache-dir", "--index-url", "--extra-index-url", "-s", "--vulnerability-service"]
+usages:
+  - id: pip-audit-requirements
+    description: Audit requirements.txt and report vulnerable packages as a CycloneDX document.
+    objectives: [Dependency audit]
+    phase: analysis
+    arguments: "-r requirements.txt -f cyclonedx-json -o results.json --progress-spinner off"
+    requiredArgs: ["-f", "cyclonedx-json", "-o", "results.json"]
+    output: { capture: file, file: results.json, parser: cyclonedx }

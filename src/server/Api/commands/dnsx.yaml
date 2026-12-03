@@ -1,0 +1,17 @@
+id: dnsx
+name: dnsx
+description: Fast multi-purpose DNS toolkit.
+moreInfoUrl: https://github.com/projectdiscovery/dnsx
+tags: [dns, subdomain]
+executable: dnsx
+dockerImage: projectdiscovery/dnsx
+targetTypes: [domain]
+deniedArgs: ["-l", "-list", "-r", "-resolver", "-o", "-output"]
+usages:
+  - id: dnsx-bruteforce
+    description: Brute force subdomains from a 5000-word list and print their A/CNAME records.
+    objectives: [DNS enumeration]
+    phase: recon
+    arguments: "-d {{{Domain}}} -w /usr/share/seclists/Discovery/DNS/subdomains-top1million-5000.txt -a -cname -resp -json -silent"
+    requiredArgs: ["-json"]
+    output: { capture: stdout, parser: genericLlm }

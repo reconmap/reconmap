@@ -1,0 +1,15 @@
+id: smbmap
+name: SMBMap
+description: Enumerates SMB shares and their permissions.
+moreInfoUrl: https://github.com/ShawnDEvans/smbmap
+tags: [smb, windows, enumeration, network]
+executable: smbmap
+targetTypes: [hostname, ip]
+deniedArgs: ["--host-file", "-u", "-p", "-x", "--download", "--upload", "--delete", "-r"]
+usages:
+  - id: smbmap-null-session
+    description: List SMB shares readable without credentials.
+    objectives: [Network scan]
+    phase: enumeration
+    arguments: "-H {{{Host}}} --no-banner"
+    output: { capture: stdout, parser: genericLlm }

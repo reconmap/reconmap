@@ -16,18 +16,7 @@ public class CommandUsagesController : ControllerBase
         var cmdDef = CommandDiscovery.FindById(commandId);
         if (cmdDef == null) return NotFound("Command not found");
 
-        var usages = cmdDef.Usages.Select(u => new CommandUsage
-        {
-            Id = u.Id,
-            CommandId = cmdDef.Id,
-            Description = u.Description,
-            ExecutablePath = u.ExecutablePath,
-            DockerImage = u.DockerImage,
-            Arguments = u.Arguments,
-            OutputCapturingMode = u.OutputCapturingMode,
-            OutputFilename = u.OutputFilename,
-            OutputParser = u.OutputParser
-        }).ToList();
+        var usages = cmdDef.Usages.Select(u => u.ToEntity()).ToList();
 
         return Ok(usages);
     }
@@ -40,18 +29,7 @@ public class CommandUsagesController : ControllerBase
         var usageDef = CommandDiscovery.FindUsageById(id);
         if (usageDef == null) return NotFound("Command usage not found");
 
-        var usage = new CommandUsage
-        {
-            Id = usageDef.Id,
-            CommandId = usageDef.CommandId,
-            Description = usageDef.Description,
-            ExecutablePath = usageDef.ExecutablePath,
-            DockerImage = usageDef.DockerImage,
-            Arguments = usageDef.Arguments,
-            OutputCapturingMode = usageDef.OutputCapturingMode,
-            OutputFilename = usageDef.OutputFilename,
-            OutputParser = usageDef.OutputParser
-        };
+        var usage = usageDef.ToEntity();
 
         return Ok(usage);
     }

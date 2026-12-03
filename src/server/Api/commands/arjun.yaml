@@ -1,0 +1,16 @@
+id: arjun
+name: Arjun
+description: Discovers hidden HTTP parameters.
+moreInfoUrl: https://github.com/s0md3v/Arjun
+tags: [web, parameters]
+executable: arjun
+targetTypes: [url]
+deniedArgs: ["-i", "-oB", "-oT", "--include"]
+usages:
+  - id: arjun-parameters
+    description: Find hidden GET parameters the endpoint accepts.
+    objectives: [Web scan]
+    phase: enumeration
+    arguments: "-u {{{URL}}} --rate-limit 20 -q -oJ arjun-output.json"
+    requiredArgs: ["-oJ", "arjun-output.json"]
+    output: { capture: file, file: arjun-output.json, parser: genericLlm }

@@ -1,0 +1,26 @@
+id: amass
+name: OWASP Amass
+description: In-depth attack surface mapping and external asset discovery.
+moreInfoUrl: https://github.com/owasp-amass/amass
+tags: [subdomain, dns, osint]
+executable: amass
+dockerImage: caffix/amass
+targetTypes: [domain]
+deniedArgs: ["-df", "-config", "-dir", "-o", "-rf", "-nf", "-w"]
+usages:
+  - id: amass-passive
+    description: Passive subdomain enumeration from OSINT sources (no traffic to the target).
+    objectives: [DNS enumeration]
+    phase: recon
+    arguments: "enum -passive -d {{{Domain}}} -timeout 15"
+    requiredArgs: ["enum"]
+    output: { capture: stdout, parser: genericLlm }
+
+  - id: amass-active
+    description: Active enumeration with DNS brute forcing, zone transfer attempts and certificate grabbing.
+    objectives: [DNS enumeration]
+    phase: recon
+    intrusive: true
+    arguments: "enum -active -brute -d {{{Domain}}} -timeout 30"
+    requiredArgs: ["enum"]
+    output: { capture: stdout, parser: genericLlm }

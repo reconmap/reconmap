@@ -1,0 +1,130 @@
+id: semgrep
+name: Semgrep
+description: Lightweight static analysis tool for finding bugs and enforcing code standards.
+moreInfoUrl: https://semgrep.dev/
+tags: [sast, static-analysis, sarif]
+executable: semgrep
+dockerImage: semgrep/semgrep
+targetTypes: [code_repo]
+deniedArgs: ["--output", "--json", "--json-output", "--text-output", "--test", "--validate", "--dump-ast", "--dump-command-for-core", "--error"]
+usages:
+  - id: semgrep-sarif
+    description: Run the rules Semgrep recommends for the languages and frameworks it detects.
+    objectives: [Code audit]
+    phase: analysis
+    default: true
+    arguments: "--config=auto --sarif -o results.sarif"
+    requiredArgs: ["--sarif", "-o", "results.sarif"]
+    output: { capture: file, file: results.sarif, parser: sarif }
+
+  - id: semgrep-owasp-top-ten
+    description: Run rules mapped to the OWASP Top 10.
+    objectives: [Code audit]
+    phase: analysis
+    arguments: "--config=p/owasp-top-ten --sarif -o results.sarif"
+    requiredArgs: ["--sarif", "-o", "results.sarif"]
+    output: { capture: file, file: results.sarif, parser: sarif }
+
+  - id: semgrep-security-audit
+    description: Run the broad security audit ruleset (more findings, more noise).
+    objectives: [Code audit]
+    phase: analysis
+    arguments: "--config=p/security-audit --sarif -o results.sarif"
+    requiredArgs: ["--sarif", "-o", "results.sarif"]
+    output: { capture: file, file: results.sarif, parser: sarif }
+
+  - id: semgrep-secrets
+    description: Look for hard-coded secrets with Semgrep's secrets rules.
+    objectives: [Code audit, Secrets scan]
+    phase: analysis
+    arguments: "--config=p/secrets --sarif -o results.sarif"
+    requiredArgs: ["--sarif", "-o", "results.sarif"]
+    output: { capture: file, file: results.sarif, parser: sarif }
+
+  - id: semgrep-python
+    description: Python security rules (Django, Flask, injection, deserialization).
+    objectives: [Code audit]
+    phase: analysis
+    arguments: "--config=p/python --sarif -o results.sarif"
+    requiredArgs: ["--sarif", "-o", "results.sarif"]
+    output: { capture: file, file: results.sarif, parser: sarif }
+
+  - id: semgrep-javascript
+    description: JavaScript and TypeScript security rules (XSS, injection, prototype pollution).
+    objectives: [Code audit]
+    phase: analysis
+    arguments: "--config=p/javascript --sarif -o results.sarif"
+    requiredArgs: ["--sarif", "-o", "results.sarif"]
+    output: { capture: file, file: results.sarif, parser: sarif }
+
+  - id: semgrep-java
+    description: Java security rules (Spring, injection, XXE, deserialization).
+    objectives: [Code audit]
+    phase: analysis
+    arguments: "--config=p/java --sarif -o results.sarif"
+    requiredArgs: ["--sarif", "-o", "results.sarif"]
+    output: { capture: file, file: results.sarif, parser: sarif }
+
+  - id: semgrep-golang
+    description: Go security rules.
+    objectives: [Code audit]
+    phase: analysis
+    arguments: "--config=p/golang --sarif -o results.sarif"
+    requiredArgs: ["--sarif", "-o", "results.sarif"]
+    output: { capture: file, file: results.sarif, parser: sarif }
+
+  - id: semgrep-php
+    description: PHP security rules (Laravel, Symfony, injection).
+    objectives: [Code audit]
+    phase: analysis
+    arguments: "--config=p/php --sarif -o results.sarif"
+    requiredArgs: ["--sarif", "-o", "results.sarif"]
+    output: { capture: file, file: results.sarif, parser: sarif }
+
+  - id: semgrep-csharp
+    description: C# security rules (ASP.NET, injection, crypto).
+    objectives: [Code audit]
+    phase: analysis
+    arguments: "--config=p/csharp --sarif -o results.sarif"
+    requiredArgs: ["--sarif", "-o", "results.sarif"]
+    output: { capture: file, file: results.sarif, parser: sarif }
+
+  - id: semgrep-ruby
+    description: Ruby security rules (Rails, injection).
+    objectives: [Code audit]
+    phase: analysis
+    arguments: "--config=p/ruby --sarif -o results.sarif"
+    requiredArgs: ["--sarif", "-o", "results.sarif"]
+    output: { capture: file, file: results.sarif, parser: sarif }
+
+  - id: semgrep-dockerfile
+    description: Dockerfile best-practice and security rules.
+    objectives: [IaC audit]
+    phase: analysis
+    arguments: "--config=p/dockerfile --sarif -o results.sarif"
+    requiredArgs: ["--sarif", "-o", "results.sarif"]
+    output: { capture: file, file: results.sarif, parser: sarif }
+
+  - id: semgrep-terraform
+    description: Terraform security rules.
+    objectives: [IaC audit]
+    phase: analysis
+    arguments: "--config=p/terraform --sarif -o results.sarif"
+    requiredArgs: ["--sarif", "-o", "results.sarif"]
+    output: { capture: file, file: results.sarif, parser: sarif }
+
+  - id: semgrep-kubernetes
+    description: Kubernetes manifest security rules.
+    objectives: [IaC audit]
+    phase: analysis
+    arguments: "--config=p/kubernetes --sarif -o results.sarif"
+    requiredArgs: ["--sarif", "-o", "results.sarif"]
+    output: { capture: file, file: results.sarif, parser: sarif }
+
+  - id: semgrep-github-actions
+    description: GitHub Actions workflow security rules (script injection, unsafe triggers).
+    objectives: [Code audit, IaC audit]
+    phase: analysis
+    arguments: "--config=p/github-actions --sarif -o results.sarif"
+    requiredArgs: ["--sarif", "-o", "results.sarif"]
+    output: { capture: file, file: results.sarif, parser: sarif }

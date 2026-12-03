@@ -8,6 +8,7 @@ import (
 	"mime/multipart"
 	"net/http"
 	"net/url"
+	"strconv"
 
 	"github.com/reconmap/shared-lib/pkg/models"
 )
@@ -40,8 +41,10 @@ type CommandOutput struct {
 	// RepositoryId and CommitSha are set for commands run against a project repository.
 	RepositoryId string
 	CommitSha    string
-	FileName     string
-	Content      []byte
+	// ScanRunTaskId is set for outputs of scan run tasks, so the API tracks their parsing.
+	ScanRunTaskId int
+	FileName      string
+	Content       []byte
 }
 
 func doAuthorised(req *http.Request, accessToken string) error {
@@ -87,6 +90,9 @@ func UploadCommandOutput(apiBaseUri string, accessToken string, output CommandOu
 		{"projectId", output.ProjectId},
 		{"repositoryId", output.RepositoryId},
 		{"commitSha", output.CommitSha},
+	}
+	if output.ScanRunTaskId != 0 {
+		fields = append(fields, [2]string{"scanRunTaskId", strconv.Itoa(output.ScanRunTaskId)})
 	}
 	for _, field := range fields {
 		if field[1] == "" {

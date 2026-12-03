@@ -32,6 +32,9 @@ public class CommandProcessorJob
     public string? RepositoryUrl { get; set; }
     public string? RepositoryProvider { get; set; }
     public string? CommitSha { get; set; }
+
+    /// <summary>Set when the output comes from a scan run task, so the parse is tracked on it.</summary>
+    public int? ScanRunTaskId { get; set; }
 }
 
 [Route("api/[controller]")]
@@ -51,14 +54,7 @@ public class CommandsController(
     {
         var allCommands = CommandDiscovery.GetAll();
 
-        var results = allCommands.Select(c => new Command
-        {
-            Id = c.Id,
-            Name = c.Name,
-            Description = c.Description,
-            MoreInfoUrl = c.MoreInfoUrl,
-            Tags = string.Join(",", c.Tags)
-        }).ToList();
+        var results = allCommands.Select(c => c.ToEntity()).ToList();
 
         return Ok(new
         {
@@ -76,14 +72,7 @@ public class CommandsController(
         var cmdDef = CommandDiscovery.FindById(id);
         if (cmdDef == null) return NotFound();
 
-        var command = new Command
-        {
-            Id = cmdDef.Id,
-            Name = cmdDef.Name,
-            Description = cmdDef.Description,
-            MoreInfoUrl = cmdDef.MoreInfoUrl,
-            Tags = string.Join(",", cmdDef.Tags)
-        };
+        var command = cmdDef.ToEntity();
 
         return Ok(command);
     }
@@ -179,6 +168,19 @@ public class CommandsController(
             job.RepositoryProvider = repository.Provider;
             var commitSha = form["commitSha"].ToString().Trim().ToLowerInvariant();
             if (commitSha.Length is >= 7 and <= 64 && commitSha.All(Uri.IsHexDigit)) job.CommitSha = commitSha;
+        }
+
+        if (form.TryGetValue("scanRunTaskId", out var scanRunTaskIdValue) &&
+            int.TryParse(scanRunTaskIdValue, out var scanRunTaskId))
+        {
+            var scanRunTask = await dbContext.ScanRunTasks
+                .FirstOrDefaultAsync(t => t.Id == scanRunTaskId &&
+                                          dbContext.ScanRuns.Any(r => r.Id == t.ScanRunId && r.ProjectId == parsedProjectId));
+            if (scanRunTask == null) return BadRequest("Scan task not found in this project.");
+
+            ScanRunPipeline.MarkParseQueued(scanRunTask);
+            await dbContext.SaveChangesAsync();
+            job.ScanRunTaskId = scanRunTask.Id;
         }
 
         await messageQueue.PublishAsync("tasks", job);

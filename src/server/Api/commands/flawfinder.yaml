@@ -1,0 +1,16 @@
+id: flawfinder
+name: Flawfinder
+description: Finds potential security flaws in C and C++ source code.
+moreInfoUrl: https://dwheeler.com/flawfinder/
+tags: [sast, c, cpp, sarif]
+executable: flawfinder
+targetTypes: [code_repo]
+deniedArgs: ["--error-level", "--diffhitlist", "--savehitlist", "--loadhitlist", "--listrules"]
+usages:
+  - id: flawfinder-sarif
+    description: Scan C/C++ code for risky function calls (buffer overflows, format strings, races).
+    objectives: [Code audit]
+    phase: analysis
+    arguments: "--sarif --minlevel=2 ."
+    requiredArgs: ["--sarif"]
+    output: { capture: stdout, parser: sarif }

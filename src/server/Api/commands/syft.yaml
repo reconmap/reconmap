@@ -1,0 +1,18 @@
+id: syft
+name: Syft
+description: Generates a Software Bill of Materials (SBOM) from container images and file systems.
+moreInfoUrl: https://github.com/anchore/syft
+tags: [sbom, supply-chain, container, sca]
+executable: syft
+dockerImage: anchore/syft
+targetTypes: [code_repo]
+deniedArgs: ["-c", "--config", "--file"]
+usages:
+  - id: syft-dir-cyclonedx
+    description: Generate a CycloneDX SBOM of the repository.
+    objectives: [Code audit, Dependency audit]
+    phase: analysis
+    default: true
+    arguments: "dir:. --output cyclonedx-json=results.json"
+    requiredArgs: ["--output", "cyclonedx-json=results.json"]
+    output: { capture: file, file: results.json, parser: cyclonedx }

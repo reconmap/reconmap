@@ -31,14 +31,7 @@ public class CommandSchedulesController(AppDbContext dbContext)
                 var cmdDef = CommandDiscovery.FindById(schedule.CommandId);
                 if (cmdDef != null)
                 {
-                    schedule.Command = new Command
-                    {
-                        Id = cmdDef.Id,
-                        Name = cmdDef.Name,
-                        Description = cmdDef.Description,
-                        MoreInfoUrl = cmdDef.MoreInfoUrl,
-                        Tags = string.Join(",", cmdDef.Tags)
-                    };
+                    schedule.Command = cmdDef.ToEntity();
                 }
             }
             if (!string.IsNullOrEmpty(schedule.CommandUsageId))
@@ -46,18 +39,7 @@ public class CommandSchedulesController(AppDbContext dbContext)
                 var usageDef = CommandDiscovery.FindUsageById(schedule.CommandUsageId);
                 if (usageDef != null)
                 {
-                    schedule.CommandUsage = new CommandUsage
-                    {
-                        Id = usageDef.Id,
-                        CommandId = usageDef.CommandId,
-                        Description = usageDef.Description,
-                        ExecutablePath = usageDef.ExecutablePath,
-                        DockerImage = usageDef.DockerImage,
-                        Arguments = usageDef.Arguments,
-                        OutputCapturingMode = usageDef.OutputCapturingMode,
-                        OutputFilename = usageDef.OutputFilename,
-                        OutputParser = usageDef.OutputParser
-                    };
+                    schedule.CommandUsage = usageDef.ToEntity();
                 }
             }
         }
@@ -81,14 +63,7 @@ public class CommandSchedulesController(AppDbContext dbContext)
                 var cmdDef = CommandDiscovery.FindById(schedule.CommandId);
                 if (cmdDef != null)
                 {
-                    schedule.Command = new Command
-                    {
-                        Id = cmdDef.Id,
-                        Name = cmdDef.Name,
-                        Description = cmdDef.Description,
-                        MoreInfoUrl = cmdDef.MoreInfoUrl,
-                        Tags = string.Join(",", cmdDef.Tags)
-                    };
+                    schedule.Command = cmdDef.ToEntity();
                 }
             }
             if (!string.IsNullOrEmpty(schedule.CommandUsageId))
@@ -96,18 +71,7 @@ public class CommandSchedulesController(AppDbContext dbContext)
                 var usageDef = CommandDiscovery.FindUsageById(schedule.CommandUsageId);
                 if (usageDef != null)
                 {
-                    schedule.CommandUsage = new CommandUsage
-                    {
-                        Id = usageDef.Id,
-                        CommandId = usageDef.CommandId,
-                        Description = usageDef.Description,
-                        ExecutablePath = usageDef.ExecutablePath,
-                        DockerImage = usageDef.DockerImage,
-                        Arguments = usageDef.Arguments,
-                        OutputCapturingMode = usageDef.OutputCapturingMode,
-                        OutputFilename = usageDef.OutputFilename,
-                        OutputParser = usageDef.OutputParser
-                    };
+                    schedule.CommandUsage = usageDef.ToEntity();
                 }
             }
         }

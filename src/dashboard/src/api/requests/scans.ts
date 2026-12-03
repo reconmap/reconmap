@@ -3,6 +3,9 @@ import { requestEntityPost } from "utilities/requests";
 
 const API_BASE_URL = "/scans";
 
+/** Status of a pipeline stage: tools, parse, aggregate and report. */
+export type ScanStageStatus = "pending" | "queued" | "running" | "succeeded" | "failed" | "skipped";
+
 export interface ScanRunTask {
     id: number;
     position: number;
@@ -11,11 +14,16 @@ export interface ScanRunTask {
     commandUsageId: string;
     executablePath?: string;
     arguments?: string;
+    argumentsAdapted?: boolean;
     rationale?: string;
     status: "queued" | "running" | "succeeded" | "failed";
     error?: string;
     startedAt?: string;
     finishedAt?: string;
+    parseStatus?: ScanStageStatus;
+    parseError?: string;
+    assetsFound?: number;
+    findingsFound?: number;
 }
 
 export interface ScanRun {
@@ -27,10 +35,20 @@ export interface ScanRun {
     strategy?: string;
     status: "queued" | "running" | "succeeded" | "failed" | "partial";
     createdAt?: string;
+    aggregateStatus?: ScanStageStatus;
+    assetsFound?: number;
+    findingsFound?: number;
+    reportStatus?: ScanStageStatus;
+    reportId?: string;
+    reportError?: string;
     tasks: ScanRunTask[];
 }
 
-export const isScanRunActive = (run?: Pick<ScanRun, "status">) => run?.status === "queued" || run?.status === "running";
+const isStageFinished = (status?: ScanStageStatus) => status === undefined || status === "succeeded" || status === "failed" || status === "skipped";
+
+/** True while the tools are running, or their output is still being parsed, aggregated or reported on. */
+export const isScanRunActive = (run?: Pick<ScanRun, "status" | "reportStatus">) =>
+    run?.status === "queued" || run?.status === "running" || (run !== undefined && !isStageFinished(run.reportStatus));
 
 export const requestScanRuns = (params: { projectId?: string; limit?: number } = {}, init?: RequestInit): Promise<ScanRun[]> => {
     const query = new URLSearchParams();

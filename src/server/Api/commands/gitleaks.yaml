@@ -1,0 +1,27 @@
+id: gitleaks
+name: Gitleaks
+description: Detects hard-coded secrets such as passwords, API keys and tokens in source code.
+moreInfoUrl: https://github.com/gitleaks/gitleaks
+tags: [secrets, sast, sarif]
+executable: gitleaks
+dockerImage: zricethezav/gitleaks
+targetTypes: [code_repo]
+# --redact keeps secret values out of the report; --exit-code 0 so leaks do not mark the run as failed.
+deniedArgs: ["-c", "--config", "-b", "--baseline-path", "--log-opts", "--report-template"]
+usages:
+  - id: gitleaks-dir-sarif
+    description: Scan the working tree for secrets (redacted).
+    objectives: [Code audit, Secrets scan]
+    phase: analysis
+    default: true
+    arguments: "dir . --report-format sarif --report-path results.sarif --redact --exit-code 0 --no-banner"
+    requiredArgs: ["--report-format", "sarif", "--report-path", "results.sarif", "--redact", "--exit-code", "0"]
+    output: { capture: file, file: results.sarif, parser: sarif }
+
+  - id: gitleaks-git-history
+    description: Scan every commit in the repository history for secrets (redacted), including ones since deleted.
+    objectives: [Secrets scan]
+    phase: analysis
+    arguments: "git . --report-format sarif --report-path results.sarif --redact --exit-code 0 --no-banner"
+    requiredArgs: ["--report-format", "sarif", "--report-path", "results.sarif", "--redact", "--exit-code", "0"]
+    output: { capture: file, file: results.sarif, parser: sarif }

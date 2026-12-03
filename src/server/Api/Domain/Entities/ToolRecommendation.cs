@@ -15,6 +15,10 @@ public class ToolRecommendation
     /// Fully resolved arguments: no <c>{{{placeholders}}}</c> remain.
     /// </summary>
     public string Arguments { get; set; } = string.Empty;
+
+    /// <summary>True when the AI adapted the catalog example's arguments (and they passed the guardrails).</summary>
+    public bool ArgumentsAdapted { get; set; }
+
     public string Rationale { get; set; } = string.Empty;
 }
 

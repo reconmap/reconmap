@@ -11,6 +11,14 @@ public static class ScanStatus
     public const string Failed = "failed";
     public const string Partial = "partial";
 
+    /// <summary>A pipeline stage that has not started because it is waiting for earlier stages.</summary>
+    public const string Pending = "pending";
+
+    /// <summary>A pipeline stage that did not apply (e.g. the tool failed, or there was nothing to parse).</summary>
+    public const string Skipped = "skipped";
+
+    public static bool IsTerminal(string status) => status is Succeeded or Failed or Skipped;
+
     public static readonly string[] TaskStatuses = [Queued, Running, Succeeded, Failed];
 }
 
@@ -34,6 +42,22 @@ public class ScanRun : TimestampedEntity
     [MaxLength(20)] public string Status { get; set; } = ScanStatus.Queued;
 
     public Guid? RepositoryId { get; set; }
+
+    /// <summary>Status of the stage that totals what the parsers found, once every tool output is parsed.</summary>
+    [MaxLength(20)] public string AggregateStatus { get; set; } = ScanStatus.Pending;
+
+    /// <summary>New assets added by all parsers, set by the aggregate stage.</summary>
+    public int? AssetsFound { get; set; }
+
+    /// <summary>New findings added by all parsers, set by the aggregate stage.</summary>
+    public int? FindingsFound { get; set; }
+
+    /// <summary>Status of the stage that generates the run's report.</summary>
+    [MaxLength(20)] public string ReportStatus { get; set; } = ScanStatus.Pending;
+
+    public Guid? ReportId { get; set; }
+
+    public string? ReportError { get; set; }
 
     public List<ScanRunTask> Tasks { get; set; } = [];
 
@@ -76,6 +100,9 @@ public class ScanRunTask
 
     public string? Rationale { get; set; }
 
+    /// <summary>True when the AI adapted the catalog example's arguments.</summary>
+    public bool ArgumentsAdapted { get; set; }
+
     [MaxLength(20)] public string Status { get; set; } = ScanStatus.Queued;
 
     public string? Error { get; set; }
@@ -86,4 +113,15 @@ public class ScanRunTask
 
     /// <summary>The commit the runner scanned, for repository scans.</summary>
     [MaxLength(64)] public string? CommitSha { get; set; }
+
+    /// <summary>Status of parsing this task's output into assets and findings.</summary>
+    [MaxLength(20)] public string ParseStatus { get; set; } = ScanStatus.Pending;
+
+    public string? ParseError { get; set; }
+
+    /// <summary>New assets the parser added to the project.</summary>
+    public int? AssetsFound { get; set; }
+
+    /// <summary>New findings the parser added to the project (duplicates of open findings are not counted).</summary>
+    public int? FindingsFound { get; set; }
 }

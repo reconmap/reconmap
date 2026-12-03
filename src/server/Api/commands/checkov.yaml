@@ -1,0 +1,33 @@
+id: checkov
+name: Checkov
+description: Static analysis for infrastructure as code (Terraform, CloudFormation, Kubernetes, Helm, Dockerfile...).
+moreInfoUrl: https://www.checkov.io/
+tags: [iac, misconfiguration, sarif]
+executable: checkov
+dockerImage: bridgecrew/checkov
+targetTypes: [code_repo]
+deniedArgs: ["--config-file", "--external-checks-dir", "--external-checks-git", "--bc-api-key", "--repo-id", "--prisma-api-url", "--baseline", "--create-baseline", "--ca-certificate"]
+usages:
+  - id: checkov-iac
+    description: Check every IaC framework found in the repository.
+    objectives: [IaC audit]
+    phase: analysis
+    arguments: "-d . -o sarif --output-file-path . --soft-fail --quiet"
+    requiredArgs: ["-o", "sarif", "--output-file-path", ".", "--soft-fail"]
+    output: { capture: file, file: results_sarif.sarif, parser: sarif }
+
+  - id: checkov-secrets
+    description: Look for secrets in IaC and configuration files.
+    objectives: [Secrets scan, IaC audit]
+    phase: analysis
+    arguments: "-d . --framework secrets -o sarif --output-file-path . --soft-fail --quiet"
+    requiredArgs: ["-o", "sarif", "--output-file-path", ".", "--soft-fail"]
+    output: { capture: file, file: results_sarif.sarif, parser: sarif }
+
+  - id: checkov-github-actions
+    description: Check CI/CD workflows (GitHub Actions) for insecure configuration.
+    objectives: [IaC audit]
+    phase: analysis
+    arguments: "-d . --framework github_actions -o sarif --output-file-path . --soft-fail --quiet"
+    requiredArgs: ["-o", "sarif", "--output-file-path", ".", "--soft-fail"]
+    output: { capture: file, file: results_sarif.sarif, parser: sarif }

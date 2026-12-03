@@ -62,7 +62,8 @@ public static partial class CommandArguments
         }
     }
 
-    private static string ExtractHost(string target, string targetType)
+    /// <summary>The host part of a URL target, or the target itself for other types.</summary>
+    public static string ExtractHost(string target, string targetType)
     {
         if (targetType == "url" && Uri.TryCreate(target, UriKind.Absolute, out var uri))
             return uri.Host;

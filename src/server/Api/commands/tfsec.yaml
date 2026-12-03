@@ -1,0 +1,16 @@
+id: tfsec
+name: tfsec
+description: Static analysis security scanner for Terraform code.
+moreInfoUrl: https://github.com/aquasecurity/tfsec
+tags: [iac, terraform, sarif]
+executable: tfsec
+targetTypes: [code_repo]
+deniedArgs: ["--config-file", "--custom-check-dir", "--custom-check-url", "--config-file-url", "--tfvars-file"]
+usages:
+  - id: tfsec-sarif
+    description: Scan Terraform modules for insecure configuration.
+    objectives: [IaC audit]
+    phase: analysis
+    arguments: ". --format sarif --out results.sarif --soft-fail --no-color"
+    requiredArgs: ["--format", "sarif", "--out", "results.sarif", "--soft-fail"]
+    output: { capture: file, file: results.sarif, parser: sarif }

@@ -1,73 +1,35 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
+using Reconmap.Api.Application.Services;
 
 namespace Reconmap.Api.Application.Commands;
 
+/// <summary>
+/// Read access to the command catalog. The catalog ships as <c>commands/*.yaml</c> next to the API binaries;
+/// operators can add directories with <c>Commands:ExtraCatalogPaths</c> (see <see cref="Initialize"/>).
+/// </summary>
 public static class CommandDiscovery
 {
-    private static readonly Lazy<List<ICommand>> PredefinedCommands = new(() =>
+    private static Lazy<IReadOnlyList<CommandDefinition>> _commands = CreateLoader([CommandCatalog.DefaultDirectory]);
+
+    /// <summary>
+    /// Loads the catalog from the shipped directory plus <paramref name="extraDirectories"/>, failing fast on any
+    /// invalid definition.
+    /// </summary>
+    public static IReadOnlyList<CommandDefinition> Initialize(IEnumerable<string>? extraDirectories = null)
     {
-        var commandType = typeof(ICommand);
-        var types = AppDomain.CurrentDomain.GetAssemblies()
-            .SelectMany(a =>
-            {
-                try
-                {
-                    return a.GetTypes();
-                }
-                catch (System.Reflection.ReflectionTypeLoadException ex)
-                {
-                    return ex.Types.Where(t => t != null)!;
-                }
-                catch
-                {
-                    return Type.EmptyTypes;
-                }
-            })
-            .Where(t => commandType.IsAssignableFrom(t) && !t.IsInterface && !t.IsAbstract);
-
-        var list = new List<ICommand>();
-        foreach (var type in types)
-        {
-            try
-            {
-                if (Activator.CreateInstance(type) is ICommand cmd)
-                {
-                    foreach (var usage in cmd.Usages)
-                    {
-                        usage.CommandId = cmd.Id;
-                    }
-                    list.Add(cmd);
-                }
-            }
-            catch
-            {
-                // Ignore types that cannot be instantiated
-            }
-        }
-        return list;
-    }, true);
-
-    public static IEnumerable<ICommand> GetAll() => PredefinedCommands.Value;
-
-    public static ICommand? FindById(string id)
-    {
-        return PredefinedCommands.Value.FirstOrDefault(c => c.Id.Equals(id, StringComparison.OrdinalIgnoreCase));
+        var directories = new[] { CommandCatalog.DefaultDirectory }.Concat(extraDirectories ?? []).ToList();
+        _commands = CreateLoader(directories);
+        return _commands.Value;
     }
 
-    public static CommandUsageDefinition? FindUsageById(string usageId)
-    {
-        // Usages are rebuilt on every access, so the owning command id must be set on the instance we return.
-        foreach (var command in PredefinedCommands.Value)
-        {
-            var usage = command.Usages.FirstOrDefault(u => u.Id.Equals(usageId, StringComparison.OrdinalIgnoreCase));
-            if (usage == null) continue;
+    private static Lazy<IReadOnlyList<CommandDefinition>> CreateLoader(IReadOnlyList<string> directories) =>
+        new(() => CommandCatalog.Load(directories, CommandParserDiscovery.Exists), true);
 
-            usage.CommandId = command.Id;
-            return usage;
-        }
+    public static IReadOnlyList<CommandDefinition> GetAll() => _commands.Value;
 
-        return null;
-    }
+    public static CommandDefinition? FindById(string id) =>
+        _commands.Value.FirstOrDefault(c => c.Id.Equals(id, StringComparison.OrdinalIgnoreCase));
+
+    public static CommandUsageDefinition? FindUsageById(string usageId) =>
+        _commands.Value.SelectMany(c => c.Usages)
+            .FirstOrDefault(u => u.Id.Equals(usageId, StringComparison.OrdinalIgnoreCase));
 }

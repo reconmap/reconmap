@@ -114,7 +114,7 @@ func newScanTestApp(t *testing.T, rec *scanTestRecorder, execErr error) *App {
 		return &models.CommandUsage{ID: id, OutputCapturingMode: "stdout"}, nil
 	}
 	app.uploadOutput = func(_, _ string, output api.CommandOutput) error {
-		rec.uploads = append(rec.uploads, fmt.Sprintf("%s:%s:%s", output.CommandUsageId, output.ProjectId, output.Content))
+		rec.uploads = append(rec.uploads, fmt.Sprintf("%s:%s:%d:%s", output.CommandUsageId, output.ProjectId, output.ScanRunTaskId, output.Content))
 		return nil
 	}
 	return app
@@ -144,7 +144,7 @@ func TestRunScheduleExecutesResolvedCommandAndUploadsOutput(t *testing.T) {
 	if len(rec.statuses) != 2 || rec.statuses[0] != "42:running:" || rec.statuses[1] != "42:succeeded:" {
 		t.Errorf("unexpected statuses: %v", rec.statuses)
 	}
-	if len(rec.uploads) != 1 || rec.uploads[0] != "nmap-tcp-syn:018f0000-0000-7000-8000-000000000007:<nmaprun/>" {
+	if len(rec.uploads) != 1 || rec.uploads[0] != "nmap-tcp-syn:018f0000-0000-7000-8000-000000000007:42:<nmaprun/>" {
 		t.Errorf("unexpected uploads: %v", rec.uploads)
 	}
 }

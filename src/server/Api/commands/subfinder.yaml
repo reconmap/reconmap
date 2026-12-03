@@ -1,0 +1,34 @@
+id: subfinder
+name: Subfinder
+description: Subdomain discovery tool that finds valid subdomains for websites using passive online sources.
+moreInfoUrl: https://github.com/projectdiscovery/subfinder
+tags: [subdomain, dns, passive]
+executable: subfinder
+dockerImage: projectdiscovery/subfinder
+targetTypes: [domain]
+deniedArgs: ["-dL", "-list", "-config", "-pc", "-provider-config", "-oD", "-output-dir"]
+usages:
+  - id: subfinder-subdomains
+    description: Find resolvable subdomains of a domain from passive sources.
+    objectives: [DNS enumeration]
+    phase: recon
+    default: true
+    arguments: "-d {{{Domain}}} -o reconmap-subfinder-output.jsonl -oJ -nW"
+    requiredArgs: ["-oJ"]
+    output: { capture: file, file: reconmap-subfinder-output.jsonl, parser: subfinder }
+
+  - id: subfinder-all-sources
+    description: Query every passive source (slower, more complete), keeping only resolvable subdomains.
+    objectives: [DNS enumeration]
+    phase: recon
+    arguments: "-d {{{Domain}}} -all -o reconmap-subfinder-output.jsonl -oJ -nW"
+    requiredArgs: ["-oJ"]
+    output: { capture: file, file: reconmap-subfinder-output.jsonl, parser: subfinder }
+
+  - id: subfinder-recursive
+    description: Also enumerate subdomains of the subdomains found, using sources that support recursion.
+    objectives: [DNS enumeration]
+    phase: recon
+    arguments: "-d {{{Domain}}} -recursive -o reconmap-subfinder-output.jsonl -oJ"
+    requiredArgs: ["-oJ"]
+    output: { capture: file, file: reconmap-subfinder-output.jsonl, parser: subfinder }

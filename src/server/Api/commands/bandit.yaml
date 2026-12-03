@@ -1,0 +1,25 @@
+id: bandit
+name: Bandit
+description: Finds common security issues in Python code.
+moreInfoUrl: https://bandit.readthedocs.io/
+tags: [sast, python, sarif]
+executable: bandit
+targetTypes: [code_repo]
+deniedArgs: ["-c", "--configfile", "--ini", "-b", "--baseline"]
+usages:
+  - id: bandit-sarif
+    description: Scan the Python code recursively.
+    objectives: [Code audit]
+    phase: analysis
+    default: true
+    arguments: "-r . -f sarif -o results.sarif --exit-zero"
+    requiredArgs: ["-f", "sarif", "-o", "results.sarif", "--exit-zero"]
+    output: { capture: file, file: results.sarif, parser: sarif }
+
+  - id: bandit-medium-high
+    description: Only report issues of medium or high severity and confidence.
+    objectives: [Code audit]
+    phase: analysis
+    arguments: "-r . -ll -ii -x ./tests,./test,./venv,./.venv -f sarif -o results.sarif --exit-zero"
+    requiredArgs: ["-f", "sarif", "-o", "results.sarif", "--exit-zero"]
+    output: { capture: file, file: results.sarif, parser: sarif }

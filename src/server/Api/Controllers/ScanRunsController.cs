@@ -1,6 +1,7 @@
 using Reconmap.Api.Application.Commands;
 using Reconmap.Api.Application.Services;
 using Reconmap.Api.Common.Extensions;
+using Reconmap.Api.Common.Messaging;
 using Reconmap.Api.Domain.Entities;
 using Reconmap.Api.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Mvc;
@@ -27,7 +28,10 @@ public class UpdateScanRunTaskStatusRequest
 
 [Route("api/scans")]
 [ApiController]
-public class ScanRunsController(AppDbContext dbContext, IToolRecommendationService recommendationService)
+public class ScanRunsController(
+    AppDbContext dbContext,
+    IToolRecommendationService recommendationService,
+    IMessageQueue messageQueue)
     : ControllerBase
 {
     [HttpGet]
@@ -110,6 +114,9 @@ public class ScanRunsController(AppDbContext dbContext, IToolRecommendationServi
         }
 
         await dbContext.SaveChangesAsync();
+
+        // When this was the last tool to finish, the run moves on to aggregating and reporting.
+        await ScanRunPipeline.AdvanceAsync(dbContext, messageQueue, run.Id);
 
         return NoContent();
     }
