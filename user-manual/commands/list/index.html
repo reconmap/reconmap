@@ -1838,6 +1838,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../catalog/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Command catalog
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../command-result-processing/" class="md-nav__link">
         
   
@@ -3099,26 +3127,35 @@
 
   <h1>Commands list</h1>
 
-<p>Reconmap commands are fully defined in code, integrating both the runner definitions (executable path, flags, arguments) and the output parsers directly.</p>
+<p>The tools Reconmap can run are defined in the <a href="../catalog/">command catalog</a>: YAML files with about 140 usage examples for 50 tools, covering network, DNS, web, TLS, code, secrets, dependency and infrastructure-as-code testing. Output parsers are defined in code.</p>
 <h3 id="automatic-scan-planning-tool-chaining">Automatic Scan Planning &amp; Tool Chaining</h3>
 <p>Instead of manually picking which security tools to run, the <strong>Scans</strong> page now features an intelligent, target-centric scan planning workflow:</p>
 <ol>
 <li><strong>Enter Target</strong>: Specify a target URL, domain, IP, hostname, or code repository. If a URL target is specified, Reconmap automatically adds/ensures it as a target/asset in the selected project.</li>
-<li><strong>Objective</strong>: Choose a scan goal. Each objective only runs tools that make sense for the target type:<ul>
-<li><em>Full reconnaissance</em>: every applicable tool (for example Subfinder only for domains, code scanners only for code repositories).</li>
-<li><em>Web scan</em>: shcheck, testssl and Nmap.</li>
-<li><em>SSL/TLS check</em>: testssl.</li>
-<li><em>Code audit</em>: Gitleaks, Bandit, Semgrep, Snyk, Trivy and Syft (code repositories). Repository targets (<code>git@...</code> or <code>https://....git</code>) are attached to the project as <a href="../../projects/repositories/">code repositories</a> and scanned in a fresh clone on the runner.
+<li><strong>Objective</strong>: Choose a scan goal. Each objective only uses catalog examples that list it and whose tool supports the target type (for example Subfinder only for domains, code scanners only for code repositories):<ul>
+<li><em>Full reconnaissance</em>: every applicable example.</li>
+<li><em>Web scan</em>, <em>Network scan</em>, <em>DNS enumeration</em> and <em>SSL/TLS check</em> for URLs, domains, hostnames and IPs.</li>
+<li><em>Code audit</em>, <em>Secrets scan</em>, <em>Dependency audit</em> and <em>IaC audit</em> for code repositories.
+   Without AI, a scan runs the default example of each matching tool: for example Nmap, shcheck and testssl for a <em>Web scan</em>; Bandit, Gitleaks, Gosec, Semgrep, Snyk, Syft and Trivy for a <em>Code audit</em>. Repository targets (<code>git@...</code> or <code>https://....git</code>) are attached to the project as <a href="../../projects/repositories/">code repositories</a> and scanned in a fresh clone on the runner.
    If no tool supports the chosen objective for the target type, the scan is not started and the reason is shown.</li>
 </ul>
 </li>
-<li><strong>AI-Powered Recommendation</strong>: If an AI provider is configured under <strong>System → AI Settings</strong>, Reconmap asks the LLM to choose and order tools from the catalog. Tools that are not in the catalog or do not apply to the target are discarded, and if nothing valid is left the rule-based matching engine is used instead. Command arguments are always filled in by Reconmap (for example the host of a URL for Nmap), never by the model.</li>
-<li><strong>Tracked job execution</strong>: Starting the scan creates a <em>scan</em> with one task per tool and opens its page. Each task shows the exact command that will run, its rationale and its status (Queued, Running, Succeeded or Failed, with the error when it fails). The scan is stored on the server and continues if you close the page or navigate away: open <strong>Scan history</strong> (or the <strong>Recent scans</strong> list on <strong>Run scan</strong>) at any time to see running and past scans. Tasks are also visible, until they run, in <strong>View scheduled scans</strong>.</li>
-<li><strong>Results</strong>: When a tool finishes, the runner uploads its output to Reconmap, which parses it into the project's assets and findings (see <a href="../command-result-processing/">command result processing</a>). A scan is <em>Partially failed</em> when only some tools failed.</li>
+<li><strong>AI-Powered Recommendation</strong>: If an AI provider is configured under <strong>System → AI Settings</strong>, Reconmap asks the LLM to choose and order examples from the catalog, up to 12. The LLM may adapt an example's arguments to the target (for example fewer ports or other Nuclei tags). Adapted arguments are only used if they pass the <a href="../catalog/#ai-adapted-arguments">guardrails</a>, and are then marked <strong>Adapted by AI</strong>; otherwise the example's own arguments are used. Tools that are not in the catalog, do not apply to the target or are intrusive are discarded, and if nothing valid is left the rule-based plan is used instead.</li>
+<li><strong>Tracked job execution</strong>: Starting the scan creates a <em>scan</em> and opens its page. The scan is stored on the server and continues if you close the page or navigate away: open <strong>Scan history</strong> (or the <strong>Recent scans</strong> list on <strong>Run scan</strong>) at any time to see running and past scans. Tasks are also visible, until they run, in <strong>View scheduled scans</strong>.</li>
+<li>
+<p><strong>Workflow</strong>: The scan page draws the scan as a workflow graph that updates while you watch. A scan goes through four stages, from left to right:</p>
+<ul>
+<li><strong>Run tools</strong>: one node per tool, with the exact command line, its rationale, how long it ran, and the error when it fails. The runner runs the tools and uploads their output.</li>
+<li><strong>Parse results</strong>: one node per tool. Reconmap parses the tool's output into the project's assets and findings (see <a href="../command-result-processing/">command result processing</a>) and shows how many <em>new</em> assets and findings it added. Assets that already existed and duplicates of open findings are not counted. A parse is <em>Skipped</em> when its tool failed or produced no output to parse.</li>
+<li><strong>Aggregate</strong>: once every tool has finished and every output has been parsed, the new assets and findings of all parsers are totalled. It is <em>Skipped</em> when nothing was parsed.</li>
+<li><strong>Report</strong>: a project report is then generated automatically from the oldest report template (the default Word template unless it was deleted) and listed under <strong>Reports</strong>, named <em>Scan #&lt;id&gt;</em>. It is <em>Skipped</em>, with the reason, when nothing was parsed or no report template exists.</li>
+</ul>
+<p>Each node shows its status: <em>Waiting</em> (an earlier stage has not finished), <em>Queued</em>, <em>Working</em>, <em>Done</em>, <em>Failed</em> or <em>Skipped</em>. The arrows between nodes are animated while data flows into a stage that is working. The totals are also shown above the graph. The scan itself is <em>Partially failed</em> when only some tools failed.</p>
+</li>
 </ol>
 <p>Runners execute the command line stored in the scan task. A command line that still contains an unresolved <code>{{{placeholder}}}</code> is never executed; the task is marked as failed instead.</p>
 <h3 id="command-library-removal">Command Library Removal</h3>
-<p>To simplify platform workflows, the manual <strong>Commands Library</strong> CRUD pages and tool dropdown selection options have been completely removed from the user interface. Command definitions and usages are managed internally by the codebase. For uploading external reports manually, the <strong>Import scan</strong> page continues to support optional command selection.</p>
+<p>To simplify platform workflows, the manual <strong>Commands Library</strong> CRUD pages and tool dropdown selection options have been completely removed from the user interface. Command definitions and usages are managed in the <a href="../catalog/">command catalog</a>. For uploading external reports manually, the <strong>Import scan</strong> page continues to support optional command selection.</p>
 
 
 
@@ -3139,7 +3176,7 @@
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 2, 2026 21:04:20 UTC">December 2, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 3, 2026 19:42:03 UTC">December 3, 2026</span>
   </span>
 
     

@@ -11,7 +11,7 @@
         <link rel="canonical" href="https://reconmap.com/user-manual/commands/command-result-processing/">
       
       
-        <link rel="prev" href="../../clients/">
+        <link rel="prev" href="../catalog/">
       
       
         <link rel="next" href="../list/">
@@ -1835,6 +1835,34 @@
                 
   
   
+  
+  
+    <li class="md-nav__item">
+      <a href="../catalog/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Command catalog
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
     
   
   
@@ -3124,6 +3152,7 @@
 <p>Reconmap can parse the output of many security tools, and incorporate their results in one of your projects. The instructions below show how to do so step by step.</p>
 <p>When you initiate a scan under <strong>Scans -&gt; Run scan</strong> and provide a URL as the target, Reconmap will automatically create a URL asset (type <code>url</code>) for the selected project if it does not already exist.</p>
 <p>Everything a parser finds is stored as a tree of <a href="../../projects/assets/">assets</a>: re-running a scan does not duplicate what is already there, it only refreshes when each asset was last seen.</p>
+<p>Findings are not duplicated either: a parsed finding with the same summary on the same asset as one already in the project is skipped, whatever that finding's status. A finding you closed is not reopened or added again when a later scan reports it.</p>
 <h3 id="step-1-choose-a-command-under-scans">Step 1 - Choose a command under Scans</h3>
 <p>Reconmap has built-in, code-defined commands and usages. You do not need to manually configure executable paths or associate output parsers.
 Go to the <strong>Scans</strong> page and select the command you want to run. Choosing the specific command usage is handled internally and determined automatically by the system's LLM.</p>
@@ -3159,7 +3188,7 @@ Go to the <strong>Scans</strong> page and select the command you want to run. Ch
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="October 30, 2026 09:22:08 UTC">October 30, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 3, 2026 19:42:03 UTC">December 3, 2026</span>
   </span>
 
     
@@ -3191,7 +3220,7 @@ Go to the <strong>Scans</strong> page and select the command you want to run. Ch
       <nav class="md-footer__inner md-grid" aria-label="Footer" >
         
           
-          <a href="../../clients/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Clients">
+          <a href="../catalog/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Command catalog">
             <div class="md-footer__button md-icon">
               
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
@@ -3201,7 +3230,7 @@ Go to the <strong>Scans</strong> page and select the command you want to run. Ch
                 Previous
               </span>
               <div class="md-ellipsis">
-                Clients
+                Command catalog
               </div>
             </div>
           </a>
