@@ -19,19 +19,6 @@ public class RequestAccessScopeTests
     }
 
     [Fact]
-    public async Task User_can_access_own_or_member_project_secret_but_not_other_secret()
-    {
-        var db = CreateDbContext();
-        db.ProjectMembers.Add(new ProjectMember { UserId = 10, ProjectId = TestIds.Of(100) });
-        await db.SaveChangesAsync();
-        var scope = CreateScope(db, 10, UserRole.User);
-
-        Assert.True(await scope.CanAccessSecretAsync(new Secret { OwnerId = 10, ProjectId = null }));
-        Assert.True(await scope.CanAccessSecretAsync(new Secret { OwnerId = 99, ProjectId = TestIds.Of(100) }));
-        Assert.False(await scope.CanAccessSecretAsync(new Secret { OwnerId = 99, ProjectId = TestIds.Of(200) }));
-    }
-
-    [Fact]
     public async Task Parent_access_is_limited_to_resolvable_member_projects()
     {
         var db = CreateDbContext();

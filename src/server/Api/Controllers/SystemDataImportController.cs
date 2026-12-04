@@ -81,7 +81,8 @@ public class SystemDataImportController(AppDbContext db, ILogger<SystemDataImpor
             "assets" => await ImportAsync(element, _db.Assets, cancellationToken),
             "organisations" => await ImportAsync(element, _db.Organisations, cancellationToken),
             "users" => await ImportAsync(element, _db.Users, cancellationToken),
-            "vault" => await ImportAsync(element, _db.Secrets, cancellationToken),
+            // The vault was removed: older exports may still contain it.
+            "vault" => new ImportEntityResult { Name = "vault", Count = 0 },
             "custom_fields" => await ImportAsync(element, _db.CustomFields, cancellationToken),
             "findings" or "finding_templates" => await ImportAsync(element, _db.Findings,
                 cancellationToken),

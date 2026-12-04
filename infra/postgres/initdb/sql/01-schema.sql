@@ -174,27 +174,6 @@ CREATE TABLE audit_log
     CONSTRAINT audit_log_fk_user_id FOREIGN KEY (created_by_id) REFERENCES "user" (id) ON DELETE CASCADE
 );
 
--- 11. vault
-CREATE TABLE vault
-(
-    id              SERIAL PRIMARY KEY,
-    created_at       TIMESTAMPTZ                            NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at       TIMESTAMPTZ                            NULL,
-    owner_id       INT                           NOT NULL,
-    project_id      UUID                          NULL,
-    type            VARCHAR(20) NOT NULL,
-    name            VARCHAR(200)                           NOT NULL,
-    value           BYTEA                        NOT NULL,
-    url             VARCHAR(300)                           NULL,
-    expiration_date DATE                                   NULL,
-    iv              BYTEA                             NOT NULL,
-    tag             BYTEA                             NOT NULL,
-    note            VARCHAR(1000)                          NULL,
-    UNIQUE (project_id, name),
-    FOREIGN KEY (owner_id) REFERENCES "user" (id) ON DELETE CASCADE,
-    FOREIGN KEY (project_id) REFERENCES project (id) ON DELETE CASCADE
-);
-
 -- 12. project_user
 CREATE TABLE project_user
 (
@@ -605,7 +584,6 @@ CREATE TRIGGER update_webhook_updated_at BEFORE UPDATE ON webhook FOR EACH ROW E
 CREATE TRIGGER update_jira_integration_updated_at BEFORE UPDATE ON jira_integration FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 CREATE TRIGGER update_azure_devops_integration_updated_at BEFORE UPDATE ON azure_devops_integration FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 CREATE TRIGGER update_organisation_updated_at BEFORE UPDATE ON organisation FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
-CREATE TRIGGER update_vault_updated_at BEFORE UPDATE ON vault FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 CREATE TRIGGER update_asset_updated_at BEFORE UPDATE ON asset FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 CREATE TRIGGER update_project_repository_updated_at BEFORE UPDATE ON project_repository FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 CREATE TRIGGER update_finding_category_updated_at BEFORE UPDATE ON finding_category FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();

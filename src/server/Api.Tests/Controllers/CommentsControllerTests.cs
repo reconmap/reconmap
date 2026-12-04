@@ -13,12 +13,10 @@ public class CommentsControllerTests
     private sealed class FakeAccessScope(int userId, bool isPrivileged = false, bool canAccessParent = true) : IRequestAccessScope
     {
         public bool IsPrivileged => isPrivileged;
-        public bool CanAccessVault => false;
         public int UserId => userId;
         public Task<IReadOnlyList<Guid>> MemberProjectIdsAsync(CancellationToken cancellationToken = default) =>
             Task.FromResult<IReadOnlyList<Guid>>([]);
         public Task<bool> CanAccessProjectAsync(Guid? projectId, CancellationToken cancellationToken = default) => Task.FromResult(canAccessParent);
-        public Task<bool> CanAccessSecretAsync(Secret secret, CancellationToken cancellationToken = default) => Task.FromResult(false);
         public Task<bool> CanAccessParentAsync(string parentType, Guid parentId, CancellationToken cancellationToken = default) => Task.FromResult(canAccessParent);
     }
 

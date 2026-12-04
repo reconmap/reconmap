@@ -27,10 +27,6 @@ export const requestProjectMemberPost = (projectId: string, userId: number) =>
 const requestProjectUserDelete = (projectId: string, userId: number) =>
     requestEntityDelete(`/projects/${projectId}/members/${userId}`);
 
-const requestProjectVault = (projectId: string, init?: RequestInit) => {
-    return secureApiFetch(`/projects/${projectId}/secrets`, { ...init, method: "GET" });
-};
-
 const requestProjectCategories = (init?: RequestInit) => requestEntities(`${API_BASE_URL}/categories`, undefined, init);
 
 const requestProjectDelete = (projectId: string) => requestEntityDelete(`${API_BASE_URL}/${projectId}`);
@@ -58,7 +54,6 @@ export {
     requestProjectPost,
     requestProjects,
     requestProjectUserDelete,
-    requestProjectUsers,
-    requestProjectVault
+    requestProjectUsers
 };
 

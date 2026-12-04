@@ -90,13 +90,6 @@ export const SearchUrls = {
     AdvancedSearch: "/advanced-search",
 };
 
-export const ToolsUrls = {
-    Default: "/tools",
-    Vault: "/tools/vault",
-    PasswordGenerator: "/tools/password-generator",
-    VaultItemEdit: "/vault/:vaultItemId/edit",
-};
-
 export const RunnersUrls = {
     List: "/runners",
     Details: "/runners/:runnerId",

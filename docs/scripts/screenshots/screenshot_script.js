@@ -72,7 +72,6 @@ const path = require('path');
         await takeScreenshot('documents', '/documents');
         
         // Tools
-        await takeScreenshot('vault', '/tools/vault');
         await takeScreenshot('password-generator', '/tools/password-generator');
         
         // Settings / System

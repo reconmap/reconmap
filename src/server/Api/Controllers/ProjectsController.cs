@@ -136,15 +136,4 @@ public class ProjectsController(AppDbContext dbContext, IProjectService projectS
 
         return NoContent();
     }
-
-    [HttpGet("{projectId:guid}/secrets")]
-    public async Task<IActionResult> GetSecrets(Guid projectId)
-    {
-        var secrets = await dbContext.Secrets
-            .AsNoTracking()
-            .Where(s => s.ProjectId == projectId)
-            .ToListAsync();
-
-        return Ok(secrets);
-    }
 }

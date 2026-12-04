@@ -12,7 +12,6 @@ import {
     requestProjects,
     requestProjectUserDelete,
     requestProjectUsers,
-    requestProjectVault,
 } from "./requests/projects";
 
 /** Disabled until a project id is known, so it can wait for the entity that references the project. */
@@ -38,13 +37,6 @@ const useProjectUsersQuery = (projectId: string) => {
         queryFn: ({ signal }) => requestProjectUsers(projectId, { signal }).then((res) => res.json()),
     });
 };
-const useProjectVaultQuery = (projectId: string) => {
-    return useQuery({
-        queryKey: ["projects", projectId, "vault"],
-        queryFn: ({ signal }) => requestProjectVault(projectId, { signal }).then((res) => res.json()),
-    });
-};
-
 const useProjectCategoriesQuery = () => {
     return useQuery({
         queryKey: ["projects", "categories"],
@@ -91,7 +83,6 @@ export {
     useProjectQuery,
     useProjectsQuery,
     useProjectUsersQuery,
-    useProjectVaultQuery,
     useRemoveProjectMemberMutation,
     useUpdateProjectMutation,
 };

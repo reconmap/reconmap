@@ -15,7 +15,6 @@ From the project details view, you can:
 - View and manage the [assets](assets.md) associated with the project, as a tree.
 - Report or import findings found during the assessment.
 - Generate and send penetration test reports.
-- Manage vault items (credentials) related to the project.
 - View project activity and audit logs.
 - Add comments and attachments.
 

@@ -26,7 +26,6 @@ import CommentsPanel from "components/comments/CommentsPanel";
 import ProjectAssets from "components/projects/ProjectAssets";
 import ProjectRepositories from "components/projects/ProjectRepositories";
 import ProjectTasks from "components/projects/ProjectTasks";
-import ProjectVaultTab from "components/projects/vault/ProjectVaultTab";
 import ProjectFindings from "components/projects/ProjectFindings";
 import ReportRevisions from "components/reports/ReportRevisions";
 
@@ -127,7 +126,6 @@ const ProjectDetailsPage = () => {
                             t("Findings"),
                             t("Comments"),
                             t("Attachments"),
-                            t("Vault"),
                             t("Reports"),
                         ]}
                         tabIndex={tabIndex}
@@ -171,11 +169,6 @@ const ProjectDetailsPage = () => {
                             </div>
                         )}
                         {7 === tabIndex && (
-                            <div>
-                                <ProjectVaultTab project={project} />
-                            </div>
-                        )}
-                        {8 === tabIndex && (
                             <div>
                                 <ReportRevisions projectId={project.id} />
                             </div>

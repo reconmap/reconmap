@@ -4,7 +4,7 @@ namespace Reconmap.Api.Application.Services;
 
 /// <summary>
 /// Encrypts repository access tokens at rest with ASP.NET Data Protection, so the server can
-/// hand them to a runner without a user's vault password.
+/// hand them to a runner without any user-supplied password.
 /// </summary>
 public interface IRepositoryCredentialService
 {

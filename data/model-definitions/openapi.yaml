@@ -46,8 +46,6 @@ components:
       $ref: ./definitions/Task.yaml
     User:
       $ref: ./definitions/User.yaml
-    Vault:
-      $ref: ./definitions/Vault.yaml
     FindingCategory:
       $ref: ./definitions/FindingCategory.yaml
     Finding:

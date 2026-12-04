@@ -30,12 +30,10 @@ public class AttachmentsControllerTests
     private sealed class AllowAllAccessScope : IRequestAccessScope
     {
         public bool IsPrivileged => true;
-        public bool CanAccessVault => true;
         public int UserId => 1;
         public Task<IReadOnlyList<Guid>> MemberProjectIdsAsync(CancellationToken cancellationToken = default) =>
             Task.FromResult<IReadOnlyList<Guid>>([]);
         public Task<bool> CanAccessProjectAsync(Guid? projectId, CancellationToken cancellationToken = default) => Task.FromResult(true);
-        public Task<bool> CanAccessSecretAsync(Reconmap.Api.Domain.Entities.Secret secret, CancellationToken cancellationToken = default) => Task.FromResult(true);
         public Task<bool> CanAccessParentAsync(string parentType, Guid parentId, CancellationToken cancellationToken = default) => Task.FromResult(true);
     }
 

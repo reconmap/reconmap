@@ -84,7 +84,6 @@ services.AddSingleton<WebSocketConnectionManager>();
 services.AddSingleton<Reconmap.Api.Infrastructure.Sse.SseConnectionManager>();
 services.AddScoped<SystemUsageService>();
 services.AddScoped<IAuditService, AuditService>();
-services.AddScoped<ISecretsService, SecretsService>();
 services.AddScoped<IProjectService, ProjectService>();
 services.AddScoped<ITaskService, TaskService>();
 services.AddScoped<IFindingService, FindingService>();

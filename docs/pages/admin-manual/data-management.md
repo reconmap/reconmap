@@ -48,7 +48,7 @@ curl -X POST http://localhost:5510/api/system/data \
   -F "importFile=@demo.json;type=application/json"
 ```
 
-The first argument is the number of projects (default 20). Run it against a freshly initialised database: the generator references the categories and the `Reconmap` organisation seeded by the database, and it generates UUIDs for projects, tasks, reports (UUIDv7) and findings (UUIDv4), and ids that start at 1000 for the other tables. Importing the same file twice fails on unique names. Vault secrets and integrations are not generated.
+The first argument is the number of projects (default 20). Run it against a freshly initialised database: the generator references the categories and the `Reconmap` organisation seeded by the database, and it generates UUIDs for projects, tasks, reports (UUIDv7) and findings (UUIDv4), and ids that start at 1000 for the other tables. Importing the same file twice fails on unique names. Integrations are not generated.
 
 ### Audit log
 

@@ -19,7 +19,6 @@ import SupportRoutes from "pages/support/SupportRoutes";
 import SystemRoutes from "pages/system/SystemRoutes";
 import AssetRoutes from "pages/asset/AssetRoutes";
 import TaskRoutes from "pages/tasks/TaskRoutes";
-import ToolsRoutes from "pages/tools/ToolsRoutes";
 import UserRoutes from "pages/users/UserRoutes";
 import FindingRoutes from "pages/findings/FindingRoutes";
 import { createBrowserRouter, Outlet, type RouteObject } from "react-router";
@@ -68,7 +67,6 @@ const routes: RouteObject[] = [
                     ...SystemRoutes,
                     ...AssetRoutes,
                     ...TaskRoutes,
-                    ...ToolsRoutes,
                     ...RunnerRoutes,
                     ...UserRoutes,
                     ...FindingRoutes,

@@ -5,7 +5,6 @@ using Reconmap.Api.Infrastructure.Security;
 public sealed class TestAccessScope(int userId = 1, bool isPrivileged = false, params Guid[] memberProjectIds) : IRequestAccessScope
 {
     public bool IsPrivileged => isPrivileged;
-    public bool CanAccessVault => isPrivileged;
     public int UserId => userId;
 
     public Task<IReadOnlyList<Guid>> MemberProjectIdsAsync(CancellationToken cancellationToken = default) =>
@@ -13,9 +12,6 @@ public sealed class TestAccessScope(int userId = 1, bool isPrivileged = false, p
 
     public Task<bool> CanAccessProjectAsync(Guid? projectId, CancellationToken cancellationToken = default) =>
         Task.FromResult(isPrivileged || (projectId.HasValue && memberProjectIds.Contains(projectId.Value)));
-
-    public Task<bool> CanAccessSecretAsync(Secret secret, CancellationToken cancellationToken = default) =>
-        Task.FromResult(isPrivileged);
 
     public Task<bool> CanAccessParentAsync(string parentType, Guid parentId, CancellationToken cancellationToken = default) =>
         Task.FromResult(isPrivileged);

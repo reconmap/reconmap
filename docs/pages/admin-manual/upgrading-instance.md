@@ -25,6 +25,16 @@ docker-compose down -v # Stop and remove any containers and volumes
 docker-compose up -d # Build containers and start them
 ```
 
+### Vault removal
+
+The project credential vault has been removed. Its `vault` table is no longer used by the API. Copy any credentials you still need into a password manager before upgrading, then drop the table:
+
+```sql
+DROP TABLE IF EXISTS vault;
+```
+
+Data exports that still contain a `vault` section can be imported: that section is skipped.
+
 ### Keycloak 26.8.2 and later
 
 From Keycloak 26.8.2 the Admin REST API only accepts tokens that carry the `kc-admin-api` client scope, which adds the Admin API audience to the token. Without it, the Reconmap API cannot create runners or read user details, and its logs show `HTTP 401 Unauthorized` errors from Keycloak calls such as `PostClients` or `GetUsersByUserId`.

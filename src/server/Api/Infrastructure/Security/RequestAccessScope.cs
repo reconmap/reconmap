@@ -12,11 +12,9 @@ namespace Reconmap.Api.Infrastructure.Security;
 public interface IRequestAccessScope
 {
     bool IsPrivileged { get; }
-    bool CanAccessVault { get; }
     int UserId { get; }
     Task<IReadOnlyList<Guid>> MemberProjectIdsAsync(CancellationToken cancellationToken = default);
     Task<bool> CanAccessProjectAsync(Guid? projectId, CancellationToken cancellationToken = default);
-    Task<bool> CanAccessSecretAsync(Secret secret, CancellationToken cancellationToken = default);
     Task<bool> CanAccessParentAsync(string parentType, Guid parentId, CancellationToken cancellationToken = default);
 }
 
@@ -29,7 +27,6 @@ public sealed class RequestAccessScope(AppDbContext db, IHttpContextAccessor htt
 
     public int UserId => CurrentUser.Id;
     public bool IsPrivileged => CurrentUser.Role is UserRole.Administrator or UserRole.Superuser;
-    public bool CanAccessVault => IsPrivileged || CurrentUser.Role == UserRole.User;
 
     public async Task<IReadOnlyList<Guid>> MemberProjectIdsAsync(CancellationToken cancellationToken = default)
     {
@@ -47,14 +44,6 @@ public sealed class RequestAccessScope(AppDbContext db, IHttpContextAccessor htt
     {
         if (IsPrivileged) return true;
         return projectId.HasValue && (await MemberProjectIdsAsync(cancellationToken)).Contains(projectId.Value);
-    }
-
-    public async Task<bool> CanAccessSecretAsync(Secret secret, CancellationToken cancellationToken = default)
-    {
-        if (IsPrivileged) return true;
-        // Only users can access personal or assigned-project secrets.
-        if (!CanAccessVault) return false;
-        return secret.OwnerId == UserId || await CanAccessProjectAsync(secret.ProjectId, cancellationToken);
     }
 
     public async Task<bool> CanAccessParentAsync(string parentType, Guid parentId, CancellationToken cancellationToken = default)
