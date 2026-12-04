@@ -361,7 +361,43 @@
             "Placeholder": "0 (leave empty to track tokens only)"
           }
         ]
-      }      
+      },
+      {
+        "Id": "WorldRouter",
+        "Name": "WorldRouter",
+        "Adapter": "openai-compatible",
+        "Endpoint": "https://inference-api.worldrouter.ai/v1",
+        "Fields": [
+          {
+            "Key": "apiKey",
+            "Label": "API key",
+            "Type": "secret",
+            "Required": true
+          },
+          {
+            "Key": "model",
+            "Label": "Model",
+            "Type": "text",
+            "Required": true,
+            "DefaultValue": "claude-sonnet-4-6:value-lite",
+            "Placeholder": "claude-sonnet-4-6:value-lite"
+          },
+          {
+            "Key": "inputPricePerMTok",
+            "Label": "Input price (USD per 1M tokens)",
+            "Type": "text",
+            "Required": false,
+            "Placeholder": "0 (leave empty to track tokens only)"
+          },
+          {
+            "Key": "outputPricePerMTok",
+            "Label": "Output price (USD per 1M tokens)",
+            "Type": "text",
+            "Required": false,
+            "Placeholder": "0 (leave empty to track tokens only)"
+          }
+        ]
+      }
     ]
   }
 }
