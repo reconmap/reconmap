@@ -1,5 +1,5 @@
 import { type ChangeEvent, type MouseEvent } from "react";
-import { useDeleteFindingMutation } from "api/findings";
+import { useCloneFindingMutation, useDeleteFindingMutation } from "api/findings";
 import NativeCheckbox from "components/forms/NativeCheckbox";
 import RestrictedComponent from "components/logic/RestrictedComponent";
 import ProjectBadge from "components/projects/ProjectBadge";
@@ -14,7 +14,6 @@ import NoResultsTableRow from "components/ui/tables/NoResultsTableRow";
 import { toast } from "components/ui/toast";
 import { useConfirm } from "components/ui/useConfirm";
 import { useNavigate } from "react-router";
-import { requestEntityPost } from "utilities/requests";
 import CvssScore from "../badges/CvssScore";
 import RiskBadge from "../badges/RiskBadge";
 import FindingBadge from "../badges/FindingBadge";
@@ -31,6 +30,7 @@ const FindingsTable = ({
 }: any) => {
     const navigate = useNavigate();
     const { confirm, confirmDialog } = useConfirm();
+    const cloneFindingMutation = useCloneFindingMutation();
     const onSortChange = (event: MouseEvent<HTMLElement>, column, order) => {
         event.preventDefault();
 
@@ -44,11 +44,9 @@ const FindingsTable = ({
     const cloneFinding = (event: MouseEvent<HTMLElement>, templateId) => {
         event.stopPropagation();
 
-        requestEntityPost(`/findings/${templateId}/clone`)
-            .then((resp) => resp.json())
-            .then((data) => {
-                navigate(`/findings/${data.findingId}/edit`);
-            });
+        cloneFindingMutation.mutate(templateId, {
+            onSuccess: (data) => navigate(`/findings/${data.findingId}/edit`),
+        });
     };
 
     const onSelectionChange = (event: ChangeEvent<HTMLInputElement>) => {
@@ -85,15 +83,10 @@ const FindingsTable = ({
 
     const deleteFinding = async (findingId) => {
         if (await confirm("Do you really want to delete this finding?")) {
-            try {
-                await deleteFindingMutation.mutateAsync([findingId] as any);
-                toast.success("The finding has been deleted.");
-                if (reloadCallback) {
-                    reloadCallback();
-                }
-            } catch {
-                toast.error("An error occurred while deleting the finding.");
-            }
+            deleteFindingMutation.mutate(findingId, {
+                onSuccess: () => toast.success("The finding has been deleted."),
+                onError: (err) => toast.error(err),
+            });
         }
     };
 
@@ -145,9 +138,9 @@ const FindingsTable = ({
                 )}
                 {null !== tableModel.findings &&
                     tableModel.findings.length > 0 &&
-                    tableModel.findings.map((finding, index) => {
+                    tableModel.findings.map((finding) => {
                         return (
-                            <tr key={index}>
+                            <tr key={finding.id}>
                                 {showSelection && (
                                     <td>
                                         <NativeCheckbox

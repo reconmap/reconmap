@@ -1,4 +1,4 @@
-import { requestAssetPost } from "api/requests/assets";
+import { useCreateAssetMutation } from "api/assets";
 import NativeButton from "components/forms/NativeButton";
 import PrimaryButton from "components/ui/buttons/PrimaryButton";
 import ModalDialog from "components/ui/ModalDialog";
@@ -15,21 +15,19 @@ const AssetModalDialog = ({ project, isOpen, onSubmit, onCancel }: any) => {
         parentId: null,
     };
     const [asset, setAsset] = useState<any>(emptyAsset);
+    const createAssetMutation = useCreateAssetMutation();
 
     const onAddAssetFormSubmit = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
 
-        requestAssetPost(asset)
-            .then(() => {
+        createAssetMutation.mutate(asset, {
+            onSuccess: () => {
                 onSubmit();
                 toast.success(`The asset "${asset.name}" has been added.`);
-            })
-            .catch((err) => {
-                toast.error(err);
-            })
-            .finally(() => {
-                setAsset(emptyAsset);
-            });
+            },
+            onError: (err) => toast.error(err),
+            onSettled: () => setAsset(emptyAsset),
+        });
     };
 
     return (

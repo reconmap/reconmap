@@ -1,5 +1,5 @@
 import { useProjectQuery } from "api/projects";
-import { useReportsQuery } from "api/reports";
+import { useReportsQuery, useSendReportMutation } from "api/reports";
 import Form from "components/forms/Form";
 import FormActions from "components/forms/FormActions";
 import FormField from "components/forms/FormField";
@@ -9,7 +9,6 @@ import NativeTextArea from "components/forms/NativeTextArea";
 import { toast } from "components/ui/toast";
 import { useState, type FormEvent, type ChangeEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router";
-import { requestEntityPost } from "utilities/requests";
 import PageSkeleton from "components/ui/PageSkeleton";
 import Breadcrumb from "components/ui/Breadcrumb";
 import PageTitleHeader from "components/ui/PageTitleHeader";
@@ -23,6 +22,7 @@ const ReportSendPage = () => {
     const { data: project, isLoading: isProjectLoading } = useProjectQuery(projectId);
     const { data: revisions } = useReportsQuery({ projectId });
     const [recipientsGroup, setRecipientsGroup] = useState("all_contacts");
+    const sendReportMutation = useSendReportMutation();
 
     const deliverySettings = {
         report_id: null,
@@ -31,7 +31,7 @@ const ReportSendPage = () => {
         body: "Please review attachment containing a security report.",
     };
 
-    const handleSend = async (event: FormEvent<HTMLFormElement>) => {
+    const handleSend = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
         event.stopPropagation();
 
@@ -42,19 +42,16 @@ const ReportSendPage = () => {
         const formData = new FormData(event.currentTarget);
         const formObject = Object.fromEntries(formData.entries());
 
-        requestEntityPost(`/reports/${formObject.report_id}/send`, formObject as any)
-            .then(async (response) => {
-                if (!response.ok) {
-                    const payload = await response.json().catch(() => null);
-                    throw new Error(payload?.message ?? "Unable to queue the report email.");
-                }
-
-                toast.success("Report email queued for background delivery");
-                navigate(`/projects/${project.id}/report`);
-            })
-            .catch((err) => {
-                toast.error(err.message ?? "Unable to queue the report email.");
-            });
+        sendReportMutation.mutate(
+            { reportId: String(formObject.report_id), delivery: formObject },
+            {
+                onSuccess: () => {
+                    toast.success("Report email queued for background delivery");
+                    navigate(`/projects/${project.id}/report`);
+                },
+                onError: (err) => toast.error(err.message || "Unable to queue the report email."),
+            },
+        );
     };
 
     const updateRecipientsGroup = (event: ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {

@@ -1,10 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { requestContactDelete } from "./requests/contacts";
 import {
     requestOrganisation,
+    requestOrganisationContactPost,
     requestOrganisationContacts,
     requestOrganisationDelete,
+    requestOrganisationPost,
+    requestOrganisationPut,
     requestOrganisations,
 } from "./requests/organisations";
+import useInvalidatingMutation from "./useInvalidatingMutation";
 
 const useOrganisationsQuery = (params: any) => {
     return useQuery({
@@ -37,11 +42,32 @@ const useDeleteOrganisationMutation = () => {
     });
 };
 
-export const useOrganisationsQueriesInvalidation = () => {
-    const queryClient = useQueryClient();
-    return () => {
-        queryClient.invalidateQueries({ queryKey: ["organisations"] });
-    };
-};
+/** Takes the form itself, as FormData, because it carries the logo files. */
+const useCreateOrganisationMutation = () =>
+    useInvalidatingMutation([["organisations"]], (organisation: FormData) => requestOrganisationPost(organisation));
 
-export { useDeleteOrganisationMutation, useOrganisationContactsQuery, useOrganisationQuery, useOrganisationsQuery };
+const useUpdateOrganisationMutation = () =>
+    useInvalidatingMutation([["organisations"]], ({ organisationId, organisation }: { organisationId: number; organisation: any }) =>
+        requestOrganisationPut(organisationId, organisation),
+    );
+
+const useAddOrganisationContactMutation = () =>
+    useInvalidatingMutation([["organisations"]], ({ organisationId, contact }: { organisationId: number; contact: any }) =>
+        requestOrganisationContactPost(organisationId, contact),
+    );
+
+const useDeleteOrganisationContactMutation = () =>
+    useInvalidatingMutation([["organisations"]], ({ organisationId, contactId }: { organisationId: number; contactId: number }) =>
+        requestContactDelete(organisationId, contactId),
+    );
+
+export {
+    useAddOrganisationContactMutation,
+    useCreateOrganisationMutation,
+    useDeleteOrganisationContactMutation,
+    useDeleteOrganisationMutation,
+    useOrganisationContactsQuery,
+    useOrganisationQuery,
+    useOrganisationsQuery,
+    useUpdateOrganisationMutation,
+};

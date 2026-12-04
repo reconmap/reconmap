@@ -4,11 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { useProjectsQuery } from 'api/projects.js';
 import NativeSelect from 'components/forms/NativeSelect.jsx';
 import FormField from "components/forms/FormField";
-import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router';
-import { requestScanRunPost } from 'api/requests/scans.js';
-import { ensureUrlAsset } from 'services/scans/url';
-import { startRepositoryScan } from 'services/scans/repository';
+import { useStartScanMutation } from 'api/scans';
 import { toast } from "components/ui/toast";
 import { ScansUrls } from 'AppUrls';
 
@@ -25,9 +22,9 @@ const ScanTargetForm = () => {
     const [target, setTarget] = useState("");
     const [objective, setObjective] = useState("Full reconnaissance");
     const [projectId, setProjectId] = useState("");
-    const [analyzing, setAnalyzing] = useState(false);
     const navigate = useNavigate();
-    const queryClient = useQueryClient();
+    const startScanMutation = useStartScanMutation();
+    const analyzing = startScanMutation.isPending;
 
     const { data: projects } = useProjectsQuery({ isTemplate: false, status: "active" });
 
@@ -37,39 +34,16 @@ const ScanTargetForm = () => {
 
     const targetType = target ? detectTargetType(target) : "";
 
-    const onAnalyze = async () => {
+    const onAnalyze = () => {
         if (!target || !projectId) return;
-        setAnalyzing(true);
-        try {
-            let run;
-            if (targetType === "code_repo") {
-                // Repository scans run in a fresh clone, so the repository is attached to the project first.
-                run = await startRepositoryScan(projectId, target, objective);
-            } else {
-                if (targetType === "url") {
-                    await ensureUrlAsset(projectId, target);
-                }
-                const resp = await requestScanRunPost({
-                    target,
-                    targetType,
-                    objective,
-                    projectId
-                });
-                if (!resp.ok) {
-                    const body = await resp.json().catch(() => null);
-                    throw new Error(body?.message || t("The scan could not be started."));
-                }
-                run = await resp.json();
-            }
-            await queryClient.invalidateQueries({ queryKey: ["scans"] });
-            // The scan lives on the server from here on: follow it on its own page.
-            navigate(`${ScansUrls.Runs}/${run.id}`);
-        } catch (e: any) {
-            console.error(e);
-            toast.error(e?.message || t("The scan could not be started."));
-        } finally {
-            setAnalyzing(false);
-        }
+        startScanMutation.mutate(
+            { target, targetType, objective, projectId },
+            {
+                // The scan lives on the server from here on: follow it on its own page.
+                onSuccess: (run) => navigate(`${ScansUrls.Runs}/${run.id}`),
+                onError: (e) => toast.error(e?.message || t("The scan could not be started.")),
+            },
+        );
     };
 
     return (

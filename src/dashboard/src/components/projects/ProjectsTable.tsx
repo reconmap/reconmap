@@ -1,27 +1,25 @@
 import { type MouseEvent } from "react";
 import { useConfirm } from "components/ui/useConfirm";
-import { useDeleteProjectMutation } from "api/projects";
+import { useCloneProjectMutation, useDeleteProjectMutation } from "api/projects";
 import RestrictedComponent from "components/logic/RestrictedComponent";
 import DeleteButton from "components/ui/buttons/DeleteButton";
 import LinkButton from "components/ui/buttons/LinkButton";
 import PrimaryButton from "components/ui/buttons/PrimaryButton";
 import NativeTable from "components/ui/tables/NativeTable";
 import { useNavigate } from "react-router";
-import { requestEntityPost } from "utilities/requests";
 import ClientLink from "../clients/ClientLink";
 import ProjectBadge from "./ProjectBadge";
 import TaskProgress from "./TaskProgress";
 
 const ProjectsTable = ({ projects, showClientColumn = true }: any) => {
     const navigate = useNavigate();
-    const cloneProject = (event: MouseEvent<HTMLElement>, projectId) => {
+    const cloneProjectMutation = useCloneProjectMutation();
+    const cloneProject = (event: MouseEvent<HTMLElement>, projectId: string) => {
         event.stopPropagation();
 
-        requestEntityPost(`/projects/${projectId}/clone`)
-            .then((resp) => resp.json())
-            .then((data) => {
-                navigate(`/projects/${data.projectId}/edit`);
-            });
+        cloneProjectMutation.mutate(projectId, {
+            onSuccess: (data) => navigate(`/projects/${data.projectId}/edit`),
+        });
     };
     const deleteProjectMutation = useDeleteProjectMutation();
     const { confirm, confirmDialog } = useConfirm();

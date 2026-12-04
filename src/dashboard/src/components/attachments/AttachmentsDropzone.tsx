@@ -1,4 +1,4 @@
-import { useQueryClient } from "@tanstack/react-query";
+import { useAttachmentUploadMutation } from "api/attachments";
 import { useUploadLimitsQuery } from "api/system";
 import { requestAttachmentPost } from "api/requests/attachments";
 import ButtonGroup from "components/ui/buttons/ButtonGroup";
@@ -24,11 +24,11 @@ const AttachmentsDropzone = ({
     disabled = false,
     type = "attachment",
 }: any) => {
-    const queryClient = useQueryClient();
+    const uploadMutation = useAttachmentUploadMutation(uploadFn);
+    const uploading = uploadMutation.isPending;
 
     const inputRef = useRef<any>(null);
     const uploadControllerRef = useRef<AbortController | null>(null);
-    const [uploading, setUploading] = useState(false);
     const [acceptedFiles, setAcceptedFiles] = useState<any[]>([]);
     const [dragging, setDragging] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -76,33 +76,23 @@ const AttachmentsDropzone = ({
 
         const controller = new AbortController();
         uploadControllerRef.current = controller;
-        setUploading(true);
 
-        uploadFn(formData, { signal: controller.signal })
-            .then(async (res: Response) => {
-                if (!res.ok) {
-                    const payload = await res.json().catch(() => null);
-                    setError(payload?.message ?? `Upload failed (${res.status}).`);
-                    return;
-                }
-                setError(null);
-                setAcceptedFiles([]);
-                queryClient.invalidateQueries({ queryKey: ["attachments"] });
-                if (onUploadFinished) onUploadFinished();
-            })
-            .catch((err: unknown) => {
-                if (isAbortError(err)) {
-                    return;
-                }
-                console.error(err);
-                setError("Upload failed.");
-            })
-            .finally(() => {
-                if (uploadControllerRef.current === controller) {
-                    uploadControllerRef.current = null;
-                    setUploading(false);
-                }
-            });
+        uploadMutation.mutate(
+            { formData, signal: controller.signal },
+            {
+                onSuccess: () => {
+                    setError(null);
+                    setAcceptedFiles([]);
+                    if (onUploadFinished) onUploadFinished();
+                },
+                onError: (err) => {
+                    if (!isAbortError(err)) setError(err.message || "Upload failed.");
+                },
+                onSettled: () => {
+                    if (uploadControllerRef.current === controller) uploadControllerRef.current = null;
+                },
+            },
+        );
     };
 
     // The native input renders its own "N files selected" label from input.files, so keep it in step with our state.

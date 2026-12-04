@@ -2,8 +2,11 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
     requestWebhook,
     requestWebhookDelete,
+    requestWebhookPost,
+    requestWebhookPut,
     requestWebhooks,
 } from "./requests/webhooks";
+import useInvalidatingMutation from "./useInvalidatingMutation";
 
 const useWebhookQuery = (webhookId: number) => {
     return useQuery({
@@ -29,8 +32,18 @@ const useDeleteWebhookMutation = () => {
     });
 };
 
+const useCreateWebhookMutation = () =>
+    useInvalidatingMutation([["webhooks"]], (webhook: Record<string, any>) => requestWebhookPost(webhook));
+
+const useUpdateWebhookMutation = () =>
+    useInvalidatingMutation([["webhooks"]], ({ webhookId, webhook }: { webhookId: number; webhook: any }) =>
+        requestWebhookPut(webhookId, webhook),
+    );
+
 export {
+    useCreateWebhookMutation,
     useDeleteWebhookMutation,
+    useUpdateWebhookMutation,
     useWebhookQuery,
     useWebhooksQuery,
 };

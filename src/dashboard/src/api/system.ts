@@ -14,6 +14,8 @@ import {
     requestSystemUsage,
     requestUploadLimits,
 } from "./requests/system";
+import { requestEntityPost } from "utilities/requests";
+import useInvalidatingMutation from "./useInvalidatingMutation";
 
 interface ServiceStatus {
     reachable: boolean;
@@ -210,9 +212,19 @@ const useSystemAiSettingsUpdateMutation = () => {
     });
 };
 
+/**
+ * Imports a data file. An import can touch any entity, so every query is refreshed afterwards.
+ * Pass `signal` to let the user cancel a long import.
+ */
+const useDataImportMutation = () =>
+    useInvalidatingMutation([[]], ({ formData, signal }: { formData: FormData; signal?: AbortSignal }) =>
+        requestEntityPost("/system/data", formData, { signal }),
+    );
+
 export type { AiUsageBreakdownRow, AiUsageSummary, McpStatus, ServiceStatus, SystemHealth, SystemUsage, UploadLimits };
 
 export {
+    useDataImportMutation,
     useExportablesQuery,
     useRecentSearchesQuery,
     useSystemCustomFieldDeletionMutation,

@@ -4,6 +4,8 @@ vi.mock("react-i18next", () => ({
 
 vi.mock("api/runners.js", () => ({
     useRunnersQuery: vi.fn(),
+    useCreateRunnerMutation: () => ({ mutate: vi.fn() }),
+    useDeleteRunnerMutation: () => ({ mutate: vi.fn() }),
 }));
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";

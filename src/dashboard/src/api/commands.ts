@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
-import { requestSchedules, requestCommandOutputPost } from "./requests/commands";
+import { requestCommandScheduleDelete, requestSchedules, requestCommandOutputPost } from "./requests/commands";
+import useInvalidatingMutation from "./useInvalidatingMutation";
 
 const useSchedulesQuery = () => {
     return useQuery({
@@ -8,7 +9,13 @@ const useSchedulesQuery = () => {
     });
 };
 
+const useDeleteScheduleMutation = () =>
+    useInvalidatingMutation([["commands", "schedules"]], ({ commandId, scheduleId }: { commandId: number | string; scheduleId: number }) =>
+        requestCommandScheduleDelete(commandId, scheduleId),
+    );
+
 export {
+    useDeleteScheduleMutation,
     useSchedulesQuery,
     requestCommandOutputPost
 };

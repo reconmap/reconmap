@@ -1,4 +1,4 @@
-import { useInvalidateVaultQueries } from "api/vault";
+import { useCreateSecretMutation } from "api/vault";
 import Form from "components/forms/Form";
 import FormActions from "components/forms/FormActions";
 import FormField from "components/forms/FormField";
@@ -8,8 +8,6 @@ import PrimaryButton from "components/ui/buttons/PrimaryButton";
 import { toast } from "components/ui/toast";
 import Vault from "models/Vault";
 import { useState, type ChangeEvent, type FormEvent } from "react";
-import { HttpStatus } from "utilities/httpStatus";
-import { requestEntityPost } from "utilities/requests";
 import CssIcon from "components/ui/CssIcon";
 import PasswordGeneratorModal from "./PasswordGeneratorModal";
 
@@ -17,7 +15,7 @@ const VaultSecretForm = ({ projectId = null, onSubmit = null }: any) => {
     const defaultSecret = { ...Vault, projectId: projectId };
     const [vaultItem, setVaultItem] = useState(defaultSecret);
     const [isGeneratorOpen, setIsGeneratorOpen] = useState(false);
-    const invalidateQueries = useInvalidateVaultQueries();
+    const createSecretMutation = useCreateSecretMutation();
 
     const onVaultItemFormChange = (event: ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
         const value = event.target instanceof HTMLInputElement && event.target.type === "checkbox" ? event.target.checked : event.target.value;
@@ -27,15 +25,14 @@ const VaultSecretForm = ({ projectId = null, onSubmit = null }: any) => {
     const onFormSubmit = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
 
-        requestEntityPost("/secrets", vaultItem as any).then((resp) => {
-            if (resp.status === HttpStatus.CREATED) {
+        createSecretMutation.mutate(vaultItem, {
+            onSuccess: () => {
                 setVaultItem(defaultSecret);
                 if (onSubmit) onSubmit();
-                invalidateQueries();
                 toast.success(`The vault item has been added.`);
-            } else {
-                toast.error("The vault item could not be saved. Review the form data or check the application logs.");
-            }
+            },
+            onError: () =>
+                toast.error("The vault item could not be saved. Review the form data or check the application logs."),
         });
     };
 

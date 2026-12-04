@@ -1,4 +1,4 @@
-import { requestTaskPost } from "api/requests/tasks";
+import { useCreateTaskMutation } from "api/tasks";
 import { toast } from "components/ui/toast";
 import Task from "models/Task";
 import { useState, type FormEvent } from "react";
@@ -17,25 +17,18 @@ const TaskCreatePage = () => {
     const forTemplate = parseInt(query.get("forTemplate")!) === 1;
 
     const [newTask, setNewTask] = useState({ ...Task, projectId: projectIdParam });
+    const createTaskMutation = useCreateTaskMutation();
 
     const onFormSubmit = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
 
-        requestTaskPost(newTask)
-            .then((response) => {
-                if (!response.ok) {
-                    throw new Error(response.statusText);
-                }
-                return response.json();
-            })
-            .then(() => {
+        createTaskMutation.mutate(newTask, {
+            onSuccess: () => {
                 navigate(`/projects/${newTask.projectId}`);
                 toast.success(`The task '${newTask.summary}' has been created.`);
-            })
-            .catch((error) => {
-                console.error("Error creating task:", error);
-                toast.error("Failed to create task. Please try again.");
-            });
+            },
+            onError: () => toast.error("Failed to create task. Please try again."),
+        });
     };
 
     return (

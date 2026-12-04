@@ -1,5 +1,4 @@
-import { requestWebhookPut } from "api/requests/webhooks";
-import { useWebhookQuery } from "api/webhooks";
+import { useUpdateWebhookMutation, useWebhookQuery } from "api/webhooks";
 import WebhookForm from "components/integrations/webhooks/WebhookForm";
 import Breadcrumb from "components/ui/Breadcrumb";
 import PageTitleHeader from "components/ui/PageTitleHeader";
@@ -15,16 +14,21 @@ const WebhookEditPage = () => {
     const { data: webhookData, isLoading } = useWebhookQuery(parseInt(webhookId));
     const [webhookEdits, setWebhook] = useState<any>(null);
     const webhook = webhookEdits ?? webhookData;
+    const updateWebhookMutation = useUpdateWebhookMutation();
 
     const onFormSubmit = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
 
-        requestWebhookPut(parseInt(webhookId), webhook)
-            .then(() => {
-                toast.success(t("The webhook was updated."));
-                navigate("/integrations/webhooks");
-            })
-            .catch((err) => console.error(err));
+        updateWebhookMutation.mutate(
+            { webhookId: parseInt(webhookId), webhook },
+            {
+                onSuccess: () => {
+                    toast.success(t("The webhook was updated."));
+                    navigate("/integrations/webhooks");
+                },
+                onError: (err) => toast.error(err),
+            },
+        );
     };
 
     if (isLoading || !webhook) {

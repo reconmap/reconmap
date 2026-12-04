@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import DashboardPage from "./DashboardPage";
@@ -39,14 +40,16 @@ vi.mock("components/ui/toast", () => ({
 }));
 
 beforeEach(() => {
-  requestUserPatchMock.mockReset().mockResolvedValue({});
+  requestUserPatchMock.mockReset().mockImplementation(() => Promise.resolve(new Response(null, { status: 204 })));
 });
 
 const renderPage = () =>
   render(
-    <MemoryRouter>
-      <DashboardPage />
-    </MemoryRouter>,
+    <QueryClientProvider client={new QueryClient()}>
+      <MemoryRouter>
+        <DashboardPage />
+      </MemoryRouter>
+    </QueryClientProvider>,
   );
 
 it("offers Save and Save and close, disabled until a widget changes", () => {

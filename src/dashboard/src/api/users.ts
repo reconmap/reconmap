@@ -1,6 +1,18 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { UserInterface } from "models/User";
-import { deleteUser, getUser, getUsers, OwnerFields, requestUserActivity, updateUser } from "./requests/users";
+import {
+    deleteUser,
+    deleteUsers,
+    enableMfaApi,
+    getUser,
+    getUsers,
+    OwnerFields,
+    requestUserActivity,
+    requestUserPatch,
+    resetPassword,
+    updateUser,
+} from "./requests/users";
+import useInvalidatingMutation from "./useInvalidatingMutation";
 
 const useUserQuery = (userId: number) => {
     return useQuery({
@@ -49,9 +61,25 @@ const useUserDeleteMutation = () => {
     });
 };
 
+const useUsersDeleteMutation = () =>
+    useInvalidatingMutation([["users"]], (userIds: number[]) => deleteUsers(userIds));
+
+const useUserPreferencesMutation = () =>
+    useInvalidatingMutation([["users"]], ({ userId, preferences }: { userId: number; preferences: Record<string, unknown> }) =>
+        requestUserPatch(userId, { preferences }),
+    );
+
+const useEnableMfaMutation = () => useInvalidatingMutation([["users"]], (userId: number) => enableMfaApi(userId));
+
+const useResetPasswordMutation = () => useInvalidatingMutation([], (userId: number) => resetPassword(userId));
+
 export {
+    useEnableMfaMutation,
+    useResetPasswordMutation,
     useUserActivity,
     useUserDeleteMutation,
+    useUserPreferencesMutation,
+    useUsersDeleteMutation,
     useUserQuery,
     useUsersQuery,
     useUserUpdateMutation,

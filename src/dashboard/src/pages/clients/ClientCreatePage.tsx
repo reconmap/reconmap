@@ -1,10 +1,8 @@
-import { useQueryClient } from "@tanstack/react-query";
-import { requestOrganisationPost } from "api/requests/organisations";
+import { useCreateOrganisationMutation } from "api/clients";
 import ClientForm from "components/clients/ClientForm";
 import Breadcrumb from "components/ui/Breadcrumb";
 import PageTitleHeader from "components/ui/PageTitleHeader";
 import { toast } from "components/ui/toast";
-import { HttpStatus } from "utilities/httpStatus";
 import Client from "models/Client";
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
@@ -16,22 +14,18 @@ const ClientCreatePage = () => {
 
     const navigate = useNavigate();
     const [newClient, setNewClient] = useState(Client);
-    const queryClient = useQueryClient();
+    const createOrganisationMutation = useCreateOrganisationMutation();
 
-    const onFormSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    const onFormSubmit = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
 
-        const form = event.currentTarget;
-        const formData = new FormData(form);
-
-        requestOrganisationPost(formData).then((resp) => {
-            if (resp.status === HttpStatus.CREATED) {
-                queryClient.invalidateQueries({ queryKey: ["organisations"] });
+        createOrganisationMutation.mutate(new FormData(event.currentTarget), {
+            onSuccess: () => {
                 toast.success(`The client "${newClient.name}" has been added.`);
                 navigate(ClientsUrls.List);
-            } else {
-                toast.error("The client could not be saved. Review the form data or check the application logs.");
-            }
+            },
+            onError: () =>
+                toast.error("The client could not be saved. Review the form data or check the application logs."),
         });
     };
 

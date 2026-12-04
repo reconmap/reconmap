@@ -1,14 +1,15 @@
 import NativeButton from "components/forms/NativeButton";
 import PrimaryButton from "components/ui/buttons/PrimaryButton";
 import ModalDialog from "components/ui/ModalDialog";
+import { useCreateFindingCategoryMutation } from "api/findings";
 import { toast } from "components/ui/toast";
 import { useState, type FormEvent } from "react";
-import { requestEntityPost } from "utilities/requests";
 import FindingCategoryForm from "./FindingCategoryForm";
 
 const FindingCategoryAddModalDialog = ({ isOpen, onClose, onCancel }: any) => {
     const emptyCategory = { name: "", description: "" };
     const [newCategory, updateNewCategory] = useState(emptyCategory);
+    const createCategoryMutation = useCreateFindingCategoryMutation();
 
     const onCreateCategoryFormSubmit = (event: FormEvent<HTMLFormElement>) => {
         if (!(document.getElementById("finding_category_form") as HTMLFormElement).checkValidity()) {
@@ -17,14 +18,14 @@ const FindingCategoryAddModalDialog = ({ isOpen, onClose, onCancel }: any) => {
 
         event.preventDefault();
 
-        requestEntityPost(`/findings/categories`, newCategory)
-            .then(() => {
+        createCategoryMutation.mutate(newCategory, {
+            onSuccess: () => {
                 onClose();
                 toast.success(`The finding category has been created.`);
-            })
-            .finally(() => {
-                updateNewCategory(emptyCategory);
-            });
+            },
+            onError: (err) => toast.error(err),
+            onSettled: () => updateNewCategory(emptyCategory),
+        });
     };
 
     return (

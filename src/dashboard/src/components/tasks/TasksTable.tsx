@@ -5,6 +5,7 @@ import { useDeleteTaskMutation } from "api/tasks";
 import RestrictedComponent from "components/logic/RestrictedComponent";
 import ProjectBadge from "components/projects/ProjectBadge";
 import DeleteButton from "components/ui/buttons/DeleteButton";
+import { toast } from "components/ui/toast";
 import ReloadButton from "components/ui/buttons/ReloadButton";
 import NativeTable from "components/ui/tables/NativeTable";
 import LinkButton from "../ui/buttons/LinkButton";
@@ -35,14 +36,12 @@ const TasksTable = ({ tableModel, tableModelSetter: setTableModel, reloadCallbac
         }
     };
 
-    const onDelete = async (taskId) => {
+    const onDelete = async (taskId: string) => {
         if (!(await confirm("Are you sure you want to delete this task?"))) return;
-        try {
-            await deleteTaskMutation.mutateAsync(taskId);
-            reloadCallback?.();
-        } catch (err) {
-            console.error(err);
-        }
+        deleteTaskMutation.mutate(taskId, {
+            onSuccess: () => toast.success("The task has been deleted."),
+            onError: (err) => toast.error(err),
+        });
     };
 
     const columns = [

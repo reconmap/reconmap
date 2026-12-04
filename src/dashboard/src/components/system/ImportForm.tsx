@@ -1,10 +1,10 @@
-import { useQueryClient } from "@tanstack/react-query";
+import { useDataImportMutation } from "api/system";
+import { toast } from "components/ui/toast";
 import FormActions from "components/forms/FormActions";
 import FormField from "components/forms/FormField";
 import NativeInput from "components/forms/NativeInput";
 import { useEffect, useRef, useState, type ChangeEvent, type MouseEvent } from "react";
-import { ignoreAbortError } from "utilities/abort";
-import { requestEntityPost } from "utilities/requests";
+import { isAbortError } from "utilities/abort";
 import PrimaryButton from "../ui/buttons/PrimaryButton";
 import SecondaryButton from "../ui/buttons/SecondaryButton";
 
@@ -12,9 +12,9 @@ const ImportForm = () => {
     const importFileRef = useRef<any>(null);
     const [importResponse, setImportResponse] = useState<any>(null);
     const [importButtonDisabled, setImportButtonDisabled] = useState(true);
-    const [importing, setImporting] = useState(false);
     const importControllerRef = useRef<AbortController | null>(null);
-    const queryClient = useQueryClient();
+    const dataImportMutation = useDataImportMutation();
+    const importing = dataImportMutation.isPending;
 
     useEffect(() => () => importControllerRef.current?.abort(), []);
 
@@ -28,22 +28,19 @@ const ImportForm = () => {
 
         const controller = new AbortController();
         importControllerRef.current = controller;
-        setImporting(true);
 
-        requestEntityPost("/system/data", formData, { signal: controller.signal })
-            .then((resp) => resp.json())
-            .then((resp) => {
-                setImportResponse(resp);
-                queryClient.invalidateQueries();
-            })
-            .catch(ignoreAbortError)
-            .catch((err) => console.error(err))
-            .finally(() => {
-                if (importControllerRef.current === controller) {
-                    importControllerRef.current = null;
-                    setImporting(false);
-                }
-            });
+        dataImportMutation.mutate(
+            { formData, signal: controller.signal },
+            {
+                onSuccess: (resp) => setImportResponse(resp),
+                onError: (err) => {
+                    if (!isAbortError(err)) toast.error(err);
+                },
+                onSettled: () => {
+                    if (importControllerRef.current === controller) importControllerRef.current = null;
+                },
+            },
+        );
     };
 
     const onImportFileChange = (event: ChangeEvent<HTMLInputElement>) => {

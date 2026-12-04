@@ -1,5 +1,4 @@
-import { requestRunnerDelete } from "api/requests/runners";
-import { useRunnerQuery } from "api/runners";
+import { useDeleteRunnerMutation, useRunnerQuery } from "api/runners";
 import NativeButtonGroup from "components/forms/NativeButtonGroup";
 import PageSkeleton from "components/ui/PageSkeleton";
 import Breadcrumb from "components/ui/Breadcrumb";
@@ -38,6 +37,7 @@ const RunnerDetailsPage = () => {
     const terminalAllowed = hasRunnerTerminalAccess(user);
 
     const { data: runner, isLoading } = useRunnerQuery(runnerId);
+    const deleteRunnerMutation = useDeleteRunnerMutation();
 
     const [terminalVisibility, setTerminalVisibility] = useState(false);
 
@@ -50,13 +50,13 @@ const RunnerDetailsPage = () => {
 
     const handleDelete = async () => {
         if (!(await confirm("Are you sure you want to delete this runner?"))) return;
-        const response = await requestRunnerDelete(runnerId);
-        if (response.ok) {
-            toast.success("Runner deleted successfully");
-            navigate(RunnersUrls.List);
-        } else {
-            toast.error("Failed to delete runner");
-        }
+        deleteRunnerMutation.mutate(runnerId, {
+            onSuccess: () => {
+                toast.success("Runner deleted successfully");
+                navigate(RunnersUrls.List);
+            },
+            onError: () => toast.error("Failed to delete runner"),
+        });
     };
 
     if (isLoading) return <PageSkeleton />;

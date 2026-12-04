@@ -1,7 +1,5 @@
-import { useQueryClient } from "@tanstack/react-query";
-import { requestProjectPost } from "api/requests/projects";
+import { useCreateProjectMutation } from "api/projects";
 import { toast } from "components/ui/toast";
-import { HttpStatus } from "utilities/httpStatus";
 import Project from "models/Project";
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
@@ -16,21 +14,18 @@ const ProjectCreatePage = () => {
     const [query] = useSearchParams();
     const isTemplate = "true" === query.get("isTemplate");
     const [newProject, setNewProject] = useState({ ...Project, isTemplate: isTemplate });
-    const queryClient = useQueryClient();
+    const createProjectMutation = useCreateProjectMutation();
 
-    const handleCreate = async (event: FormEvent<HTMLFormElement>) => {
+    const handleCreate = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
 
-        requestProjectPost(newProject).then((resp) => {
-            if (resp.status !== HttpStatus.CREATED) {
-                toast.error("There was a problem creating the project. Please check the form and try again");
-                return;
-            }
-
-            queryClient.invalidateQueries({ queryKey: ["projects"] });
-            toast.success(`The project '${newProject.name}' has been created`);
-
-            navigate("/projects");
+        createProjectMutation.mutate(newProject, {
+            onSuccess: () => {
+                toast.success(`The project '${newProject.name}' has been created`);
+                navigate("/projects");
+            },
+            onError: () =>
+                toast.error("There was a problem creating the project. Please check the form and try again"),
         });
     };
 

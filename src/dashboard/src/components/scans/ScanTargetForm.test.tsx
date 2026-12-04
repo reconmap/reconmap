@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { vi, describe, it, expect, beforeEach } from "vitest";
 import ScanTargetForm from "./ScanTargetForm";
@@ -10,10 +11,6 @@ import { toast } from "components/ui/toast";
 const navigate = vi.fn();
 vi.mock("react-router", () => ({
     useNavigate: () => navigate,
-}));
-
-vi.mock("@tanstack/react-query", () => ({
-    useQueryClient: () => ({ invalidateQueries: vi.fn().mockResolvedValue(undefined) }),
 }));
 
 vi.mock("react-i18next", () => ({
@@ -42,6 +39,15 @@ vi.mock("components/ui/toast", () => ({
     toast: { success: vi.fn(), error: vi.fn() },
 }));
 
+const renderForm = () =>
+    render(
+        <QueryClientProvider client={new QueryClient()}>
+            <ScanTargetForm />
+        </QueryClientProvider>,
+    );
+
+const jsonResponse = (body: unknown, status: number) => new Response(JSON.stringify(body), { status });
+
 const PLACEHOLDER = "e.g. https://example.com, 192.168.1.1, example.com";
 
 describe("ScanTargetForm", () => {
@@ -66,14 +72,13 @@ describe("ScanTargetForm", () => {
             data: mockProjects,
             isLoading: false,
         });
-        (vi.mocked(requestScanRunPost) as any).mockResolvedValue({
-            ok: true,
-            json: () => Promise.resolve({ id: 99 }),
-        });
+        (vi.mocked(requestScanRunPost) as any).mockImplementation(() =>
+            Promise.resolve(jsonResponse({ id: 99 }, 201)),
+        );
     });
 
     it("renders form elements correctly", () => {
-        render(<ScanTargetForm />);
+        renderForm();
         expect(screen.getByText("Project")).toBeInTheDocument();
         expect(screen.getByText("Target")).toBeInTheDocument();
         expect(screen.getByText("Objective")).toBeInTheDocument();
@@ -83,7 +88,7 @@ describe("ScanTargetForm", () => {
     it("creates a scan run with the chosen objective, registers URL assets and opens the run page", async () => {
         vi.mocked(ensureUrlAsset).mockResolvedValue({} as any);
 
-        render(<ScanTargetForm />);
+        renderForm();
         fillAndSubmit("018f0000-0000-7000-8000-000000000001", "https://target-url.com", "Web scan");
 
         await waitFor(() => {
@@ -99,7 +104,7 @@ describe("ScanTargetForm", () => {
     });
 
     it("does NOT call ensureUrlAsset if target is not a URL", async () => {
-        render(<ScanTargetForm />);
+        renderForm();
         fillAndSubmit("018f0000-0000-7000-8000-000000000002", "192.168.1.1");
 
         await waitFor(() => {
@@ -114,12 +119,11 @@ describe("ScanTargetForm", () => {
     });
 
     it("shows the server message and stays on the page when the scan cannot be started", async () => {
-        (vi.mocked(requestScanRunPost) as any).mockResolvedValue({
-            ok: false,
-            json: () => Promise.resolve({ message: "No tool supports this objective" }),
-        });
+        (vi.mocked(requestScanRunPost) as any).mockImplementation(() =>
+            Promise.resolve(jsonResponse({ message: "No tool supports this objective" }, 400)),
+        );
 
-        render(<ScanTargetForm />);
+        renderForm();
         fillAndSubmit("018f0000-0000-7000-8000-000000000001", "192.168.1.1", "Code audit");
 
         await waitFor(() => expect(toast.error).toHaveBeenCalledWith("No tool supports this objective"));
@@ -129,7 +133,7 @@ describe("ScanTargetForm", () => {
     it("scans git repositories through the project's repositories", async () => {
         vi.mocked(startRepositoryScan).mockResolvedValue({ id: 123 } as any);
 
-        render(<ScanTargetForm />);
+        renderForm();
         fillAndSubmit("018f0000-0000-7000-8000-000000000001", "git@github.com:acme/app.git", "Code audit");
 
         await waitFor(() => {

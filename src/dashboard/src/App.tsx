@@ -1,4 +1,5 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MutationCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { toast } from "components/ui/toast";
 import Compose from "components/logic/Compose";
 import SseProvider from "contexts/SseContext";
 import DashboardLayout from "layouts/DashboardLayout";
@@ -28,6 +29,12 @@ import { AuthProvider } from "./contexts/AuthContext";
 import ErrorBoundary from "components/ui/ErrorBoundary";
 
 const queryClient = new QueryClient({
+    // A write that fails and that its caller does not handle still tells the user.
+    mutationCache: new MutationCache({
+        onError: (error, _variables, _context, mutation) => {
+            if (!mutation.options.onError) toast.error(error);
+        },
+    }),
     defaultOptions: {
         queries: {
             staleTime: 2 * (60 * 1000), // 2 mins

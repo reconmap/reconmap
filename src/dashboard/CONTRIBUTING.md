@@ -101,15 +101,23 @@ The dashboard is a **data-heavy interface**, so clarity, speed, and predictabili
 * Do not store derived values
 * Avoid duplicate API calls (cache where appropriate)
 
+#### Talking to the API
+
+All server data goes through TanStack Query hooks in `src/api/<domain>.ts`. Components never call `request*` functions or `secureApiFetch` themselves, and never fetch in a `useEffect`.
+
+* **Reads** use a `useXQuery` hook. Store only UI state (filters, sort order, selection) in component state and derive the rows from the query: `const { data: tasks } = useTasksQuery(tableQueryParams(sortBy, filters))`. `tableQueryParams` from `utilities/tableQueryParams` builds list parameters from a table's sort order and filters. A reload button calls `() => refetch()`.
+* **Writes** use a `useXMutation` hook, built with `useInvalidatingMutation(queryKeys, request)` from `api/useInvalidatingMutation`. It rejects when the response is not 2xx (through `jsonOrThrow` from `utilities/requests`), resolves with the parsed body, and refreshes every query under the given keys. So after a write, do not reload or invalidate by hand.
+* Call `mutation.mutate(variables, { onSuccess, onError })`, and show failures with `toast.error(err)`. A mutation without its own `onError` still shows an error toast, from the `MutationCache` in `App.tsx`, so no failed write goes unnoticed.
+* Downloads that only save or open a file (`requestAttachment`, `downloadFromApi`) are not cached and stay plain calls in event handlers.
+
 #### Cancelling requests
 
 Read requests must be cancellable so a slow, stale response never overwrites a newer one or updates an unmounted component.
 
 * Every `request*` function that reads data takes an optional `init?: RequestInit` as its last argument and forwards it to `secureApiFetch` (`requestEntity`, `requestEntities` and `requestEntityPost` do the same).
-* In `useQuery`, pass the signal TanStack provides: `queryFn: ({ signal }) => requestX(id, { signal })`. Do not do this in `useMutation`: aborting a write does not undo it on the server.
-* In a `useEffect` that fetches, create an `AbortController`, pass `controller.signal`, return `() => controller.abort()` and end the chain with `.catch(ignoreAbortError)` from `utilities/abort`.
-* Do not pass a fetch function straight to an `onClick`: the click event would be received as the `signal`. Wrap it: `onClick={() => fetchX()}`.
-* Long operations started by the user (uploads, imports) keep their controller in a ref, abort it on unmount and offer a Cancel button while they run (see `AttachmentsDropzone` and `ImportForm`).
+* In `useQuery`, pass the signal TanStack provides: `queryFn: ({ signal }) => requestX(id, { signal })`. TanStack aborts it when the query is no longer needed. Do not do this in `useMutation`: aborting a write does not undo it on the server.
+* Do not pass a fetch function straight to an `onClick`: the click event would be received as the `signal`. Wrap it: `onClick={() => refetch()}`.
+* Long operations started by the user (uploads, imports) are the exception: they keep an `AbortController` in a ref, pass its signal in the mutation's variables, abort it on unmount and offer a Cancel button while `isPending` (see `AttachmentsDropzone` and `ImportForm`). Their `onError` ignores the abort with `isAbortError` from `utilities/abort`.
 * WebSockets and `EventSource` do not take a signal: close them, and clear any reconnect timer, in the effect cleanup.
 
 ---

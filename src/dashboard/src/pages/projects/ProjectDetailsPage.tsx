@@ -1,7 +1,10 @@
 import { useConfirm } from "components/ui/useConfirm";
-import { requestEntityPost } from "utilities/requests";
-import { useDeleteProjectMutation, useProjectQueriesInvalidation, useProjectQuery } from "api/projects";
-import { requestProjectPatch } from "api/requests/projects";
+import {
+    useCloneProjectMutation,
+    useDeleteProjectMutation,
+    usePatchProjectMutation,
+    useProjectQuery,
+} from "api/projects";
 import NativeButton from "components/forms/NativeButton";
 import NativeButtonGroup from "components/forms/NativeButtonGroup";
 import NativeTabs from "components/forms/NativeTabs";
@@ -32,25 +35,24 @@ const ProjectDetailsPage = () => {
     const { projectId } = useParams() as any;
 
     const { data: project } = useProjectQuery(projectId);
-    const projectQueriesInvalidation = useProjectQueriesInvalidation();
     const deleteProjectMutation = useDeleteProjectMutation();
+    const cloneProjectMutation = useCloneProjectMutation();
+    const patchProjectMutation = usePatchProjectMutation();
     const { confirm, confirmDialog } = useConfirm();
 
     const [tabIndex, tabIndexSetter] = useState(0);
 
-    const cloneProject = (templateId) => {
-        requestEntityPost(`/projects/${templateId}/clone`)
-            .then((resp) => resp.json())
-            .then((data) => {
-                navigate(`/projects/${data.projectId}/edit`);
-            });
+    const cloneProject = (templateId: string) => {
+        cloneProjectMutation.mutate(templateId, {
+            onSuccess: (data) => navigate(`/projects/${data.projectId}/edit`),
+            onError: (err) => toast.error(err),
+        });
     };
 
     const onDeleteClick = async (id) => {
         if (!(await confirm("Are you sure you want to delete this project?"))) return;
         deleteProjectMutation.mutate(id, {
             onSuccess: () => {
-                projectQueriesInvalidation();
                 navigate("/projects");
                 toast.success("The project has been deleted.");
             },
@@ -59,21 +61,20 @@ const ProjectDetailsPage = () => {
                 console.error(err);
             },
         });
-    }
-
-
+    };
 
     const handleManageTeam = () => {
         navigate(`/projects/${project.id}/membership`);
     };
 
     const onArchiveButtonClick = (project) => {
-        requestProjectPatch(project.id, { archived: !project.archived })
-            .then(() => {
-                toast.success("The project has been updated.");
-                projectQueriesInvalidation();
-            })
-            .catch((err) => console.error(err));
+        patchProjectMutation.mutate(
+            { projectId: project.id, data: { archived: !project.archived } },
+            {
+                onSuccess: () => toast.success("The project has been updated."),
+                onError: (err) => toast.error(err),
+            },
+        );
     };
 
     return (

@@ -4,12 +4,16 @@ import EmptyField from "components/ui/EmptyField";
 import TabToolbar from "components/ui/TabToolbar";
 import { toast } from "components/ui/toast";
 import ReactMarkdown from "react-markdown";
-import { requestEntityPut } from "utilities/requests";
+import { useFindingRemediationMutation } from "api/findings";
 
 const FindingRemediationPanel = ({ finding }: any) => {
+    const remediationMutation = useFindingRemediationMutation();
+
     const generateRemediation = () => {
-        requestEntityPut(`/findings/${finding.id}/remediation`, {});
-        toast.success("AI job queued. Please come back here later");
+        remediationMutation.mutate(finding.id, {
+            onSuccess: () => toast.success("AI job queued. Please come back here later"),
+            onError: (err) => toast.error(err),
+        });
     };
 
     return (

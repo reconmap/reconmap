@@ -1,8 +1,7 @@
 import { useState, type MouseEvent } from "react";
 import { useNavigate } from "react-router";
-import { useQueryClient } from "@tanstack/react-query";
-import { useDeleteRepositoryMutation, useRepositoriesQuery } from "api/repositories";
-import { requestRepositoryScan, type ProjectRepository } from "api/requests/repositories";
+import { useDeleteRepositoryMutation, useRepositoriesQuery, useScanRepositoryMutation } from "api/repositories";
+import { type ProjectRepository } from "api/requests/repositories";
 import { ScansUrls } from "AppUrls";
 import NativeButton from "components/forms/NativeButton";
 import RestrictedComponent from "components/logic/RestrictedComponent";
@@ -23,13 +22,13 @@ const authLabels: Record<string, string> = {
 type DialogState = { open: false } | { open: true; repository: ProjectRepository | null };
 
 const ProjectRepositories = ({ project }: any) => {
-    const { data: repositories, isLoading, refetch } = useRepositoriesQuery(project.id);
+    const { data: repositories, isLoading } = useRepositoriesQuery(project.id);
     const deleteRepositoryMutation = useDeleteRepositoryMutation();
+    const scanRepositoryMutation = useScanRepositoryMutation();
+    const scanningId = scanRepositoryMutation.isPending ? scanRepositoryMutation.variables : null;
     const { confirm, confirmDialog } = useConfirm();
     const [dialog, setDialog] = useState<DialogState>({ open: false });
-    const [scanningId, setScanningId] = useState<string | null>(null);
     const navigate = useNavigate();
-    const queryClient = useQueryClient();
     const canEdit = !project.archived;
 
     const onDelete = async (event: MouseEvent<HTMLElement>, repository: ProjectRepository) => {
@@ -43,23 +42,16 @@ const ProjectRepositories = ({ project }: any) => {
         }
     };
 
-    const onScan = async (repository: ProjectRepository) => {
-        setScanningId(repository.id);
-        try {
-            const run = await requestRepositoryScan(repository.id);
-            await queryClient.invalidateQueries({ queryKey: ["scans"] });
-            navigate(`${ScansUrls.Runs}/${run.id}`);
-        } catch (err: any) {
-            toast.error(err?.message || "The scan could not be started.");
-        } finally {
-            setScanningId(null);
-        }
+    const onScan = (repository: ProjectRepository) => {
+        scanRepositoryMutation.mutate(repository.id, {
+            onSuccess: (run) => navigate(`${ScansUrls.Runs}/${run.id}`),
+            onError: (err) => toast.error(err?.message || "The scan could not be started."),
+        });
     };
 
+    // The save itself refreshes the repositories and assets.
     const onSaved = () => {
         setDialog({ open: false });
-        refetch();
-        queryClient.invalidateQueries({ queryKey: ["assets"] });
     };
 
     const columns = [

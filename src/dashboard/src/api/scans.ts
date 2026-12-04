@@ -1,5 +1,8 @@
-import { useQuery } from "@tanstack/react-query";
-import { isScanRunActive, requestScanRun, requestScanRuns } from "./requests/scans";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { startRepositoryScan } from "services/scans/repository";
+import { ensureUrlAsset } from "services/scans/url";
+import { jsonOrThrow } from "utilities/requests";
+import { isScanRunActive, requestScanRun, requestScanRunPost, requestScanRuns, type ScanRun } from "./requests/scans";
 
 const POLL_INTERVAL_MS = 3000;
 
@@ -20,4 +23,35 @@ const useScanRunQuery = (id: number | string) => {
     });
 };
 
-export { useScanRunQuery, useScanRunsQuery };
+interface ScanRequest {
+    projectId: string;
+    target: string;
+    targetType: string;
+    objective: string;
+}
+
+/**
+ * Starts a scan of a target. A repository is first attached to the project so the runner can clone it,
+ * and a URL is first recorded as an asset of the project.
+ */
+const useStartScanMutation = () => {
+    const queryClient = useQueryClient();
+    return useMutation<ScanRun, Error, ScanRequest>({
+        mutationFn: async (scan) => {
+            if (scan.targetType === "code_repo") {
+                return startRepositoryScan(scan.projectId, scan.target, scan.objective);
+            }
+            if (scan.targetType === "url") {
+                await ensureUrlAsset(scan.projectId, scan.target);
+            }
+            return requestScanRunPost(scan).then((res) => jsonOrThrow<ScanRun>(res));
+        },
+        onSettled: () => {
+            queryClient.invalidateQueries({ queryKey: ["scans"] });
+            queryClient.invalidateQueries({ queryKey: ["repositories"] });
+            queryClient.invalidateQueries({ queryKey: ["assets"] });
+        },
+    });
+};
+
+export { useScanRunQuery, useScanRunsQuery, useStartScanMutation };

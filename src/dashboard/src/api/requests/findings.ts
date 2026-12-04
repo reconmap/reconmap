@@ -12,6 +12,7 @@ const requestFindingPatch = (findingId: string, data: any): Promise<Response> =>
     return secureApiFetch(`${API_BASE_URL}/${findingId}`, {
         method: "PATCH",
         body: JSON.stringify(data),
+        headers: { "Content-Type": "application/json" },
     });
 };
 

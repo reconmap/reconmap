@@ -1,4 +1,4 @@
-import { requestFindingPost } from "api/requests/findings";
+import { useCreateFindingMutation } from "api/findings";
 import { toast } from "components/ui/toast";
 import defaultFinding from "models/Finding";
 import { useState, type FormEvent } from "react";
@@ -21,6 +21,8 @@ const FindingCreatePage = () => {
         projectId: urlProjectId,
     });
 
+    const createFindingMutation = useCreateFindingMutation();
+
     const onFormSubmit = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
 
@@ -33,14 +35,17 @@ const FindingCreatePage = () => {
             fields.isTemplate = false;
         }
 
-        requestFindingPost(fields).then(() => {
-            if (finding.isTemplate) {
-                navigate("/findings/templates");
-            } else {
-                navigate(`/findings`);
-            }
+        createFindingMutation.mutate(fields, {
+            onSuccess: () => {
+                if (finding.isTemplate) {
+                    navigate("/findings/templates");
+                } else {
+                    navigate(`/findings`);
+                }
 
-            toast.success(`The finding "${finding.summary}" has been added.`);
+                toast.success(`The finding "${finding.summary}" has been added.`);
+            },
+            onError: (err) => toast.error(err),
         });
     };
 

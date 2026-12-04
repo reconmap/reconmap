@@ -1,6 +1,5 @@
 import { type FormEvent, type SyntheticEvent } from "react";
-import { useReportsTemplatesQuery } from "api/reports";
-import { requestReportPost } from "api/requests/reports";
+import { useCreateReportMutation, useReportsTemplatesQuery } from "api/reports";
 import Form from "components/forms/Form";
 import FormField from "components/forms/FormField";
 import NativeButton from "components/forms/NativeButton";
@@ -18,6 +17,7 @@ const ReportVersionModalDialog = ({ projectId, isOpen, onSubmit, onCancel }: any
         versionDescription: "",
     };
     const { data: templates } = useReportsTemplatesQuery({});
+    const createReportMutation = useCreateReportMutation();
 
     const beforeCancelCallback = (event: SyntheticEvent<HTMLDialogElement>) => {
         event.currentTarget.closest("dialog")?.querySelector("form")?.reset();
@@ -31,23 +31,14 @@ const ReportVersionModalDialog = ({ projectId, isOpen, onSubmit, onCancel }: any
         const formData = new FormData(reportForm);
         const data = Object.fromEntries(formData.entries());
 
-        requestReportPost(data)
-            .then((resp) => {
-                if (resp.ok) {
-                    onSubmit();
-                    reportForm.reset();
-                    toast.success(`The report version "${data.versionName}" has been added.`);
-                } else {
-                    throw new Error(resp.statusText);
-                }
-            })
-            .catch((err) => {
-                toast.error(err.message);
-                console.error(err);
-            })
-            .finally(() => {
-
-            });
+        createReportMutation.mutate(data, {
+            onSuccess: () => {
+                onSubmit();
+                reportForm.reset();
+                toast.success(`The report version "${data.versionName}" has been added.`);
+            },
+            onError: (err) => toast.error(err),
+        });
     };
 
     return (

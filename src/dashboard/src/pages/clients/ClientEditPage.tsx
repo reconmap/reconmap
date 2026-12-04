@@ -1,5 +1,4 @@
-import { useOrganisationQuery, useOrganisationsQueriesInvalidation } from "api/clients";
-import { requestOrganisationPut } from "api/requests/organisations";
+import { useOrganisationQuery, useUpdateOrganisationMutation } from "api/clients";
 import { Link, useNavigate, useParams } from "react-router";
 import Breadcrumb from "components/ui/Breadcrumb";
 import Loading from "components/ui/Loading";
@@ -17,16 +16,21 @@ const ClientEditPage = () => {
     const { data: serverClient } = useOrganisationQuery(clientId);
     const [clientEdits, setClientClient] = useState<any>(null);
     const clientClient = clientEdits ?? serverClient;
-    const organisationsQueryInvalidation = useOrganisationsQueriesInvalidation();
+    const updateOrganisationMutation = useUpdateOrganisationMutation();
 
     const onFormSubmit = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
 
-        requestOrganisationPut(clientId, clientClient).then(() => {
-            toast.success(`The client "${clientClient.name}" has been updated.`);
-            organisationsQueryInvalidation();
-            navigate(`/organisations/${clientId}`);
-        });
+        updateOrganisationMutation.mutate(
+            { organisationId: clientId, organisation: clientClient },
+            {
+                onSuccess: () => {
+                    toast.success(`The client "${clientClient.name}" has been updated.`);
+                    navigate(`/organisations/${clientId}`);
+                },
+                onError: (err) => toast.error(err),
+            },
+        );
     };
 
     return (

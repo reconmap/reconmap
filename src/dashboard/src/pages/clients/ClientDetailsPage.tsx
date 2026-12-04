@@ -1,15 +1,13 @@
 import { useConfirm } from "components/ui/useConfirm";
 import {
+    useAddOrganisationContactMutation,
+    useDeleteOrganisationContactMutation,
     useDeleteOrganisationMutation,
     useOrganisationContactsQuery,
     useOrganisationQuery,
-    useOrganisationsQueriesInvalidation,
 } from "api/clients";
 import { useProjectsQuery } from "api/projects";
-import { HttpStatus } from "utilities/httpStatus";
-import { requestAttachment } from "api/requests/attachments";
-import { requestContactDelete } from "api/requests/contacts";
-import { requestOrganisationContactPost } from "api/requests/organisations";
+import { useAttachmentDataUrl } from "api/attachments";
 import NativeButton from "components/forms/NativeButton";
 import NativeButtonGroup from "components/forms/NativeButtonGroup";
 import NativeInput from "components/forms/NativeInput";
@@ -32,8 +30,7 @@ import { toast } from "components/ui/toast";
 import UserLink from "components/users/UserLink";
 import Contact from "models/Contact";
 import OrganisationTypes from "models/OrganisationTypes";
-import { ignoreAbortError } from "utilities/abort";
-import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
+import { useState, type ChangeEvent, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams } from "react-router";
 import { ClientsUrls } from "AppUrls";
@@ -73,7 +70,10 @@ const ClientDetailsPage = () => {
     const { data: contacts } = useOrganisationContactsQuery(clientId);
     const deleteOrganisationMutation = useDeleteOrganisationMutation();
     const { confirm, confirmDialog } = useConfirm();
-    const invalidateOrganisations = useOrganisationsQueriesInvalidation();
+    const logo = useAttachmentDataUrl(client?.logo_attachment_id);
+    const smallLogo = useAttachmentDataUrl(client?.small_logo_attachment_id);
+    const addContactMutation = useAddOrganisationContactMutation();
+    const deleteContactMutation = useDeleteOrganisationContactMutation();
 
     const [contact, setContact] = useState({ ...Contact });
 
@@ -82,9 +82,6 @@ const ClientDetailsPage = () => {
     const onContactFormChange = (event: ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
         setContact({ ...contact, [event.target.name]: event.target.value });
     };
-
-    const [logo, setLogo] = useState<any>(null);
-    const [smallLogo, setSmallLogo] = useState<any>(null);
 
     const handleDelete = async () => {
         if (!(await confirm(t("Are you sure you want to delete this client?")))) return;
@@ -95,64 +92,29 @@ const ClientDetailsPage = () => {
     const onFormSubmit = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
 
-        requestOrganisationContactPost(clientId, contact).then((resp) => {
-            if (resp.status === HttpStatus.CREATED) {
-                setContact({ ...Contact });
-                invalidateOrganisations();
-                toast.success(`The contact has been added.`);
-            } else {
-                toast.error("The contact could not be saved. Review the form data or check the application logs.");
-            }
-        });
+        addContactMutation.mutate(
+            { organisationId: clientId, contact },
+            {
+                onSuccess: () => {
+                    setContact({ ...Contact });
+                    toast.success(`The contact has been added.`);
+                },
+                onError: () =>
+                    toast.error("The contact could not be saved. Review the form data or check the application logs."),
+            },
+        );
     };
 
     const onContactDelete = async (contactId) => {
         if (!(await confirm(t("Are you sure you want to delete this contact?")))) return;
-        requestContactDelete(clientId, contactId)
-            .then((resp) => {
-                if (resp.ok) {
-                    toast.success("The contact has been deleted.");
-                    invalidateOrganisations();
-                } else {
-                    toast.error("Unable to delete contact");
-                }
-            })
-            .catch((err) => console.error(err));
+        deleteContactMutation.mutate(
+            { organisationId: clientId, contactId },
+            {
+                onSuccess: () => toast.success("The contact has been deleted."),
+                onError: () => toast.error("Unable to delete contact"),
+            },
+        );
     };
-
-    const downloadAndDisplayLogo = (logoId, type, signal: AbortSignal, objectUrls: string[]) => {
-        requestAttachment(logoId, { signal })
-            .then(({ blob }) => {
-                const url = URL.createObjectURL(blob);
-                objectUrls.push(url);
-                if (type === "small_logo") {
-                    setSmallLogo(url);
-                } else {
-                    setLogo(url);
-                }
-            })
-            .catch(ignoreAbortError);
-    };
-
-    useEffect(() => {
-        if (client) {
-            const controller = new AbortController();
-            const objectUrls: string[] = [];
-
-            if (client.small_logo_attachment_id) {
-                downloadAndDisplayLogo(client.small_logo_attachment_id, "small_logo", controller.signal, objectUrls);
-            }
-
-            if (client.logo_attachment_id) {
-                downloadAndDisplayLogo(client.logo_attachment_id, "logo", controller.signal, objectUrls);
-            }
-
-            return () => {
-                controller.abort();
-                objectUrls.forEach((url) => URL.revokeObjectURL(url));
-            };
-        }
-    }, [client]);
 
     if (isClientLoading) {
         return <PageSkeleton />;

@@ -1,5 +1,5 @@
 import { type ChangeEvent, type MouseEvent } from "react";
-import { requestUserPatch } from "api/requests/users";
+import { useUserPreferencesMutation } from "api/users";
 import NativeCheckbox from "components/forms/NativeCheckbox";
 import NativeTabs from "components/forms/NativeTabs";
 import PrimaryButton from "components/ui/buttons/PrimaryButton";
@@ -84,6 +84,8 @@ const DashboardPage = () => {
     });
   };
 
+  const userPreferencesMutation = useUserPreferencesMutation();
+
   const onSave = (event: MouseEvent<HTMLElement>, loggedInUser, closeAfterSave = false) => {
     const preferences = {
       ...initialiseUserPreferences(loggedInUser),
@@ -91,20 +93,22 @@ const DashboardPage = () => {
     };
     const updatedUser = { ...loggedInUser, preferences };
 
-    requestUserPatch(updatedUser.id, { preferences })
-      .then(() => {
-        setVisibleWidgets(filterWidgets(updatedUser));
+    userPreferencesMutation.mutate(
+      { userId: updatedUser.id, preferences },
+      {
+        onSuccess: () => {
+          setVisibleWidgets(filterWidgets(updatedUser));
 
-        toast.success("Your preferences have been saved.");
+          toast.success("Your preferences have been saved.");
 
-        if (closeAfterSave) {
-          tabIndexSetter(0);
-        }
-      })
-      .catch((err) => console.error(err))
-      .finally(() => {
-        setFormHasChanged(false);
-      });
+          if (closeAfterSave) {
+            tabIndexSetter(0);
+          }
+        },
+        onError: (err) => toast.error(err),
+        onSettled: () => setFormHasChanged(false),
+      },
+    );
   };
 
   return (

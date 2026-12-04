@@ -1,8 +1,5 @@
-import { useQueryClient } from "@tanstack/react-query";
-import { useFindingQuery } from "api/findings";
-import { normalizeFindingForSave } from "api/requests/findings";
+import { useFindingQuery, useUpdateFindingMutation } from "api/findings";
 import { Link, useNavigate, useParams } from "react-router";
-import { requestEntityPut } from "utilities/requests";
 import Breadcrumb from "components/ui/Breadcrumb";
 import Loading from "components/ui/Loading";
 import PageTitleHeader from "components/ui/PageTitleHeader";
@@ -16,29 +13,30 @@ const FindingEditPage = () => {
     const { findingId } = useParams() as any;
 
     const navigate = useNavigate();
-    const queryClient = useQueryClient();
+    const updateFindingMutation = useUpdateFindingMutation();
 
     const { data: serverFinding } = useFindingQuery(findingId);
     const [findingEdits, setClientFinding] = useState<any>(null);
     const clientFinding = findingEdits ?? serverFinding;
 
-    const onFormSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    const onFormSubmit = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
 
-        await requestEntityPut(`/findings/${findingId}`, normalizeFindingForSave(clientFinding))
-            .then(() => {
-                queryClient.invalidateQueries({ queryKey: ["findings"] });
-                toast.success(`The finding "${clientFinding.summary}" has been updated.`);
+        updateFindingMutation.mutate(
+            { findingId, finding: clientFinding },
+            {
+                onSuccess: () => {
+                    toast.success(`The finding "${clientFinding.summary}" has been updated.`);
 
-                if (clientFinding.is_template) {
-                    navigate(`/findings/templates/${findingId}`);
-                } else {
-                    navigate(`/findings/${findingId}`);
-                }
-            })
-            .catch((err) => {
-                toast.error(err.message);
-            });
+                    if (clientFinding.is_template) {
+                        navigate(`/findings/templates/${findingId}`);
+                    } else {
+                        navigate(`/findings/${findingId}`);
+                    }
+                },
+                onError: (err) => toast.error(err),
+            },
+        );
     };
 
     return (

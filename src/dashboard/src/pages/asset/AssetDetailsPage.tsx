@@ -1,14 +1,15 @@
 import { useConfirm } from "components/ui/useConfirm";
 import { useAssetQuery, useAssetsQuery, useDeleteAssetMutation } from "api/assets";
+import { useFindingsQuery } from "api/findings";
+import { useProjectQuery } from "api/projects";
 import AssetBadge from "components/asset/AssetBadge";
 import { assetPath } from "models/assetTree";
 import RestrictedComponent from "components/logic/RestrictedComponent";
 import TimestampsSection from "components/ui/TimestampsSection";
 import FindingTableModel from "components/findings/FindingTableModel";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
-import { ignoreAbortError } from "utilities/abort";
-import { requestEntity } from "utilities/requests";
+import { tableQueryParams } from "utilities/tableQueryParams";
 import Badge from "components/badges/Badge";
 import PageSkeleton from "components/ui/PageSkeleton";
 import Breadcrumb from "components/ui/Breadcrumb";
@@ -37,43 +38,12 @@ const AssetDetailsPage = () => {
         }
     }, [asset]);
 
-    const [savedProject, setSavedProject] = useState<any>(null);
+    const { data: savedProject } = useProjectQuery(asset?.projectId);
 
     const [tableModel, setTableModel] = useState(new FindingTableModel());
-
-    const fetchFindings = useCallback((signal?: AbortSignal) => {
-        const queryParams = new URLSearchParams();
-        queryParams.set("assetId", assetId);
-        queryParams.set("isTemplate", "false");
-        queryParams.set("orderColumn", tableModel.sortBy.column);
-        queryParams.set("orderDirection", tableModel.sortBy.order);
-        Object.keys(tableModel.filters).forEach(
-            (key) =>
-                tableModel.filters[key] !== null &&
-                tableModel.filters[key].length !== 0 &&
-                queryParams.append(key, tableModel.filters[key]),
-        );
-        const url = `/findings?${queryParams.toString()}`;
-        requestEntity(url, { signal })
-            .then((resp) => resp.json())
-            .then((findings) => {
-                setTableModel((tableModel) => ({ ...tableModel, findings: findings.data }));
-            })
-            .catch(ignoreAbortError);
-    }, [tableModel.filters, tableModel.sortBy, assetId]);
-
-    useEffect(() => {
-        if (asset) {
-            const controller = new AbortController();
-            requestEntity(`/projects/${asset.projectId}`, { signal: controller.signal })
-                .then((resp) => resp.json())
-                .then((json) => {
-                    setSavedProject(json);
-                })
-                .catch(ignoreAbortError);
-            return () => controller.abort();
-        }
-    }, [asset]);
+    const { data: findings, refetch: refetchFindings } = useFindingsQuery(
+        tableQueryParams(tableModel.sortBy, tableModel.filters, { assetId, isTemplate: false }),
+    );
 
     const handleDelete = async () => {
         if (!(await confirm(t("Are you sure you want to delete this asset?")))) return;
@@ -84,12 +54,6 @@ const AssetDetailsPage = () => {
             })
             .catch((err) => console.error(err));
     };
-
-    useEffect(() => {
-        const controller = new AbortController();
-        fetchFindings(controller.signal);
-        return () => controller.abort();
-    }, [fetchFindings, tableModel.filters]);
 
     if (!asset) return <PageSkeleton />;
 
@@ -164,9 +128,9 @@ const AssetDetailsPage = () => {
 
                     <h4>Findings</h4>
                     <FindingsTable
-                        tableModel={tableModel}
+                        tableModel={{ ...tableModel, findings: findings?.data ?? null }}
                         tableModelSetter={setTableModel}
-                        reloadCallback={() => fetchFindings()}
+                        reloadCallback={() => refetchFindings()}
                         showProjectColumn={false}
                         showSelection={false}
                     />

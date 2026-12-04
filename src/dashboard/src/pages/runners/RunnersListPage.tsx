@@ -1,5 +1,4 @@
-import { requestRunnerDelete } from "api/requests/runners";
-import { useRunnersQuery } from "api/runners";
+import { useDeleteRunnerMutation, useRunnersQuery } from "api/runners";
 import NativeButton from "components/forms/NativeButton";
 import NativeButtonGroup from "components/forms/NativeButtonGroup";
 import RunnerModalDialog from "components/runners/RunnerModalDialog";
@@ -27,6 +26,7 @@ const RunnersListPage = () => {
     const [isRunnerDialogOpen, setIsRunnerDialogOpen] = useState(false);
     const { confirm, confirmDialog } = useConfirm();
     const { data: runners, isLoading, isFetching, refetch } = useRunnersQuery();
+    const deleteRunnerMutation = useDeleteRunnerMutation();
 
     const columns = [
         {
@@ -100,13 +100,9 @@ const RunnersListPage = () => {
                 <>
                     <DeleteButton display="icon" onClick={async () => {
                         if (await confirm("Are you sure you want to delete this runner?")) {
-                            requestRunnerDelete(runner.id).then((response) => {
-                                if (response.ok) {
-                                    refetch();
-                                    toast.success("Runner deleted successfully");
-                                } else {
-                                    toast.error("Failed to delete runner");
-                                }
+                            deleteRunnerMutation.mutate(runner.id, {
+                                onSuccess: () => toast.success("Runner deleted successfully"),
+                                onError: () => toast.error("Failed to delete runner"),
                             });
                         }
                     }} />

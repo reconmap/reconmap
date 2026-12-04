@@ -1,4 +1,5 @@
-import { requestRepositoryPost, requestRepositoryUpdate, type ProjectRepository, type RepositoryInput } from "api/requests/repositories";
+import { useSaveRepositoryMutation } from "api/repositories";
+import { type ProjectRepository, type RepositoryInput } from "api/requests/repositories";
 import Form from "components/forms/Form";
 import FormField from "components/forms/FormField";
 import NativeButton from "components/forms/NativeButton";
@@ -30,27 +31,32 @@ const toInput = (repository?: ProjectRepository | null): RepositoryInput => ({
 const RepositoryModalDialog = ({ projectId, repository, isOpen, onSubmit, onCancel }: RepositoryModalDialogProps) => {
     // Mounted fresh for each opening (see ProjectRepositories), so the initial state is always current.
     const [input, setInput] = useState<RepositoryInput>(() => toInput(repository));
-    const [saving, setSaving] = useState(false);
+    const saveRepositoryMutation = useSaveRepositoryMutation();
+    const saving = saveRepositoryMutation.isPending;
 
     const onChange = (event: ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
         setInput({ ...input, [event.target.name]: event.target.value });
 
-    const onFormSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    const onFormSubmit = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
-        setSaving(true);
         // A blank token on edit means "keep the stored one".
         const payload: RepositoryInput = { ...input, authToken: input.authToken?.trim() || undefined };
-        try {
-            const saved = repository
-                ? await requestRepositoryUpdate(repository.id, payload)
-                : await requestRepositoryPost({ ...payload, projectId });
-            toast.success(repository ? `The repository "${saved.name}" has been updated.` : `The repository "${saved.name}" has been added.`);
-            onSubmit(saved);
-        } catch (err: any) {
-            toast.error(err?.message || "The repository could not be saved.");
-        } finally {
-            setSaving(false);
-        }
+        saveRepositoryMutation.mutate(
+            repository
+                ? { repositoryId: repository.id, repository: payload }
+                : { repository: { ...payload, projectId } },
+            {
+                onSuccess: (saved) => {
+                    toast.success(
+                        repository
+                            ? `The repository "${saved.name}" has been updated.`
+                            : `The repository "${saved.name}" has been added.`,
+                    );
+                    onSubmit(saved);
+                },
+                onError: (err) => toast.error(err?.message || "The repository could not be saved."),
+            },
+        );
     };
 
     const usesToken = input.authType === "token";

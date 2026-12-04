@@ -5,9 +5,8 @@ import NativeSelect from "components/forms/NativeSelect";
 import { toast } from "components/ui/toast";
 import Vault from "models/Vault";
 import { useState, type ChangeEvent, type FormEvent } from "react";
-import { HttpStatus } from "utilities/httpStatus";
 import { useParams } from "react-router";
-import { requestEntityPost, requestEntityPut } from "utilities/requests";
+import { useDecryptSecretMutation, useUpdateSecretMutation } from "api/vault";
 import CssIcon from "components/ui/CssIcon";
 import PasswordGeneratorModal from "components/projects/vault/PasswordGeneratorModal";
 
@@ -17,6 +16,8 @@ const VaultItemEditPage = () => {
     const [item, setVaultItem] = useState({ ...Vault });
     const [password, setPassword] = useState<any>(null);
     const [isGeneratorOpen, setIsGeneratorOpen] = useState(false);
+    const updateSecretMutation = useUpdateSecretMutation();
+    const decryptSecretMutation = useDecryptSecretMutation();
 
     const onVaultItemFormChange = (event: ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
         const value = event.target instanceof HTMLInputElement && event.target.type === "checkbox" ? event.target.checked : event.target.value;
@@ -28,40 +29,43 @@ const VaultItemEditPage = () => {
 
         const payload = { ...item, password };
 
-        requestEntityPut(`/secrets/${vaultItemId}`, payload as any).then((resp) => {
-            if (resp.status === HttpStatus.CREATED) {
-                setVaultItem({ ...Vault });
-                setPassword(null);
-                toast.success(`The vault item has been modified.`);
-            } else {
-                toast.error("The vault item could not be saved. Review the form data or check the application logs.");
-            }
-        });
+        updateSecretMutation.mutate(
+            { secretId: vaultItemId, secret: payload },
+            {
+                onSuccess: () => {
+                    setVaultItem({ ...Vault });
+                    setPassword(null);
+                    toast.success(`The vault item has been modified.`);
+                },
+                onError: () =>
+                    toast.error(
+                        "The vault item could not be saved. Review the form data or check the application logs.",
+                    ),
+            },
+        );
     };
 
     const onPasswordProvided = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
 
-        requestEntityPost(`/secrets/${vaultItemId}/decrypt`, { password })
-            .then((resp) => {
-                if (!resp.ok) {
-                    throw new Error(`Error: ${resp.status} - ${resp.statusText}`);
-                }
-                return resp.json();
-            })
-            .then((json) => {
-                var newItem = { ...Vault };
-                newItem.name = json["name"];
-                newItem.note = json["note"];
-                newItem.value = json["value"];
-                newItem.type = json["type"];
-                setVaultItem(newItem);
-                toast.success(`The vault item "${newItem.name}" has been loaded.`);
-            })
-            .catch((err) => {
-                toast.error(err.message);
-                setPassword(null);
-            });
+        decryptSecretMutation.mutate(
+            { secretId: vaultItemId, password },
+            {
+                onSuccess: (json) => {
+                    const newItem = { ...Vault };
+                    newItem.name = json["name"];
+                    newItem.note = json["note"];
+                    newItem.value = json["value"];
+                    newItem.type = json["type"];
+                    setVaultItem(newItem);
+                    toast.success(`The vault item "${newItem.name}" has been loaded.`);
+                },
+                onError: (err) => {
+                    toast.error(err);
+                    setPassword(null);
+                },
+            },
+        );
     };
 
     const onPasswordFormChanged = (event: ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {

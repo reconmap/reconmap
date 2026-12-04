@@ -1,7 +1,6 @@
 import { type MouseEvent } from "react";
 import { useConfirm } from "components/ui/useConfirm";
-import { useSchedulesQuery } from "api/commands";
-import { requestCommandScheduleDelete } from "api/requests/commands";
+import { useDeleteScheduleMutation, useSchedulesQuery } from "api/commands";
 import DeleteButton from "components/ui/buttons/DeleteButton";
 import NativeTable from "components/ui/tables/NativeTable";
 import { toast } from "components/ui/toast";
@@ -9,16 +8,18 @@ import { toString as CronExpressionToString } from "cronstrue";
 
 const ScheduledRuns = () => {
     const { confirm, confirmDialog } = useConfirm();
-    const { data: scheduledCommands, refetch: fetchScheduledCommands } = useSchedulesQuery();
+    const { data: scheduledCommands } = useSchedulesQuery();
+    const deleteScheduleMutation = useDeleteScheduleMutation();
 
     const deleteScheduledCommand = async (event: MouseEvent<HTMLElement>, commandSchedule) => {
         if (!(await confirm("Are you sure you want to delete this scheduled command?"))) return;
-        requestCommandScheduleDelete(commandSchedule.commandId, commandSchedule.id)
-            .then(() => {
-                fetchScheduledCommands();
-                toast.success("The scheduled command has been deleted.");
-            })
-            .catch((err) => console.error(err));
+        deleteScheduleMutation.mutate(
+            { commandId: commandSchedule.commandId, scheduleId: commandSchedule.id },
+            {
+                onSuccess: () => toast.success("The scheduled command has been deleted."),
+                onError: (err) => toast.error(err),
+            },
+        );
     };
 
     const columns = [

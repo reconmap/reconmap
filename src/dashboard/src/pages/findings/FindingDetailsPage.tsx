@@ -1,7 +1,11 @@
 import { useConfirm } from "components/ui/useConfirm";
 import { useAttachmentsQuery } from "api/attachments";
-import { requestFindingPatch } from "api/requests/findings";
-import { useDeleteFindingMutation, useFindingQuery } from "api/findings";
+import {
+    useCloneFindingMutation,
+    useDeleteFindingMutation,
+    useFindingQuery,
+    usePatchFindingMutation,
+} from "api/findings";
 import AttachmentsTable from "components/attachments/AttachmentsTable";
 import AttachmentsDropzone from "components/attachments/AttachmentsDropzone";
 import NativeSelect from "components/forms/NativeSelect";
@@ -22,7 +26,6 @@ import CommentsPanel from "components/comments/CommentsPanel";
 import FindingDescriptionPanel from "components/findings/FindingDescriptionPanel";
 import FindingRemediationPanel from "components/findings/FindingRemediationPanel";
 import FindingTriagePanel from "components/findings/FindingTriagePanel";
-import { requestEntityPost } from "utilities/requests";
 
 const FindingDetailsPage = () => {
     const navigate = useNavigate();
@@ -30,6 +33,8 @@ const FindingDetailsPage = () => {
     const { findingId } = useParams() as any;
     const { data: finding, isLoading } = useFindingQuery(findingId);
     const deleteFindingMutation = useDeleteFindingMutation();
+    const cloneFindingMutation = useCloneFindingMutation();
+    const patchFindingMutation = usePatchFindingMutation();
 
     const parentType = "finding";
     const parentId = findingId;
@@ -37,12 +42,11 @@ const FindingDetailsPage = () => {
 
     const [tabIndex, tabIndexSetter] = useState(0);
 
-    const cloneFinding = async (templateId) => {
-        requestEntityPost(`/findings/${templateId}/clone`)
-            .then((resp) => resp.json())
-            .then((data) => {
-                navigate(`/findings/${data.findingId}/edit`);
-            });
+    const cloneFinding = (templateId: string) => {
+        cloneFindingMutation.mutate(templateId, {
+            onSuccess: (data) => navigate(`/findings/${data.findingId}/edit`),
+            onError: (err) => toast.error(err),
+        });
     };
 
     const onDeleteClick = async () => {
@@ -52,20 +56,20 @@ const FindingDetailsPage = () => {
                 toast.success("The finding has been deleted.");
                 navigate("/findings");
             },
-            onError: (err) => {
-                console.error(err);
-            },
+            onError: (err) => toast.error(err),
         });
     };
 
     const onStatusChange = (event: ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
         const [status, substatus] = event.target.value.split("-");
 
-        requestFindingPatch(finding.id, { status, substatus })
-            .then(() => {
-                toast.success("The status has been transitioned.");
-            })
-            .catch((err) => console.error(err));
+        patchFindingMutation.mutate(
+            { findingId: finding.id, data: { status, substatus } },
+            {
+                onSuccess: () => toast.success("The status has been transitioned."),
+                onError: (err) => toast.error(err),
+            },
+        );
     };
 
     if (isLoading) return <PageSkeleton />;

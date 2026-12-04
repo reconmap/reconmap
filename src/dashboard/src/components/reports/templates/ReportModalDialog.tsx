@@ -6,7 +6,7 @@ import PrimaryButton from "components/ui/buttons/PrimaryButton";
 import ModalDialog from "components/ui/ModalDialog";
 import { toast } from "components/ui/toast";
 import { useRef, useState, type FormEvent, type ChangeEvent } from "react";
-import { requestEntityPost } from "utilities/requests";
+import { useCreateReportTemplateMutation } from "api/reports";
 
 const ReportModalDialog = ({ isOpen, onSubmit, onCancel }: any) => {
     const fileRef = useRef<any>(null);
@@ -17,6 +17,7 @@ const ReportModalDialog = ({ isOpen, onSubmit, onCancel }: any) => {
         resultFile: null,
     };
     const [reportTemplate, setReportTemplate] = useState(emptyReportTemplate);
+    const createReportTemplateMutation = useCreateReportTemplateMutation();
 
     const onCreateReportFormSubmit = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
@@ -26,17 +27,14 @@ const ReportModalDialog = ({ isOpen, onSubmit, onCancel }: any) => {
         formData.append("versionDescription", reportTemplate.versionDescription as any);
         formData.append("resultFile", fileRef.current.files[0]);
 
-        requestEntityPost(`/reports/templates`, formData)
-            .then(() => {
+        createReportTemplateMutation.mutate(formData, {
+            onSuccess: () => {
                 onSubmit();
                 toast.success(`The report template "${reportTemplate.versionName}" has been added.`);
-            })
-            .catch((err) => {
-                toast.error(err);
-            })
-            .finally(() => {
-                setReportTemplate(emptyReportTemplate);
-            });
+            },
+            onError: (err) => toast.error(err),
+            onSettled: () => setReportTemplate(emptyReportTemplate),
+        });
     };
 
     const onFormChange = (event: ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {

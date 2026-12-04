@@ -1,6 +1,10 @@
 import { useConfirm } from "components/ui/useConfirm";
-import { useProjectQuery, useProjectUsersQuery } from "api/projects";
-import { requestProjectMemberPost, requestProjectUserDelete } from "api/requests/projects";
+import {
+    useAddProjectMemberMutation,
+    useProjectQuery,
+    useProjectUsersQuery,
+    useRemoveProjectMemberMutation,
+} from "api/projects";
 import { useUsersQuery } from "api/users";
 import UserRoleBadge from "components/badges/UserRoleBadge";
 import NativeSelect from "components/forms/NativeSelect";
@@ -20,23 +24,21 @@ const ProjectMembershipPage = () => {
     const { confirm, confirmDialog } = useConfirm();
     const { projectId } = useParams() as any;
     const { data: users } = useUsersQuery();
-    const { data: members, isLoading, refetch } = useProjectUsersQuery(projectId);
+    const { data: members, isLoading } = useProjectUsersQuery(projectId);
     const { data: savedProject } = useProjectQuery(projectId);
+    const addMemberMutation = useAddProjectMemberMutation();
+    const removeMemberMutation = useRemoveProjectMemberMutation();
 
     const handleOnClick = (event: MouseEvent<HTMLElement>) => {
         event.preventDefault();
 
         const userId = (document.getElementById("userId") as HTMLInputElement).value;
-        requestProjectMemberPost(projectId, parseInt(userId)).then(() => {
-            refetch();
-        });
+        addMemberMutation.mutate({ projectId, userId: parseInt(userId) });
     };
 
     const onDeleteClick = async (member) => {
         if (!(await confirm(t("Are you sure you want to remove this member from the project?")))) return;
-        requestProjectUserDelete(projectId, member.id).then(() => {
-            refetch();
-        });
+        removeMemberMutation.mutate({ projectId, userId: member.id });
     };
 
     const availableUsers = useMemo(() => {

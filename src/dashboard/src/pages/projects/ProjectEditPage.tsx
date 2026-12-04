@@ -1,6 +1,4 @@
-import { useQueryClient } from "@tanstack/react-query";
-import { useProjectQuery } from "api/projects";
-import { requestProjectPut } from "api/requests/projects";
+import { useProjectQuery, useUpdateProjectMutation } from "api/projects";
 import { Link, useNavigate, useParams } from "react-router";
 import PageSkeleton from "components/ui/PageSkeleton";
 import Breadcrumb from "components/ui/Breadcrumb";
@@ -17,16 +15,21 @@ const ProjectEditPage = () => {
     const { data: serverProject, isLoading: isProjectLoading } = useProjectQuery(projectId);
     const [projectEdits, setClientProject] = useState<any>(null);
     const clientProject = projectEdits ?? serverProject;
-    const queryClient = useQueryClient();
+    const updateProjectMutation = useUpdateProjectMutation();
 
-    const onFormSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    const onFormSubmit = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
 
-        await requestProjectPut(projectId, clientProject);
-        queryClient.invalidateQueries({ queryKey: ["projects", projectId] });
-        toast.success(`The project "${clientProject.name}" has been updated.`);
-
-        navigate(`/projects/${projectId}`);
+        updateProjectMutation.mutate(
+            { projectId, project: clientProject },
+            {
+                onSuccess: () => {
+                    toast.success(`The project "${clientProject.name}" has been updated.`);
+                    navigate(`/projects/${projectId}`);
+                },
+                onError: (err) => toast.error(err),
+            },
+        );
     };
 
     if (isProjectLoading || !clientProject) {

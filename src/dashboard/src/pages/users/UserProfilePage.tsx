@@ -1,6 +1,11 @@
 import { useConfirm } from "components/ui/useConfirm";
-import { enableMfaApi, resetPassword } from "api/requests/users";
-import { useUserActivity, useUserDeleteMutation, useUserQuery } from "api/users";
+import {
+    useEnableMfaMutation,
+    useResetPasswordMutation,
+    useUserActivity,
+    useUserDeleteMutation,
+    useUserQuery,
+} from "api/users";
 import AuditLogsTable from "components/auditlog/AuditLogsTable";
 import UserRoleBadge from "components/badges/UserRoleBadge";
 import NativeButton from "components/forms/NativeButton";
@@ -31,6 +36,8 @@ const UserProfilePage = () => {
     const { data: user, isLoading, isError, error } = useUserQuery(userId);
     const { data: auditLog } = useUserActivity(userId) as any;
     const userDeleteMutation = useUserDeleteMutation();
+    const enableMfaMutation = useEnableMfaMutation();
+    const resetPasswordMutation = useResetPasswordMutation();
 
     const [tabIndex, tabIndexSetter] = useState(0);
 
@@ -45,18 +52,16 @@ const UserProfilePage = () => {
     };
 
     const enableMfa = () => {
-        enableMfaApi(userId).then((res) => {
-            if (!res.ok) {
-                toast.error(`MFA could not be enabled (status ${res.status})`);
-                return;
-            }
-            toast.success("The user will be asked to set up 2FA at their next login");
+        enableMfaMutation.mutate(userId, {
+            onSuccess: () => toast.success("The user will be asked to set up 2FA at their next login"),
+            onError: (err) => toast.error(`MFA could not be enabled: ${err.message}`),
         });
     };
 
     const onResetPasswordClick = () => {
-        resetPassword(userId).then(() => {
-            toast.success("Password reset");
+        resetPasswordMutation.mutate(userId, {
+            onSuccess: () => toast.success("Password reset"),
+            onError: (err) => toast.error(err),
         });
     };
 

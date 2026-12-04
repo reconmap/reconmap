@@ -1,13 +1,14 @@
 import NativeButton from "components/forms/NativeButton";
 import PrimaryButton from "components/ui/buttons/PrimaryButton";
 import ModalDialog from "components/ui/ModalDialog";
+import { useUpdateFindingCategoryMutation } from "api/findings";
 import { toast } from "components/ui/toast";
 import { useState, type FormEvent } from "react";
-import { requestEntityPut } from "utilities/requests";
 import FindingCategoryForm from "./FindingCategoryForm";
 
 const FindingCategoryEditModalDialog = ({ category, isOpen, onClose, onCancel }: any) => {
     const [newCategory, updateNewCategory] = useState(category);
+    const updateCategoryMutation = useUpdateFindingCategoryMutation();
 
     const onCreateCategoryFormSubmit = (event: FormEvent<HTMLFormElement>) => {
         /*
@@ -17,12 +18,16 @@ const FindingCategoryEditModalDialog = ({ category, isOpen, onClose, onCancel }:
         */
         event.preventDefault();
 
-        requestEntityPut(`/findings/categories/${category.id}`, newCategory)
-            .then(() => {
-                onClose();
-                toast.success(`The finding category has been updated.`);
-            })
-            .finally(() => { });
+        updateCategoryMutation.mutate(
+            { categoryId: category.id, category: newCategory },
+            {
+                onSuccess: () => {
+                    onClose();
+                    toast.success(`The finding category has been updated.`);
+                },
+                onError: (err) => toast.error(err),
+            },
+        );
     };
 
     return (

@@ -1,40 +1,21 @@
-import { requestTasks } from "api/requests/tasks";
+import { useTasksQuery } from "api/tasks";
 import TaskTableModel from "components/tasks/TaskTableModel";
-import { useEffect, useState } from "react";
-import { ignoreAbortError } from "utilities/abort";
+import { useState } from "react";
 import TasksTable from "../tasks/TasksTable";
+import useReportEmptyResults from "./useReportEmptyResults";
 
 const TasksSearchResults = ({ keywords, emptyResultsSetter: setEmptyResults }: any) => {
-    const [tableModel, setTableModel] = useState(new TaskTableModel());
+    const [tableModel] = useState(new TaskTableModel());
+    const { data: tasks } = useTasksQuery({ keywords });
 
-    useEffect(() => {
-        const controller = new AbortController();
+    useReportEmptyResults("tasks", tasks, setEmptyResults);
 
-        const reloadData = () => {
-            requestTasks({ keywords }, { signal: controller.signal })
-                .then((resp) => resp.json())
-                .then((tasks) => {
-                    setTableModel((tableModel) => ({ ...tableModel, tasks: tasks }));
-                    setEmptyResults((emptyResults) =>
-                        0 === tasks.length
-                            ? emptyResults.concat("tasks")
-                            : emptyResults.filter((value) => value !== "tasks"),
-                    );
-                })
-                .catch(ignoreAbortError);
-        };
-
-        reloadData();
-
-        return () => controller.abort();
-    }, [keywords, setEmptyResults]);
-
-    if (tableModel.tasks.length === 0) return <></>;
+    if (!tasks || tasks.length === 0) return <></>;
 
     return (
         <>
-            <h3>{tableModel.tasks.length} matching tasks</h3>
-            <TasksTable tableModel={tableModel} />
+            <h3>{tasks.length} matching tasks</h3>
+            <TasksTable tableModel={{ ...tableModel, tasks }} />
         </>
     );
 };

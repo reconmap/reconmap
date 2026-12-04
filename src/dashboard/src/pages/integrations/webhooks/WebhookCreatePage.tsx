@@ -1,4 +1,4 @@
-import { requestWebhookPost } from "api/requests/webhooks";
+import { useCreateWebhookMutation } from "api/webhooks";
 import WebhookForm from "components/integrations/webhooks/WebhookForm";
 import Breadcrumb from "components/ui/Breadcrumb";
 import PageTitleHeader from "components/ui/PageTitleHeader";
@@ -11,16 +11,18 @@ const WebhookCreatePage = () => {
     const [t] = useTranslation();
     const navigate = useNavigate();
     const [webhook, setWebhook] = useState({ isEnabled: true });
+    const createWebhookMutation = useCreateWebhookMutation();
 
     const onFormSubmit = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
 
-        requestWebhookPost(webhook)
-            .then(() => {
+        createWebhookMutation.mutate(webhook, {
+            onSuccess: () => {
                 toast.success(t("The webhook was created."));
                 navigate("/integrations/webhooks");
-            })
-            .catch((err) => console.error(err));
+            },
+            onError: (err) => toast.error(err),
+        });
     };
 
     return (

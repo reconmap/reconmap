@@ -1,8 +1,6 @@
 import { useConfirm } from "components/ui/useConfirm";
 import NativeCheckbox from "components/forms/NativeCheckbox";
-import { useQueryClient } from "@tanstack/react-query";
-import { deleteUsers } from "api/requests/users";
-import { useUserDeleteMutation, useUsersQuery } from "api/users";
+import { useUserDeleteMutation, useUsersDeleteMutation, useUsersQuery } from "api/users";
 import UserRoleBadge from "components/badges/UserRoleBadge";
 import NativeButtonGroup from "components/forms/NativeButtonGroup";
 import RestrictedComponent from "components/logic/RestrictedComponent";
@@ -29,7 +27,7 @@ const UsersListPage = () => {
     const { user: loggedInUser } = useContext(AuthContext);
     const { data: users, isLoading } = useUsersQuery();
     const userDeleteMutation = useUserDeleteMutation();
-    const queryClient = useQueryClient();
+    const usersDeleteMutation = useUsersDeleteMutation();
 
     const handleCreate = () => {
         navigate("/users/create");
@@ -49,18 +47,18 @@ const UsersListPage = () => {
 
     const handleBulkDelete = async () => {
         if (!(await confirm(t("Are you sure you want to delete the selected users?")))) return;
-        deleteUsers(selectedUsers)
-            .then(() => {
+        usersDeleteMutation.mutate(selectedUsers, {
+            onSuccess: () => {
                 setSelectedUsers([]);
                 toast.success("All selected users were deleted.");
-            })
-            .catch((err) => console.error(err));
+            },
+            onError: (err) => toast.error(err),
+        });
     };
 
     const onDeleteClick = async (userId) => {
         if (!(await confirm(t("Are you sure you want to delete this user?")))) return;
-        userDeleteMutation.mutateAsync(userId).then(() => { });
-        queryClient.invalidateQueries({ queryKey: ["users"] });
+        userDeleteMutation.mutate(userId);
     };
 
     const columns = [

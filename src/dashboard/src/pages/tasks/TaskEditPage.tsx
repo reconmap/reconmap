@@ -1,6 +1,4 @@
-import { useQueryClient } from "@tanstack/react-query";
-import { requestTaskPatch } from "api/requests/tasks";
-import { useTaskQuery } from "api/tasks";
+import { useTaskQuery, useUpdateTaskMutation } from "api/tasks";
 import { toast } from "components/ui/toast";
 import { t } from "i18next";
 import { Link, useNavigate, useParams } from "react-router";
@@ -13,19 +11,25 @@ import { useState, type FormEvent } from "react";
 const TaskEditPage = () => {
     const navigate = useNavigate();
     const { taskId } = useParams() as any;
-    const queryClient = useQueryClient();
+    const updateTaskMutation = useUpdateTaskMutation();
 
     const { data: serverTask } = useTaskQuery(taskId);
     const [taskEdits, setClientTask] = useState<any>(null);
     const clientTask = taskEdits ?? serverTask;
 
-    const onFormSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    const onFormSubmit = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
 
-        await requestTaskPatch(taskId, clientTask);
-        toast.success(`The task "${clientTask.summary}" has been updated.`);
-        queryClient.invalidateQueries({ queryKey: ["tasks", taskId] });
-        navigate(`/tasks/${taskId}`);
+        updateTaskMutation.mutate(
+            { taskId, task: clientTask },
+            {
+                onSuccess: () => {
+                    toast.success(`The task "${clientTask.summary}" has been updated.`);
+                    navigate(`/tasks/${taskId}`);
+                },
+                onError: (err) => toast.error(err),
+            },
+        );
     };
 
     return (
