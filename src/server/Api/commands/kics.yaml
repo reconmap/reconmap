@@ -1,0 +1,17 @@
+id: kics
+name: KICS
+description: Finds security vulnerabilities and misconfigurations in infrastructure as code.
+moreInfoUrl: https://kics.io/
+tags: [iac, misconfiguration, sarif]
+executable: kics
+dockerImage: checkmarx/kics
+targetTypes: [code_repo]
+deniedArgs: ["--config", "-q", "--queries-path", "--libraries-path", "--cloud-provider", "--secrets-regexes-path", "--payload-path", "-d"]
+usages:
+  - id: kics-scan
+    description: Scan every supported IaC platform in the repository.
+    objectives: [IaC audit]
+    phase: analysis
+    arguments: "scan -p . --report-formats sarif -o . --output-name results --ignore-on-exit results --no-progress --disable-secrets"
+    requiredArgs: ["scan", "--report-formats", "sarif", "-o", ".", "--output-name", "results", "--ignore-on-exit"]
+    output: { capture: file, file: results.sarif, parser: sarif }

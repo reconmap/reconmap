@@ -1,0 +1,22 @@
+id: sslyze
+name: SSLyze
+description: Fast and powerful SSL/TLS server scanning library and tool.
+moreInfoUrl: https://github.com/nabla-c0d3/sslyze
+tags: [ssl, tls, scanner]
+executable: sslyze
+targetTypes: [url, domain, hostname, ip]
+deniedArgs: ["--targets_in", "--cert", "--key", "--keyform", "--pass", "--https_tunnel", "--mozilla_config"]
+usages:
+  - id: sslyze-scan
+    description: Run the default SSLyze checks (protocols, ciphers, certificate, renegotiation, Heartbleed, ROBOT).
+    objectives: [SSL/TLS check]
+    phase: vulnerability
+    arguments: "--json_out=sslyze-output.json {{{Host}}}"
+    output: { capture: file, file: sslyze-output.json, parser: genericLlm }
+
+  - id: sslyze-certificate
+    description: Only inspect the certificate chain and its trust in the major root stores.
+    objectives: [SSL/TLS check]
+    phase: enumeration
+    arguments: "--certinfo --json_out=sslyze-output.json {{{Host}}}"
+    output: { capture: file, file: sslyze-output.json, parser: genericLlm }

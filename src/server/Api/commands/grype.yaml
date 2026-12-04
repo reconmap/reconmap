@@ -1,0 +1,25 @@
+id: grype
+name: Grype
+description: Vulnerability scanner for container images and file systems.
+moreInfoUrl: https://github.com/anchore/grype
+tags: [sca, vulnerability, sarif]
+executable: grype
+dockerImage: anchore/grype
+targetTypes: [code_repo]
+deniedArgs: ["-c", "--config", "-f", "--fail-on", "-t", "--template", "--add-cpes-if-none"]
+usages:
+  - id: grype-dir-sarif
+    description: Find vulnerable dependencies in the repository.
+    objectives: [Dependency audit]
+    phase: analysis
+    arguments: "dir:. -o sarif --file results.sarif"
+    requiredArgs: ["-o", "sarif", "--file", "results.sarif"]
+    output: { capture: file, file: results.sarif, parser: sarif }
+
+  - id: grype-dir-fixable
+    description: Only report vulnerabilities that already have a fixed version.
+    objectives: [Dependency audit]
+    phase: analysis
+    arguments: "dir:. --only-fixed -o sarif --file results.sarif"
+    requiredArgs: ["-o", "sarif", "--file", "results.sarif"]
+    output: { capture: file, file: results.sarif, parser: sarif }

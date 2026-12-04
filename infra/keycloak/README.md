@@ -1,0 +1,34 @@
+[![Build and Deploy](https://github.com/reconmap/keycloak-custom/actions/workflows/build-deploy.yml/badge.svg)](https://github.com/reconmap/keycloak-custom/actions/workflows/build-deploy.yml)
+
+# Reconmap custom Keycloak
+
+Keycloak image customised for Reconmap setups.
+
+![Reconmap themed login screen](screenshot.png)
+
+## Image
+
+Published as `ghcr.io/reconmap/keycloak`. The image bundles the login theme and the realm
+(`realm.json`), so consumers (Docker Compose, Helm) need no mounts.
+
+## Build instructions
+
+```shell
+make build
+```
+
+## Run instructions
+
+Run as any regular container passing these environment variables:
+
+- `VAR_DASHBOARD_URL`: URL of the Reconmap Dashboard. Something like https://demo.reconmap.com
+- `VAR_ADMIN_CLIENT_SECRET`: This is the secret needed to communicate the Reconmap REST API with the Keycloak server.
+- `VAR_API_CLIENT_SECRET`: This is the secret needed to communicate the Reconmap REST API with the Keycloak server.
+
+## References
+
+- https://github.com/keycloak/keycloak/tree/main/docs/documentation
+- https://www.keycloak.org/docs/latest/server_development/#deploying-themes
+- [FreeMarker Java Template Engine](https://freemarker.apache.org/)
+- https://github.com/keycloak/keycloak/tree/main/themes
+

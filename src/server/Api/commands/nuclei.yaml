@@ -1,0 +1,107 @@
+id: nuclei
+name: Nuclei
+description: Template-based vulnerability scanner from ProjectDiscovery.
+moreInfoUrl: https://github.com/projectdiscovery/nuclei
+tags: [web, vulnerability, scanner, sarif]
+executable: nuclei
+dockerImage: projectdiscovery/nuclei
+targetTypes: [url, domain, hostname, ip]
+deniedArgs: ["-l", "-list", "-resume", "-config", "-o", "-output", "-me", "-markdown-export", "-je", "-json-export", "-jle", "-jsonl-export", "-iserver", "-interactsh-server", "-code", "-file", "-headless", "-sresp", "-store-resp", "-srd", "-store-resp-dir", "-ud", "-update-template-dir"]
+usages:
+  - id: nuclei-recommended
+    description: Run the community templates rated low severity or higher.
+    objectives: [Web scan]
+    phase: vulnerability
+    arguments: "-u {{{URL}}} -severity low,medium,high,critical -rl 50 -se results.sarif -silent -nc"
+    requiredArgs: ["-se", "results.sarif"]
+    output: { capture: file, file: results.sarif, parser: sarif }
+
+  - id: nuclei-cves
+    description: Check for known CVEs in the detected software.
+    objectives: [Web scan]
+    phase: vulnerability
+    arguments: "-u {{{URL}}} -tags cve -rl 50 -se results.sarif -silent -nc"
+    requiredArgs: ["-se", "results.sarif"]
+    output: { capture: file, file: results.sarif, parser: sarif }
+
+  - id: nuclei-misconfigurations
+    description: Look for common misconfigurations (debug pages, open directories, default settings).
+    objectives: [Web scan]
+    phase: vulnerability
+    arguments: "-u {{{URL}}} -tags misconfig -rl 50 -se results.sarif -silent -nc"
+    requiredArgs: ["-se", "results.sarif"]
+    output: { capture: file, file: results.sarif, parser: sarif }
+
+  - id: nuclei-exposures
+    description: Look for exposed files, backups, configuration and logs.
+    objectives: [Web scan]
+    phase: vulnerability
+    arguments: "-u {{{URL}}} -tags exposure -rl 50 -se results.sarif -silent -nc"
+    requiredArgs: ["-se", "results.sarif"]
+    output: { capture: file, file: results.sarif, parser: sarif }
+
+  - id: nuclei-panels
+    description: Find exposed admin and login panels.
+    objectives: [Web scan]
+    phase: enumeration
+    arguments: "-u {{{URL}}} -tags panel -rl 50 -se results.sarif -silent -nc"
+    requiredArgs: ["-se", "results.sarif"]
+    output: { capture: file, file: results.sarif, parser: sarif }
+
+  - id: nuclei-technologies
+    description: Fingerprint the technologies in use.
+    objectives: [Web scan]
+    phase: enumeration
+    arguments: "-u {{{URL}}} -tags tech -rl 50 -se results.sarif -silent -nc"
+    requiredArgs: ["-se", "results.sarif"]
+    output: { capture: file, file: results.sarif, parser: sarif }
+
+  - id: nuclei-takeovers
+    description: Check for subdomain takeover (dangling CNAMEs to unclaimed services).
+    objectives: [Web scan, DNS enumeration]
+    phase: vulnerability
+    arguments: "-u {{{URL}}} -tags takeover -rl 50 -se results.sarif -silent -nc"
+    requiredArgs: ["-se", "results.sarif"]
+    output: { capture: file, file: results.sarif, parser: sarif }
+
+  - id: nuclei-ssl
+    description: Check TLS configuration issues (weak ciphers, expired or self-signed certificates).
+    objectives: [SSL/TLS check]
+    phase: vulnerability
+    arguments: "-u {{{URL}}} -tags ssl -rl 50 -se results.sarif -silent -nc"
+    requiredArgs: ["-se", "results.sarif"]
+    output: { capture: file, file: results.sarif, parser: sarif }
+
+  - id: nuclei-dns
+    description: Check DNS issues (missing CAA, SPF/DMARC problems, dangling records).
+    objectives: [DNS enumeration]
+    phase: vulnerability
+    arguments: "-u {{{Host}}} -tags dns -rl 50 -se results.sarif -silent -nc"
+    requiredArgs: ["-se", "results.sarif"]
+    output: { capture: file, file: results.sarif, parser: sarif }
+
+  - id: nuclei-network
+    description: Run network service templates (exposed databases, unauthenticated services).
+    objectives: [Network scan]
+    phase: vulnerability
+    arguments: "-u {{{Host}}} -tags network -rl 50 -se results.sarif -silent -nc"
+    requiredArgs: ["-se", "results.sarif"]
+    output: { capture: file, file: results.sarif, parser: sarif }
+
+  - id: nuclei-default-logins
+    description: Try default credentials on detected products.
+    objectives: [Web scan]
+    phase: vulnerability
+    intrusive: true
+    arguments: "-u {{{URL}}} -tags default-login -rl 50 -se results.sarif -silent -nc"
+    requiredArgs: ["-se", "results.sarif"]
+    output: { capture: file, file: results.sarif, parser: sarif }
+
+  - id: nuclei-dast
+    description: Fuzz parameters for injections (XSS, SQLi, SSRF...) with DAST templates.
+    objectives: [Web scan]
+    phase: vulnerability
+    intrusive: true
+    arguments: "-u {{{URL}}} -dast -rl 50 -se results.sarif -silent -nc"
+    requiredArgs: ["-se", "results.sarif"]
+    output: { capture: file, file: results.sarif, parser: sarif }

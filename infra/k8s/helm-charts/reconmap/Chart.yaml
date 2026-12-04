@@ -1,0 +1,14 @@
+apiVersion: v2
+name: reconmap
+description: Helm chart for the Reconmap pentesting management platform (dashboard, API, Keycloak, OPA and their datastores).
+type: application
+version: 2.0.0
+# Tag used for every ghcr.io/reconmap/* image unless overridden in values.
+appVersion: "latest"
+kubeVersion: ">=1.34.0-0"
+home: https://reconmap.com
+sources:
+  - https://github.com/reconmap/reconmap
+keywords:
+  - pentesting
+  - security

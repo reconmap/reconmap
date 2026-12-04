@@ -1,0 +1,16 @@
+id: enum4linux-ng
+name: enum4linux-ng
+description: Enumerates information from Windows and Samba hosts (shares, users, policies) over SMB and RPC.
+moreInfoUrl: https://github.com/cddmp/enum4linux-ng
+tags: [smb, windows, enumeration, network]
+executable: enum4linux-ng
+targetTypes: [hostname, ip]
+deniedArgs: ["-oA", "-oY", "-u", "-p", "-w"]
+usages:
+  - id: enum4linux-ng-anonymous
+    description: Run all simple SMB/RPC checks with a null session.
+    objectives: [Network scan]
+    phase: enumeration
+    arguments: "-A -oJ enum4linux-output {{{Host}}}"
+    requiredArgs: ["-oJ", "enum4linux-output"]
+    output: { capture: file, file: enum4linux-output.json, parser: genericLlm }

@@ -1,0 +1,12 @@
+# The runner image (runner/Dockerfile) only needs runner/ and shared-lib/.
+# Everything else in this directory is excluded from the build context.
+api
+dashboard
+cli
+
+# Local build artifacts and logs
+**/*.log
+**/*.out
+**/*-sbom.spdx.json
+**/.idea
+**/.vscode

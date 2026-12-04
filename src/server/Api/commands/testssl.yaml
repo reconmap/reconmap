@@ -1,0 +1,66 @@
+id: testssl
+name: Testssl
+description: Checks a server's service on any port for supported TLS/SSL ciphers and protocols, and for cryptographic flaws.
+moreInfoUrl: https://github.com/testssl/testssl.sh
+tags: [ssl, tls, scanner]
+executable: testssl
+dockerImage: drwetter/testssl.sh
+targetTypes: [url, domain, hostname, ip]
+deniedArgs: ["--file", "-iL", "--input-file", "--logfile", "--csvfile", "--htmlfile", "--outfile", "--jsonfile-pretty", "--add-ca", "--openssl", "--proxy", "--mx"]
+usages:
+  - id: testssl-scan
+    description: Full SSL/TLS check (protocols, ciphers, certificate, headers and known vulnerabilities).
+    objectives: [SSL/TLS check, Web scan]
+    phase: vulnerability
+    default: true
+    arguments: "--jsonfile testssl-output.json {{{Target}}}"
+    requiredArgs: ["--jsonfile", "testssl-output.json"]
+    output: { capture: file, file: testssl-output.json, parser: testssl }
+
+  - id: testssl-protocols
+    description: Only check which SSL/TLS protocol versions are offered (fast).
+    objectives: [SSL/TLS check]
+    phase: enumeration
+    arguments: "--protocols --jsonfile testssl-output.json {{{Target}}}"
+    requiredArgs: ["--jsonfile", "testssl-output.json"]
+    output: { capture: file, file: testssl-output.json, parser: testssl }
+
+  - id: testssl-vulnerabilities
+    description: Only test for known TLS vulnerabilities (Heartbleed, ROBOT, POODLE, Sweet32...).
+    objectives: [SSL/TLS check]
+    phase: vulnerability
+    arguments: "--vulnerable --jsonfile testssl-output.json {{{Target}}}"
+    requiredArgs: ["--jsonfile", "testssl-output.json"]
+    output: { capture: file, file: testssl-output.json, parser: testssl }
+
+  - id: testssl-certificate
+    description: Check the certificate chain, validity, key size and server defaults.
+    objectives: [SSL/TLS check]
+    phase: enumeration
+    arguments: "--server-defaults --jsonfile testssl-output.json {{{Target}}}"
+    requiredArgs: ["--jsonfile", "testssl-output.json"]
+    output: { capture: file, file: testssl-output.json, parser: testssl }
+
+  - id: testssl-ciphers
+    description: Check cipher categories and forward secrecy support.
+    objectives: [SSL/TLS check]
+    phase: enumeration
+    arguments: "--cipher-per-proto --fs --jsonfile testssl-output.json {{{Target}}}"
+    requiredArgs: ["--jsonfile", "testssl-output.json"]
+    output: { capture: file, file: testssl-output.json, parser: testssl }
+
+  - id: testssl-headers
+    description: Check HTTP security headers sent over TLS (HSTS, HPKP, cookies, banners).
+    objectives: [SSL/TLS check, Web scan]
+    phase: enumeration
+    arguments: "--headers --jsonfile testssl-output.json {{{Target}}}"
+    requiredArgs: ["--jsonfile", "testssl-output.json"]
+    output: { capture: file, file: testssl-output.json, parser: testssl }
+
+  - id: testssl-smtp-starttls
+    description: Check the TLS configuration of the mail server's STARTTLS on port 25.
+    objectives: [SSL/TLS check, Network scan]
+    phase: vulnerability
+    arguments: "--starttls smtp --jsonfile testssl-output.json {{{Host}}}:25"
+    requiredArgs: ["--jsonfile", "testssl-output.json"]
+    output: { capture: file, file: testssl-output.json, parser: testssl }

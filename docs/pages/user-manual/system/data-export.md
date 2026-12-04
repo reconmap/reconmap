@@ -6,17 +6,16 @@ grand_parent: User manual
 
 This **System data** page allows you to export data to use between multiple Reconmap instances or to be processed by external scripts and systems.
 
-![System data export screenshot](/images/screenshots/data-export.png)
+![Data export view](/images/screenshots/export-data.png)
 
 The export data functionality allows you to export Reconmap data to JSON. The exportable data are:
 
 - Clients
 - Commands
-- Documents and notes
-- Projects and templates (including associated data such as targets)
+- Projects and templates (including associated data such as assets)
 - Tasks
 - Users
-- Vulnerabilities
+- Findings
 
 An extract of an JSON export can be see below:
 

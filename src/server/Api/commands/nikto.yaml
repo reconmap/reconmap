@@ -1,0 +1,24 @@
+id: nikto
+name: Nikto
+description: Web server scanner for dangerous files, outdated software and server misconfigurations.
+moreInfoUrl: https://github.com/sullo/nikto
+tags: [web, vulnerability, scanner]
+executable: nikto
+targetTypes: [url, domain, hostname, ip]
+deniedArgs: ["-config", "-dbcheck", "-update", "-Save", "-useproxy", "-id", "-mutate"]
+usages:
+  - id: nikto-scan
+    description: Full Nikto scan of the web server.
+    objectives: [Web scan]
+    phase: vulnerability
+    arguments: "-h {{{URL}}} -Format json -o nikto-output.json -nointeractive -maxtime 30m"
+    requiredArgs: ["-Format", "json"]
+    output: { capture: file, file: nikto-output.json, parser: genericLlm }
+
+  - id: nikto-misconfig
+    description: Only check interesting files, misconfigurations and information disclosure (faster).
+    objectives: [Web scan]
+    phase: vulnerability
+    arguments: "-h {{{URL}}} -Tuning 23b -Format json -o nikto-output.json -nointeractive -maxtime 15m"
+    requiredArgs: ["-Format", "json"]
+    output: { capture: file, file: nikto-output.json, parser: genericLlm }

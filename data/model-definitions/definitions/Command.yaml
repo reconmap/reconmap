@@ -1,0 +1,26 @@
+type: object
+properties:
+  id:
+    type: integer
+    nullable: true
+  created_by_id:
+    type: integer
+  created_at:
+    type: string
+  updated_at:
+    type: string
+    nullable: true
+  name:
+    type: string
+  description:
+    type: string
+    nullable: true
+  more_info_url:
+    type: string
+    nullable: true
+  tags:
+    nullable: true
+required:
+- created_by_id
+- created_at
+- name

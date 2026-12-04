@@ -1,0 +1,24 @@
+type: object
+properties:
+  id:
+    type: integer
+    nullable: true
+  created_by_id:
+    type: integer
+  created_at:
+    type: string
+  updated_at:
+    type: string
+    nullable: true
+  command_id:
+    type: integer
+    nullable: true
+  argument_values:
+    type: string
+    nullable: true
+  cron_expression:
+    type: string
+required:
+- created_by_id
+- created_at
+- cron_expression

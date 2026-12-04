@@ -1,0 +1,32 @@
+id: dnsrecon
+name: DNSRecon
+description: DNS enumeration script (records, zone transfers, brute force, SRV records).
+moreInfoUrl: https://github.com/darkoperator/dnsrecon
+tags: [dns, enumeration]
+executable: dnsrecon
+targetTypes: [domain]
+deniedArgs: ["-n", "--name_server", "-x", "--xml", "-c", "--csv", "--db", "--lifetime"]
+usages:
+  - id: dnsrecon-standard
+    description: Standard enumeration (SOA, NS, A, AAAA, MX, SRV, SPF/TXT) and zone transfer test on every name server.
+    objectives: [DNS enumeration]
+    phase: recon
+    arguments: "-d {{{Domain}}} -t std -a -j dnsrecon-output.json"
+    requiredArgs: ["-j", "dnsrecon-output.json"]
+    output: { capture: file, file: dnsrecon-output.json, parser: genericLlm }
+
+  - id: dnsrecon-axfr
+    description: Only test the name servers for zone transfers (AXFR).
+    objectives: [DNS enumeration]
+    phase: enumeration
+    arguments: "-d {{{Domain}}} -t axfr -j dnsrecon-output.json"
+    requiredArgs: ["-j", "dnsrecon-output.json"]
+    output: { capture: file, file: dnsrecon-output.json, parser: genericLlm }
+
+  - id: dnsrecon-srv
+    description: Enumerate common SRV records (LDAP, Kerberos, SIP, XMPP...) to find internal services.
+    objectives: [DNS enumeration]
+    phase: enumeration
+    arguments: "-d {{{Domain}}} -t srv -j dnsrecon-output.json"
+    requiredArgs: ["-j", "dnsrecon-output.json"]
+    output: { capture: file, file: dnsrecon-output.json, parser: genericLlm }

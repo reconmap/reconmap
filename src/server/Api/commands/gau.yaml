@@ -1,0 +1,15 @@
+id: gau
+name: gau (GetAllUrls)
+description: Fetches known URLs from the Wayback Machine, Common Crawl, OTX and URLScan.
+moreInfoUrl: https://github.com/lc/gau
+tags: [web, osint, passive]
+executable: gau
+targetTypes: [url, domain, hostname]
+deniedArgs: ["--o", "--config"]
+usages:
+  - id: gau-urls
+    description: List historical URLs of the domain and its subdomains (no traffic to the target).
+    objectives: [Web scan]
+    phase: recon
+    arguments: "--subs --blacklist png,jpg,jpeg,gif,svg,css,woff,woff2,ttf,ico {{{Domain}}}"
+    output: { capture: stdout, parser: genericLlm }

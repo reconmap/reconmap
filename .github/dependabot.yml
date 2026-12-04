@@ -4,18 +4,31 @@
 version: 2
 updates:
   - package-ecosystem: "gomod"
-    directory: "/cli/shared-lib"
+    directory: "/src/shared-lib"
     schedule:
       interval: "weekly"
   - package-ecosystem: "gomod"
-    directory: "/cli/runner"
+    directory: "/src/cli"
     schedule:
       interval: "weekly"
   - package-ecosystem: "gomod"
-    directory: "/cli/agent"
+    directory: "/src/runner"
     schedule:
       interval: "weekly"
+
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
-      interval: "daily"
+      interval: "weekly"
+
+  - package-ecosystem: "npm"
+    directory: "/src/dashboard"
+    schedule:
+      interval: "weekly"
+
+  - package-ecosystem: "dotnet-sdk"
+    directory: "/src/server"
+    schedule:
+      interval: "weekly"
+      day: "wednesday"
+

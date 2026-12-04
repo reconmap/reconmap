@@ -1,0 +1,71 @@
+{
+  "name": "@reconmap/app",
+  "type": "module",
+  "dependencies": {
+    "@fortawesome/fontawesome-free": "^7.3.1",
+    "@tanstack/react-query": "^5.108.4",
+    "@xterm/addon-fit": "^0.11.0",
+    "@xterm/xterm": "^6.0.0",
+    "bulma": "^1.0.4",
+    "cronstrue": "^3.54.0",
+    "i18next": "^27.2.10",
+    "i18next-browser-languagedetector": "^8.3.1",
+    "oidc-client-ts": "^3.5.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-i18next": "^18.0.3",
+    "react-markdown": "^10.1.0",
+    "react-oidc-context": "^3.3.1",
+    "react-router": "^8.5.3",
+    "recharts": "^3.11.3",
+    "remark-gfm": "^4.0.1",
+    "ua-parser-js": "^2.0.10"
+  },
+  "devDependencies": {
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.13",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "@vitest/coverage-v8": "^5.1",
+    "husky": "^9.1.7",
+    "jsdom": "^31.0.1",
+    "knip": "^6.49.0",
+    "oxlint": "^1.96.0",
+    "stylelint": "^18.1.0",
+    "stylelint-config-recommended": "^19.1.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.0",
+    "vitest": "^5.1"
+  },
+  "overrides": {
+    "typescript": "$typescript",
+    "@babel/plugin-transform-runtime": "^7.29.0"
+  },
+  "scripts": {
+    "lint": "oxlint src",
+    "start": "PORT=5500 BROWSER=none vite",
+    "build": "tsc && vite build",
+    "test": "vitest run",
+    "test:watch": "vitest watch",
+    "test:coverage": "vitest run --coverage",
+    "serve": "vite preview",
+    "knip": "knip",
+    "prepare": "husky || true"
+  },
+  "browserslist": {
+    "production": [
+      "last 2 chrome versions",
+      "last 2 firefox versions",
+      "last 2 safari versions"
+    ],
+    "development": [
+      "last 1 chrome version",
+      "last 1 firefox version",
+      "last 1 safari version"
+    ]
+  }
+}

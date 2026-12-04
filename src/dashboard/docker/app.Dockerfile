@@ -1,0 +1,43 @@
+FROM reconmap/dashboard:dev AS builder
+
+WORKDIR /home/node
+USER node
+
+ARG RECONMAP_APP_GIT_COMMIT_HASH
+ENV VITE_GIT_COMMIT_HASH=${RECONMAP_APP_GIT_COMMIT_HASH}
+# ENV NODE_ENV=production
+
+COPY --chown=node:node package.json package-lock.json tsconfig.json vite.config.js index.html ./app/
+COPY --chown=node:node src ./app/src
+COPY --chown=node:node public ./app/public
+
+WORKDIR /home/node/app
+RUN npm ci && \
+    npm run build
+
+FROM nginx:stable
+
+LABEL org.opencontainers.image.vendor="Netfoe" \
+    org.opencontainers.image.authors="Santiago Lizardo" \
+    org.opencontainers.image.title="Reconmap Dashboard" \
+    org.opencontainers.image.description="Web dashboard (React) for Reconmap, served by nginx" \
+    org.opencontainers.image.licenses="MIT" \
+    org.opencontainers.image.url="https://reconmap.com" \
+    org.opencontainers.image.source="https://github.com/reconmap/reconmap/tree/main/src/dashboard" \
+    org.opencontainers.image.documentation="https://reconmap.com"
+
+RUN sed -i '/^user\s\+/d' /etc/nginx/nginx.conf
+
+RUN mkdir -p /var/cache/nginx && \
+    chown -R nginx:nginx /var/cache/nginx
+RUN touch /run/nginx.pid && \
+    chown nginx:nginx /run/nginx.pid
+
+COPY docker/nginx/conf.d/default.conf /etc/nginx/conf.d/
+
+COPY --from=builder --chown=nginx:nginx /home/node/app/build /usr/share/nginx/html
+
+EXPOSE 5500
+
+USER nginx
+CMD ["nginx", "-g", "daemon off;"]

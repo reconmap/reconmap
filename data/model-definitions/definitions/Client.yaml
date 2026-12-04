@@ -1,0 +1,36 @@
+type: object
+properties:
+  id:
+    type: integer
+    nullable: true
+  created_at:
+    type: string
+  updated_at:
+    type: string
+    nullable: true
+  created_by_id:
+    type: integer
+  type:
+    type: string
+    enum:
+    - service_provider
+    - client
+  name:
+    type: string
+  address:
+    type: string
+    nullable: true
+  url:
+    type: string
+    nullable: true
+  logo_attachment_id:
+    type: integer
+    nullable: true
+  small_logo_attachment_id:
+    type: integer
+    nullable: true
+required:
+- created_at
+- created_by_id
+- type
+- name

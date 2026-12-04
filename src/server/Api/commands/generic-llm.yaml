@@ -1,0 +1,13 @@
+# Not a scanner: lets any text output be parsed by the configured AI provider.
+# It has no target types and no objectives, so scans never pick it; use it from scheduled commands or imports.
+id: generic-llm
+name: Generic LLM Parser
+description: Runs a custom command output and parses the results using a Large Language Model.
+tags: [llm, parser, ai]
+executable: echo
+targetTypes: []
+usages:
+  - id: generic-llm-parse
+    description: Generic LLM Parser.
+    arguments: "{{{Input}}}"
+    output: { capture: stdout, parser: genericLlm }

@@ -1,0 +1,15 @@
+id: sslscan
+name: sslscan
+description: Lists the SSL/TLS protocols and ciphers a service supports.
+moreInfoUrl: https://github.com/rbsec/sslscan
+tags: [ssl, tls, scanner]
+executable: sslscan
+targetTypes: [url, domain, hostname, ip]
+deniedArgs: ["--targets", "--certs", "--pk", "--pkpass"]
+usages:
+  - id: sslscan-scan
+    description: List protocols, ciphers, key exchange groups and certificate details.
+    objectives: [SSL/TLS check]
+    phase: enumeration
+    arguments: "--no-colour --show-certificate --xml=sslscan-output.xml {{{Host}}}"
+    output: { capture: file, file: sslscan-output.xml, parser: genericLlm }

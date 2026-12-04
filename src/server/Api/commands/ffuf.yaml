@@ -1,0 +1,48 @@
+id: ffuf
+name: ffuf
+description: Fast web fuzzer for content, virtual host and parameter discovery.
+moreInfoUrl: https://github.com/ffuf/ffuf
+tags: [web, fuzzing, content-discovery]
+executable: ffuf
+targetTypes: [url, domain, hostname]
+deniedArgs: ["-config", "-input-cmd", "-request", "-x", "-replay-proxy", "-od", "-debug-log", "-d", "-X"]
+usages:
+  - id: ffuf-common-paths
+    description: Discover common files and directories (about 4,700 words), rate limited.
+    objectives: [Web scan]
+    phase: enumeration
+    arguments: "-u {{{URL}}}/FUZZ -w /usr/share/seclists/Discovery/Web-Content/common.txt -mc 200,204,301,302,307,401,403 -ac -rate 50 -of json -o ffuf-output.json -s"
+    requiredArgs: ["-of", "json"]
+    output: { capture: file, file: ffuf-output.json, parser: genericLlm }
+
+  - id: ffuf-directories-medium
+    description: Discover directories with a larger wordlist (about 30,000 words), rate limited.
+    objectives: [Web scan]
+    phase: enumeration
+    arguments: "-u {{{URL}}}/FUZZ -w /usr/share/seclists/Discovery/Web-Content/raft-medium-directories.txt -mc 200,204,301,302,307,401,403 -ac -rate 100 -of json -o ffuf-output.json -s"
+    requiredArgs: ["-of", "json"]
+    output: { capture: file, file: ffuf-output.json, parser: genericLlm }
+
+  - id: ffuf-backup-files
+    description: Look for backup and leftover files (.bak, .old, .zip, .sql...) of common names.
+    objectives: [Web scan]
+    phase: vulnerability
+    arguments: "-u {{{URL}}}/FUZZ -w /usr/share/seclists/Discovery/Web-Content/common.txt -e .bak,.old,.orig,.zip,.tar.gz,.sql,.swp -mc 200 -ac -rate 50 -of json -o ffuf-output.json -s"
+    requiredArgs: ["-of", "json"]
+    output: { capture: file, file: ffuf-output.json, parser: genericLlm }
+
+  - id: ffuf-vhosts
+    description: Discover virtual hosts served by the same server by fuzzing the Host header.
+    objectives: [Web scan, DNS enumeration]
+    phase: enumeration
+    arguments: "-u {{{URL}}} -H \"Host: FUZZ.{{{Domain}}}\" -w /usr/share/seclists/Discovery/DNS/subdomains-top1million-5000.txt -ac -rate 50 -of json -o ffuf-output.json -s"
+    requiredArgs: ["-of", "json"]
+    output: { capture: file, file: ffuf-output.json, parser: genericLlm }
+
+  - id: ffuf-api-endpoints
+    description: Discover API endpoints from a list of common API paths.
+    objectives: [Web scan]
+    phase: enumeration
+    arguments: "-u {{{URL}}}/FUZZ -w /usr/share/seclists/Discovery/Web-Content/api/api-endpoints.txt -mc 200,204,301,302,307,401,403,405 -ac -rate 50 -of json -o ffuf-output.json -s"
+    requiredArgs: ["-of", "json"]
+    output: { capture: file, file: ffuf-output.json, parser: genericLlm }

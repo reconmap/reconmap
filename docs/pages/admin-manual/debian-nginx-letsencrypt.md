@@ -89,6 +89,10 @@ server {
     server_tokens off;
     server_name api.YOUR-SECURITY-COMPANY-DOMAIN.com;
 
+    # nginx rejects request bodies over 1m by default. Keep this at least as large as
+    # Storage:Uploads:MaxFileSizeBytes x MaxFilesPerRequest (20MB x 10 by default); see "Attachment limits".
+    client_max_body_size 201m;
+
     location / {
         proxy_pass http://127.0.0.1:5510;
         proxy_set_header    X-Forwarded-Host   $host;
@@ -119,8 +123,6 @@ sudo certbot -d "YOUR-SECURITY-COMPANY-DOMAIN.com,auth.YOUR-SECURITY-COMPANY-DOM
 ```shell
 mkdir reconmap && cd reconmap
 
-mkdir -p data/attachments && chmod ug+w data/attachments/
-
 mkdir -p logs && chmod ug+w logs
 
 wget https://raw.githubusercontent.com/reconmap/reconmap/master/compose.yaml
@@ -133,14 +135,14 @@ wget https://raw.githubusercontent.com/reconmap/reconmap/master/config-ui.json
 
 Changes to `compose.yaml`:
 
-- Change default MySQL and Redis passwords.
+- Change default PostgreSQL and Redis passwords.
 
 Changes to `config-api.json`:
 
 - Change all values under the `jwt` key.
 - Change the `allowedOrigins` array under the `cors` key.
 - Change the SMTP settings to match your SMTP settings.
-- Change the database settings to match what you have put on the MySQL section on the `compose.yaml` file.
+- Change the database settings to match what you have put on the PostgreSQL section on the `compose.yaml` file.
 
 Changes to `config-ui.json`:
 

@@ -1,0 +1,26 @@
+type: object
+properties:
+  id:
+    type: string
+    format: uuid
+    nullable: true
+  project_id:
+    type: string
+    format: uuid
+    nullable: true
+  created_by_id:
+    type: integer
+  created_at:
+    type: string
+  is_template:
+    type: boolean
+    default: false
+  version_name:
+    type: string
+  version_description:
+    type: string
+required:
+- created_by_id
+- created_at
+- version_name
+- version_description

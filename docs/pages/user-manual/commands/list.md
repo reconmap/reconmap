@@ -4,8 +4,32 @@ parent: Commands
 grand_parent: User manual
 ---
 
-The commands page allows the pentester to save command line commands and their arguments for future use and automation. The user can save arbitrary commands as well as those based in Docker containers.
+The tools Reconmap can run are defined in the [command catalog](catalog.md): YAML files with about 140 usage examples for 50 tools, covering network, DNS, web, TLS, code, secrets, dependency and infrastructure-as-code testing. Output parsers are defined in code.
 
-![Tasks](/images/screenshots/pentesting-commands.png)
+### Automatic Scan Planning & Tool Chaining
 
-The commands saved through the Web interface can be invoked from the CLI to speed things up when working on the terminal.
+Instead of manually picking which security tools to run, the **Scans** page now features an intelligent, target-centric scan planning workflow:
+
+1. **Enter Target**: Specify a target URL, domain, IP, hostname, or code repository. If a URL target is specified, Reconmap automatically adds/ensures it as a target/asset in the selected project.
+2. **Objective**: Choose a scan goal. Each objective only uses catalog examples that list it and whose tool supports the target type (for example Subfinder only for domains, code scanners only for code repositories):
+    - *Full reconnaissance*: every applicable example.
+    - *Web scan*, *Network scan*, *DNS enumeration* and *SSL/TLS check* for URLs, domains, hostnames and IPs.
+    - *Code audit*, *Secrets scan*, *Dependency audit* and *IaC audit* for code repositories.
+   Without AI, a scan runs the default example of each matching tool: for example Nmap, shcheck and testssl for a *Web scan*; Bandit, Gitleaks, Gosec, Semgrep, Snyk, Syft and Trivy for a *Code audit*. Repository targets (`git@...` or `https://....git`) are attached to the project as [code repositories](../projects/repositories.md) and scanned in a fresh clone on the runner.
+   If no tool supports the chosen objective for the target type, the scan is not started and the reason is shown.
+3. **AI-Powered Recommendation**: If an AI provider is configured under **System → AI Settings**, Reconmap asks the LLM to choose and order examples from the catalog, up to 12. The LLM may adapt an example's arguments to the target (for example fewer ports or other Nuclei tags). Adapted arguments are only used if they pass the [guardrails](catalog.md#ai-adapted-arguments), and are then marked **Adapted by AI**; otherwise the example's own arguments are used. Tools that are not in the catalog, do not apply to the target or are intrusive are discarded, and if nothing valid is left the rule-based plan is used instead.
+4. **Tracked job execution**: Starting the scan creates a *scan* and opens its page. The scan is stored on the server and continues if you close the page or navigate away: open **Scan history** (or the **Recent scans** list on **Run scan**) at any time to see running and past scans. Tasks are also visible, until they run, in **View scheduled scans**.
+5. **Workflow**: The scan page draws the scan as a workflow graph that updates while you watch. A scan goes through four stages, from left to right:
+    - **Run tools**: one node per tool, with the exact command line, its rationale, how long it ran, and the error when it fails. The runner runs the tools and uploads their output.
+    - **Parse results**: one node per tool. Reconmap parses the tool's output into the project's assets and findings (see [command result processing](command-result-processing.md)) and shows how many *new* assets and findings it added. Assets that already existed and duplicates of open findings are not counted. A parse is *Skipped* when its tool failed or produced no output to parse.
+    - **Aggregate**: once every tool has finished and every output has been parsed, the new assets and findings of all parsers are totalled. It is *Skipped* when nothing was parsed.
+    - **Report**: a project report is then generated automatically from the oldest report template (the default Word template unless it was deleted) and listed under **Reports**, named *Scan #&lt;id&gt;*. It is *Skipped*, with the reason, when nothing was parsed or no report template exists.
+
+    Each node shows its status: *Waiting* (an earlier stage has not finished), *Queued*, *Working*, *Done*, *Failed* or *Skipped*. The arrows between nodes are animated while data flows into a stage that is working. The totals are also shown above the graph. The scan itself is *Partially failed* when only some tools failed.
+
+Runners execute the command line stored in the scan task. A command line that still contains an unresolved `{{{placeholder}}}` is never executed; the task is marked as failed instead.
+
+### Command Library Removal
+
+To simplify platform workflows, the manual **Commands Library** CRUD pages and tool dropdown selection options have been completely removed from the user interface. Command definitions and usages are managed in the [command catalog](catalog.md). For uploading external reports manually, the **Import scan** page continues to support optional command selection.
+

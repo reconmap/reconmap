@@ -1,0 +1,27 @@
+id: sqlmap
+name: sqlmap
+description: Automatic SQL injection detection and exploitation tool.
+moreInfoUrl: https://sqlmap.org/
+tags: [web, sqli, injection, exploitation]
+executable: sqlmap
+targetTypes: [url]
+# Detection only: nothing that dumps data, opens shells or touches the file system.
+deniedArgs: ["--dump", "--dump-all", "--os-shell", "--os-pwn", "--os-cmd", "--sql-shell", "--sql-query", "--file-read", "--file-write", "--file-dest", "--reg-read", "--reg-add", "--reg-del", "--passwords", "--priv-esc", "-r", "-l", "-m", "-c", "--eval", "--tamper", "--proxy", "--output-dir", "--purge"]
+usages:
+  - id: sqlmap-url
+    description: Test the URL's parameters for SQL injection (level 1, risk 1, detection only).
+    objectives: [Web scan]
+    phase: vulnerability
+    intrusive: true
+    arguments: "-u {{{URL}}} --batch --level 1 --risk 1 --smart --disable-coloring"
+    requiredArgs: ["--batch"]
+    output: { capture: stdout, parser: genericLlm }
+
+  - id: sqlmap-forms
+    description: Crawl one level and test the forms found for SQL injection (detection only).
+    objectives: [Web scan]
+    phase: vulnerability
+    intrusive: true
+    arguments: "-u {{{URL}}} --batch --forms --crawl=1 --level 1 --risk 1 --smart --disable-coloring"
+    requiredArgs: ["--batch"]
+    output: { capture: stdout, parser: genericLlm }

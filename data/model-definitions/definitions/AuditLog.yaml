@@ -1,0 +1,26 @@
+type: object
+properties:
+  id:
+    type: integer
+    nullable: true
+  created_at:
+    type: string
+  created_by_id:
+    type: integer
+    nullable: true
+  user_agent:
+    type: string
+    nullable: true
+  client_ip:
+    type: string
+  action:
+    type: string
+  object:
+    type: string
+  context:
+    nullable: true
+required:
+- created_at
+- client_ip
+- action
+- object

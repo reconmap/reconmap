@@ -1,0 +1,16 @@
+id: wafw00f
+name: WAFW00F
+description: Identifies and fingerprints web application firewalls.
+moreInfoUrl: https://github.com/EnableSecurity/wafw00f
+tags: [web, waf, fingerprint]
+executable: wafw00f
+targetTypes: [url, domain, hostname]
+deniedArgs: ["-i", "--input-file", "-p", "--proxy", "-H", "--headers"]
+usages:
+  - id: wafw00f-detect
+    description: Detect which WAF, if any, protects the site.
+    objectives: [Web scan]
+    phase: discovery
+    arguments: "-a -f json -o wafw00f-output.json {{{URL}}}"
+    requiredArgs: ["-f", "json"]
+    output: { capture: file, file: wafw00f-output.json, parser: genericLlm }

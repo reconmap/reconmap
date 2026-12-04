@@ -3,9 +3,13 @@ title: Screenshots
 nav_order: 1
 ---
 
-### Vulnerabilities
+### Dashboard
 
-![Vulnerabilities view](/images/screenshots/vulnerabilities.png)
+![Dashboard view](/images/screenshots/dashboard-stats.png)
+
+### Findings
+
+![Findings view](/images/screenshots/findings.png)
 
 ### Tasks
 
@@ -25,6 +29,6 @@ nav_order: 1
 
 ### Integrations
 
-![Integrations](/images/screenshots/integrations.png)
+![Integrations view](/images/screenshots/integrations.png)
 
-There are many more screenshots in the [user manual](/user-manual/).
+

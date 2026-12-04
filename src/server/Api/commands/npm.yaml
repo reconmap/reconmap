@@ -1,0 +1,24 @@
+id: npm
+name: npm audit
+description: Reports known vulnerabilities in a Node.js project's dependencies.
+moreInfoUrl: https://docs.npmjs.com/cli/commands/npm-audit
+tags: [sca, javascript, node, vulnerability]
+executable: npm
+targetTypes: [code_repo]
+deniedArgs: ["fix", "install", "ci", "run", "exec", "publish", "--registry", "--userconfig", "--globalconfig", "--prefix"]
+usages:
+  - id: npm-audit
+    description: Audit package-lock.json for vulnerable dependencies (production and development).
+    objectives: [Dependency audit]
+    phase: analysis
+    arguments: "audit --json --package-lock-only --audit-level=none"
+    requiredArgs: ["audit", "--json"]
+    output: { capture: stdout, parser: genericLlm }
+
+  - id: npm-audit-production
+    description: Audit only production dependencies.
+    objectives: [Dependency audit]
+    phase: analysis
+    arguments: "audit --json --package-lock-only --omit=dev --audit-level=none"
+    requiredArgs: ["audit", "--json"]
+    output: { capture: stdout, parser: genericLlm }

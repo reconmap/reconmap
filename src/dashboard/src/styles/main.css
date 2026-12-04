@@ -1,0 +1,190 @@
+@import "bulma/css/bulma.min.css";
+
+@import "@fortawesome/fontawesome-free/css/all.min.css";
+
+:root {
+    /*spacing*/
+    --space: 0.9rem;
+
+    --margin: calc(var(--space) / 2);
+    --padding: var(--space);
+
+    --color-accent-1: #3b82f6;
+    /* Blue */
+    --color-accent-2: #10b981;
+    /* Emerald */
+    --color-accent-3: #f59e0b;
+    /* Amber */
+    --color-accent-4: #ef4444;
+    /* Red */
+    --color-accent-5: #8b5cf6;
+    /* Violet */
+    --color-accent-6: #ec4899;
+    /* Pink */
+    --color-accent-7: #14b8a6;
+    /* Teal */
+    --color-accent-8: #f97316;
+    /* Orange */
+}
+
+body {
+    padding: 1rem;
+}
+
+/* Buttons that replace anchors, styled to match Bulma's .tabs and .navbar-link links */
+button.navbar-link {
+    border: none;
+    font: inherit;
+    text-align: left;
+    width: 100%;
+}
+
+.tabs button {
+    align-items: center;
+    background: none;
+    border-top: none;
+    border-left: none;
+    border-right: none;
+    border-bottom-color: var(--bulma-tabs-border-bottom-color);
+    border-bottom-style: var(--bulma-tabs-border-bottom-style);
+    border-bottom-width: var(--bulma-tabs-border-bottom-width);
+    color: var(--bulma-tabs-link-color);
+    cursor: pointer;
+    display: flex;
+    font: inherit;
+    justify-content: center;
+    margin-bottom: calc(-1 * var(--bulma-tabs-border-bottom-width));
+    padding: var(--bulma-tabs-link-padding);
+    vertical-align: top;
+}
+
+.tabs button:hover {
+    border-bottom-color: var(--bulma-tabs-link-hover-border-bottom-color);
+    color: var(--bulma-tabs-link-hover-color);
+}
+
+.tabs.is-toggle button {
+    border-color: var(--bulma-tabs-toggle-link-border-color);
+    border-style: var(--bulma-tabs-toggle-link-border-style);
+    border-width: var(--bulma-tabs-toggle-link-border-width);
+    margin-bottom: 0;
+    position: relative;
+}
+
+.tabs li.is-active button {
+    border-bottom-color: var(--bulma-tabs-link-active-border-bottom-color);
+    color: var(--bulma-tabs-link-active-color);
+}
+
+.tabs.is-toggle button:hover {
+    background-color: var(--bulma-tabs-toggle-link-hover-background-color);
+    border-color: var(--bulma-tabs-toggle-link-hover-border-color);
+    z-index: 2;
+}
+
+.tabs.is-toggle li + li {
+    margin-inline-start: calc(-1 * var(--bulma-tabs-toggle-link-border-width));
+}
+
+.tabs.is-toggle li:first-child button {
+    border-start-start-radius: var(--bulma-tabs-toggle-link-radius);
+    border-end-start-radius: var(--bulma-tabs-toggle-link-radius);
+}
+
+.tabs.is-toggle li:last-child button {
+    border-start-end-radius: var(--bulma-tabs-toggle-link-radius);
+    border-end-end-radius: var(--bulma-tabs-toggle-link-radius);
+}
+
+.tabs.is-toggle li.is-active button {
+    background-color: var(--bulma-tabs-toggle-link-active-background-color);
+    border-color: var(--bulma-tabs-toggle-link-active-border-color);
+    color: var(--bulma-tabs-toggle-link-active-color);
+    z-index: 1;
+}
+
+.tabs.is-toggle ul {
+    border-bottom: none;
+}
+
+.heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: calc(var(--padding) / 2);
+
+    .buttons {
+        margin-bottom: 0;
+    }
+}
+
+fieldset {
+    legend {
+        font-size: large;
+        padding-top: 0.5rem;
+        margin-bottom: 2rem;
+        font-weight: bold;
+        border-bottom: 2px solid var(--bulma-info);
+        width: 100%;
+    }
+}
+
+details {
+    summary {
+        font-variant: small-caps;
+        font-weight: bold;
+        border-bottom: 1px solid var(--bulma-info);
+        margin-bottom: 1rem;
+    }
+
+    margin-bottom: 15px;
+}
+
+.sidemenu-layout {
+    align-items: flex-start;
+}
+
+.sidemenu-column {
+    transition: max-width 0.2s ease, flex-basis 0.2s ease;
+}
+
+.sidemenu-column.is-collapsed {
+    flex: 0 0 4rem;
+    max-width: 4rem;
+}
+
+.sidemenu-toggle {
+    width: 100%;
+    margin-bottom: 0.75rem;
+    justify-content: flex-start;
+}
+
+.sidemenu-column.is-collapsed .sidemenu-toggle {
+    justify-content: center;
+}
+
+.sidemenu-column.is-collapsed .sidemenu-toggle-label {
+    display: none;
+}
+
+.sidemenu-content-column {
+    min-width: 0;
+}
+
+input[type="checkbox"] {
+    accent-color: var(--bulma-primary);
+    cursor: pointer;
+    height: 1.1em;
+    transition: box-shadow 0.15s ease;
+    width: 1.1em;
+}
+
+input[type="checkbox"]:focus-visible {
+    box-shadow: var(--bulma-focus-shadow-size) var(--bulma-primary);
+    outline: none;
+}
+
+input[type="checkbox"]:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+}

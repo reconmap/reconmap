@@ -1,0 +1,12 @@
+type: object
+properties:
+  id:
+    type: integer
+    nullable: true
+  name:
+    type: string
+  description:
+    type: string
+    nullable: true
+required:
+- name

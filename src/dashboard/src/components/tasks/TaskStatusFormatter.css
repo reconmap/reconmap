@@ -1,0 +1,24 @@
+
+span.task-status-formatter {
+  text-transform: capitalize;
+  align-items: center;
+  display: flex;
+
+  &::before {
+    content: "☐";
+    font-size: 1.4em;
+    font-weight: bold;
+    line-height: 1;
+    margin-right: 5px;
+  }
+
+  img {
+    width: 20px;
+    margin-right: 5px;
+  }
+}
+
+span.task-status-formatter-done::before {
+  content: "☑";
+  color: #31af91;
+}

@@ -1,0 +1,16 @@
+id: dependency-check
+name: OWASP Dependency-Check
+description: Software composition analysis that finds publicly disclosed vulnerabilities in project dependencies.
+moreInfoUrl: https://owasp.org/www-project-dependency-check/
+tags: [sca, vulnerability, sarif]
+executable: dependency-check
+targetTypes: [code_repo]
+deniedArgs: ["--failOnCVSS", "--propertyfile", "--data", "-d", "--connectionString", "--dbPassword", "--dbUser", "--purge", "--suppression"]
+usages:
+  - id: dependency-check-sarif
+    description: Scan the repository's dependencies against the NVD.
+    objectives: [Dependency audit]
+    phase: analysis
+    arguments: "--scan . --format SARIF --out . --project reconmap --noupdate"
+    requiredArgs: ["--format", "SARIF", "--out", "."]
+    output: { capture: file, file: dependency-check-report.sarif, parser: sarif }

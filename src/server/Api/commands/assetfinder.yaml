@@ -1,0 +1,14 @@
+id: assetfinder
+name: assetfinder
+description: Finds domains and subdomains related to a domain from public sources.
+moreInfoUrl: https://github.com/tomnomnom/assetfinder
+tags: [subdomain, dns, osint, passive]
+executable: assetfinder
+targetTypes: [domain]
+usages:
+  - id: assetfinder-subdomains
+    description: List subdomains of the domain from certificate logs and other public sources.
+    objectives: [DNS enumeration]
+    phase: recon
+    arguments: "--subs-only {{{Domain}}}"
+    output: { capture: stdout, parser: genericLlm }

@@ -1,0 +1,25 @@
+id: katana
+name: Katana
+description: Web crawler for endpoint and parameter discovery.
+moreInfoUrl: https://github.com/projectdiscovery/katana
+tags: [web, crawler]
+executable: katana
+dockerImage: projectdiscovery/katana
+targetTypes: [url, domain, hostname]
+deniedArgs: ["-list", "-l", "-o", "-output", "-config", "-sr", "-store-response", "-srd", "-store-response-dir", "-fc", "-form-config"]
+usages:
+  - id: katana-crawl
+    description: Crawl the site three levels deep and list the endpoints found.
+    objectives: [Web scan]
+    phase: enumeration
+    arguments: "-u {{{URL}}} -d 3 -rl 20 -jsonl -silent"
+    requiredArgs: ["-jsonl"]
+    output: { capture: stdout, parser: genericLlm }
+
+  - id: katana-javascript
+    description: Crawl and parse JavaScript files and well-known files (robots.txt, sitemap.xml) for endpoints.
+    objectives: [Web scan]
+    phase: enumeration
+    arguments: "-u {{{URL}}} -d 2 -jc -kf all -rl 20 -jsonl -silent"
+    requiredArgs: ["-jsonl"]
+    output: { capture: stdout, parser: genericLlm }

@@ -1,0 +1,51 @@
+type: object
+properties:
+  id:
+    type: string
+    format: uuid
+    nullable: true
+  project_id:
+    type: string
+    format: uuid
+  created_by_id:
+    type: integer
+  assigned_to_id:
+    type: integer
+    nullable: true
+  created_at:
+    type: string
+  updated_at:
+    type: string
+    nullable: true
+  priority:
+    type: string
+    enum:
+    - highest
+    - high
+    - medium
+    - low
+    - lowest
+  summary:
+    type: string
+  description:
+    type: string
+    nullable: true
+  status:
+    type: string
+    enum:
+    - todo
+    - doing
+    - done
+    default: todo
+  duration_estimate:
+    type: integer
+    nullable: true
+  due_date:
+    type: string
+    nullable: true
+required:
+- project_id
+- created_by_id
+- created_at
+- priority
+- summary

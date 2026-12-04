@@ -1,0 +1,25 @@
+id: naabu
+name: Naabu
+description: Fast port scanner from ProjectDiscovery.
+moreInfoUrl: https://github.com/projectdiscovery/naabu
+tags: [scanner, ports, network]
+executable: naabu
+dockerImage: projectdiscovery/naabu
+targetTypes: [url, domain, hostname, ip]
+deniedArgs: ["-list", "-l", "-exclude-file", "-ef", "-o", "-output", "-config"]
+usages:
+  - id: naabu-top-ports
+    description: Find open ports among the 1000 most common.
+    objectives: [Network scan]
+    phase: discovery
+    arguments: "-host {{{Host}}} -top-ports 1000 -json -silent"
+    requiredArgs: ["-json"]
+    output: { capture: stdout, parser: genericLlm }
+
+  - id: naabu-full
+    description: Find open ports across the full TCP range, rate limited.
+    objectives: [Network scan]
+    phase: discovery
+    arguments: "-host {{{Host}}} -p - -rate 500 -json -silent"
+    requiredArgs: ["-json"]
+    output: { capture: stdout, parser: genericLlm }

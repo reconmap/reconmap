@@ -1,0 +1,27 @@
+type: object
+properties:
+  id:
+    type: integer
+    nullable: true
+  created_at:
+    type: string
+  updated_at:
+    type: string
+    nullable: true
+  name:
+    type: string
+  url:
+    type: string
+  secret:
+    type: string
+    nullable: true
+  is_enabled:
+    type: boolean
+    default: true
+  events:
+    type: string
+required:
+- created_at
+- name
+- url
+- events

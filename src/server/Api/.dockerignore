@@ -1,0 +1,6 @@
+appsettings.Development.json
+.idea
+bin
+obj
+compose.yaml
+*.user

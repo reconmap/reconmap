@@ -1,0 +1,14 @@
+id: waybackurls
+name: waybackurls
+description: Fetches the URLs the Wayback Machine knows for a domain.
+moreInfoUrl: https://github.com/tomnomnom/waybackurls
+tags: [web, osint, passive]
+executable: waybackurls
+targetTypes: [url, domain, hostname]
+usages:
+  - id: waybackurls-urls
+    description: List archived URLs of the domain (no traffic to the target).
+    objectives: [Web scan]
+    phase: recon
+    arguments: "{{{Domain}}}"
+    output: { capture: stdout, parser: genericLlm }

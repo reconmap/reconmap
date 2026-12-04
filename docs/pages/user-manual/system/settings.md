@@ -1,0 +1,47 @@
+---
+title: System settings
+parent: System
+grand_parent: User manual
+---
+
+The **system settings** view allows administrators to configure the Reconmap application.
+
+## Mail Settings
+
+The **mail settings** view allows you to configure the SMTP server used for sending emails (notifications, reports, etc.).
+
+![Mail settings](/images/screenshots/mail-settings.png)
+
+You can specify:
+
+- SMTP server address and port.
+- Authentication credentials (username and password).
+- Encryption type (SSL/TLS).
+- Sender name and email.
+
+## AI Settings
+
+The **AI settings** view allows you to configure the AI features in Reconmap, such as finding summary and remediation advice generation.
+
+![AI settings](/images/screenshots/ai-settings.png)
+
+You can specify:
+
+- **AI Provider**: Select between Ollama (for self-hosted local models), Azure OpenAI, OpenRouter, AnonRouter, Cheaper Inference, LLMTR, cheapaimodel, or WorldRouter.
+- **Provider Settings**:
+  - **Ollama**: Configure the Ollama base URL and Model name (e.g. `llama3.2`).
+  - **Azure OpenAI**: Configure the endpoint URL, API key, and model deployment name.
+  - **OpenRouter**: Configure the API key and preferred model name (e.g. `meta-llama/llama-3.1-70b-instruct`).
+  - **AnonRouter**: Configure the API key and model name. Both are required; there is no default model. Enter the model identifier exactly as the provider lists it — identifiers are case-sensitive and may contain a `provider/model` prefix.
+  - **Cheaper Inference**: Configure the API key and model name (e.g. `gpt-5.4-mini`). Model identifiers are bare, without a `provider/` prefix (e.g. `claude-sonnet-5`, `deepseek-v4-flash`).
+  - **LLMTR**: Configure the API key and model name (e.g. `qwen/qwen3.8-flash`). Model identifiers use the `vendor/model` form (e.g. `anthropic/claude-sonnet-5.5`, `deepseek/deepseek-v4-pro`); the list of models is public at `https://llmtr.com/v1/models`.
+  - **cheapaimodel**: Configure the API key and model name (e.g. `deepseek-v4-1-flash`). Model identifiers are bare, without a `provider/` prefix (e.g. `glm-5.3`, `kimi-k3`).
+  - **WorldRouter**: Configure the API key and model name (e.g. `claude-sonnet-4-6:value-lite`). Model identifiers are bare, without a `provider/` prefix (e.g. `deepseek-v4-flash`, `glm-5.3`); the `:value-lite` suffix selects one of WorldRouter's pricing routes for the same model.
+- **Max output tokens**: Control the maximum response length.
+
+The provider selector and its fields are generated from the API's
+`ai-providers.json` catalog. API keys are encrypted before storage and are
+never returned to the browser; leaving a populated key field blank preserves
+the stored value.
+
+These AI features help you speed up the reporting process by automatically generating descriptions and advice for reported findings.

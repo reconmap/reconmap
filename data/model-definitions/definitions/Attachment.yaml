@@ -1,0 +1,45 @@
+type: object
+properties:
+  id:
+    type: integer
+    nullable: true
+  created_at:
+    type: string
+  created_by_id:
+    type: integer
+  updated_at:
+    type: string
+    nullable: true
+  parent_type:
+    type: string
+    enum:
+    - project
+    - report
+    - command
+    - task
+    - finding
+    - organisation
+    - client
+  parent_id:
+    type: string
+    format: uuid
+  client_file_name:
+    type: string
+  file_name:
+    type: string
+  file_size:
+    type: integer
+  file_mimetype:
+    type: string
+    nullable: true
+  file_hash:
+    type: string
+required:
+- created_at
+- created_by_id
+- parent_type
+- parent_id
+- client_file_name
+- file_name
+- file_size
+- file_hash
