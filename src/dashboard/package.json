@@ -35,7 +35,7 @@
     "jsdom": "^31.0.1",
     "knip": "^6.49.0",
     "oxlint": "^1.96.0",
-    "stylelint": "^18.1.0",
+    "stylelint": "^18.2.0",
     "stylelint-config-recommended": "^19.1.0",
     "typescript": "^7.0.2",
     "vite": "^8.4.0",
