@@ -173,12 +173,10 @@ app.UseStaticFiles();
 app.UseRouting();
 app.UseCors(CorsExtensions.CustomCorsPolicy);
 
-app.MapOpenApi().AllowAnonymous();
+app.UseSwaggerDocumentation();
 
 app.MapHealthChecks("/health", new HealthCheckOptions { ResponseWriter = HealthCheckResponseWriter.WriteAsync })
     .AllowAnonymous();
-
-app.UseSwaggerUI(options => { options.SwaggerEndpoint("/openapi/v1.json", "v1"); });
 
 if (!app.Environment.IsDevelopment())
 {

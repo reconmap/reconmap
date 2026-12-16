@@ -1,0 +1,113 @@
+/* Reconmap branding for the Swagger UI served at /swagger. */
+:root {
+    --rm-ink: #1b202b;
+    --rm-ink-2: #262c3a;
+    --rm-accent: #e56e6a;
+    --rm-accent-dark: #c9524e;
+}
+
+body {
+    background: #f7f8fa;
+}
+
+/* Top bar: Reconmap logo and name instead of the Swagger logo. */
+.swagger-ui .topbar {
+    background: var(--rm-ink);
+    border-bottom: 3px solid var(--rm-accent);
+    padding: 12px 0;
+}
+
+.swagger-ui .topbar .topbar-wrapper .link {
+    gap: 12px;
+}
+
+.swagger-ui .topbar .topbar-wrapper .link svg {
+    display: none;
+}
+
+.swagger-ui .topbar .topbar-wrapper .link::before {
+    content: "";
+    width: 34px;
+    height: 34px;
+    background: url("/swagger-ui/logo.svg") center / contain no-repeat;
+}
+
+.swagger-ui .topbar .topbar-wrapper .link::after {
+    content: "Reconmap API";
+    color: #fff;
+    font-size: 1.25rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+}
+
+/* There is a single API definition, so the definition picker is noise. */
+.swagger-ui .topbar .download-url-wrapper {
+    display: none;
+}
+
+/* Header block */
+.swagger-ui .info .title {
+    color: var(--rm-ink);
+}
+
+.swagger-ui .info .title small.version-stamp {
+    background-color: var(--rm-accent);
+}
+
+.swagger-ui .info a {
+    color: var(--rm-accent-dark);
+}
+
+.swagger-ui .info .markdown h2 {
+    font-size: 1.15rem;
+    margin: 1.5em 0 0.5em;
+    color: var(--rm-ink);
+}
+
+/* Buttons */
+.swagger-ui .btn.authorize {
+    color: var(--rm-accent-dark);
+    border-color: var(--rm-accent);
+}
+
+.swagger-ui .btn.authorize svg {
+    fill: var(--rm-accent-dark);
+}
+
+.swagger-ui .btn.execute {
+    background-color: var(--rm-accent);
+    border-color: var(--rm-accent);
+}
+
+.swagger-ui .btn.execute:hover {
+    background-color: var(--rm-accent-dark);
+}
+
+/* Filter box */
+.swagger-ui .filter-container .operation-filter-input {
+    border: 2px solid #d5d9e0;
+    border-radius: 6px;
+}
+
+.swagger-ui .filter-container .operation-filter-input:focus {
+    border-color: var(--rm-accent);
+    outline: none;
+}
+
+/* Sections */
+.swagger-ui .opblock-tag {
+    border-bottom-color: #e3e6eb;
+}
+
+.swagger-ui .opblock-tag small {
+    color: #5b6372;
+}
+
+.swagger-ui .opblock {
+    border-radius: 6px;
+}
+
+.swagger-ui .opblock .opblock-summary-operation-id {
+    color: #8a91a0;
+    font-size: 12px;
+}
