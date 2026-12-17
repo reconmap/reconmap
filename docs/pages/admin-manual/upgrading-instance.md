@@ -57,3 +57,29 @@ docker compose exec keycloak sh -c '
 ```
 
 The change applies to the next token the API requests; the API does not need a restart.
+
+### Login brute-force protection
+
+New installations get [login brute-force protection](securing-server.md#login-brute-force-protection) from the bundled realm. Keycloak only imports the realm the first time it starts, so on an existing installation apply it once.
+
+In the Keycloak admin console, open the `reconmap` realm and:
+
+1. In **Realm settings** > **Security defenses** > **Brute force detection**, choose **Lockout temporarily**, and set **Max login failures** to `5`, **Wait increment** to 1 minute, **Max wait** to 15 minutes and **Failure reset time** to 12 hours.
+2. In **Realm settings** > **Events** > **User events settings**, add the `LOGIN_ERROR` event type.
+3. In **Clients** > `dashboard` > **Settings** > **Capability config**, untick **Direct access grants**.
+
+Or, from the directory with your `compose.yaml`:
+
+```shell
+docker compose exec keycloak sh -c '
+  KCADM=/opt/keycloak/bin/kcadm.sh
+  $KCADM config credentials --server http://localhost:8080 --realm master \
+    --user "$KC_BOOTSTRAP_ADMIN_USERNAME" --password "$KC_BOOTSTRAP_ADMIN_PASSWORD"
+  $KCADM update realms/reconmap -s bruteForceProtected=true -s permanentLockout=false \
+    -s failureFactor=5 -s waitIncrementSeconds=60 -s maxFailureWaitSeconds=900 \
+    -s minimumQuickLoginWaitSeconds=60 -s quickLoginCheckMilliSeconds=1000 -s maxDeltaTimeSeconds=43200 \
+    -s eventsEnabled=true -s "enabledEventTypes=[\"LOGIN\",\"LOGIN_ERROR\"]"
+  CLIENT=$($KCADM get clients -r reconmap -q clientId=dashboard --fields id --format csv --noquotes)
+  $KCADM update clients/$CLIENT -r reconmap -s directAccessGrantsEnabled=false
+'
+```
