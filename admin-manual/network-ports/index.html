@@ -3096,6 +3096,7 @@
 <th>Vendor</th>
 <th>Application</th>
 <th>Port</th>
+<th>Published by <code>compose.yaml</code></th>
 </tr>
 </thead>
 <tbody>
@@ -3103,45 +3104,74 @@
 <td>Reconmap</td>
 <td>Web client</td>
 <td>5500</td>
+<td>Yes</td>
 </tr>
 <tr>
 <td>Reconmap</td>
-<td>Rest API</td>
+<td>Rest API (and notifications)</td>
 <td>5510</td>
+<td>Yes</td>
 </tr>
 <tr>
 <td>Reconmap</td>
-<td>Runner / Notifications service</td>
+<td>MCP server</td>
 <td>5520</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Reconmap</td>
+<td>Runner</td>
+<td>10000</td>
+<td>No</td>
 </tr>
 <tr>
 <td>Keycloak</td>
 <td>Identity Provider</td>
 <td>8080</td>
+<td>Yes</td>
 </tr>
 <tr>
 <td>RabbitMQ</td>
 <td>Message Queue</td>
 <td>5672</td>
+<td>No</td>
 </tr>
 <tr>
 <td>Rustfs</td>
-<td>Object Storage</td>
+<td>Object Storage (API &amp; console)</td>
 <td>9000 &amp; 9001</td>
+<td>No</td>
 </tr>
 <tr>
 <td>Redis</td>
 <td>Redis Cache</td>
 <td>6379</td>
+<td>No</td>
 </tr>
 <tr>
 <td>PostgreSQL</td>
 <td>Database</td>
 <td>5432</td>
+<td>No</td>
+</tr>
+<tr>
+<td>OPA</td>
+<td>Policy engine</td>
+<td>8181</td>
+<td>No</td>
 </tr>
 </tbody>
 </table>
-<p>You might need to configure your firewall rules to open these ports depending on your network setup.</p>
+<p>Only the ports users and clients connect to (web client, REST API, MCP server and Keycloak) are published on the host. The database, cache, message queue, object storage and policy engine are reachable only by the other containers, on the compose network, by service name (<code>postgres</code>, <code>redis</code>, <code>rabbitmq</code>, <code>rustfs</code>, <code>opa</code>).</p>
+<p>Do not publish those internal ports on a server. Docker writes its own iptables rules for published ports, so a host firewall such as <code>ufw</code> or <code>firewalld</code> does not block them. PostgreSQL, Redis, RabbitMQ, RustFS and especially OPA, which has no authentication, would be reachable from the network.</p>
+<p>To reach an internal service as an administrator, use the container itself:</p>
+<div class="language-shell highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>docker<span class="w"> </span>compose<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>postgres<span class="w"> </span>psql<span class="w"> </span>-U<span class="w"> </span>postgres
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>docker<span class="w"> </span>compose<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>redis<span class="w"> </span>redis-cli
+</span></code></pre></div>
+<p>or an SSH tunnel to a loopback-only port. For local development, <code>compose.dev.yaml</code> publishes the internal services on <code>127.0.0.1</code> only:</p>
+<div class="language-shell highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>docker<span class="w"> </span>compose<span class="w"> </span>-f<span class="w"> </span>compose.yaml<span class="w"> </span>-f<span class="w"> </span>compose.dev.yaml<span class="w"> </span>up<span class="w"> </span>-d
+</span></code></pre></div>
+<p>In production, put the published services behind a reverse proxy that terminates TLS, so only ports 80 and 443 need to be open on your firewall.</p>
 
 
 
@@ -3162,7 +3192,7 @@
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="October 11, 2026 11:21:55 UTC">October 11, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 17, 2026 23:09:26 UTC">December 17, 2026</span>
   </span>
 
     

@@ -800,6 +800,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#login-brute-force-protection" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Login brute-force protection
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -3132,6 +3143,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#login-brute-force-protection" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Login brute-force protection
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -3173,6 +3195,16 @@
 </span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>sudo<span class="w"> </span>iptables<span class="w"> </span>-I<span class="w"> </span>DOCKER-USER<span class="w"> </span>-i<span class="w"> </span>eth0<span class="w"> </span>!<span class="w"> </span>-s<span class="w"> </span><span class="m">127</span>.0.0.1<span class="w"> </span>-p<span class="w"> </span>tcp<span class="w"> </span>--dport<span class="w"> </span><span class="m">5510</span><span class="w"> </span>-j<span class="w"> </span>DROP
 </span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>sudo<span class="w"> </span>iptables-save
 </span></code></pre></div>
+<h3 id="login-brute-force-protection">Login brute-force protection</h3>
+<p>The bundled Keycloak realm (<code>reconmap</code>) has brute-force detection turned on. Each failed login against an account counts as a failure, and after <strong>5 failures</strong> the account is locked for 1 minute. Every further batch of 5 failures adds another minute, up to <strong>15 minutes</strong>. Failure counts reset 12 hours after the last failure or when the user logs in. Two attempts less than a second apart also lock the account for a minute. Lockouts are always temporary: a permanent lockout would let anyone lock the administrator out by guessing on purpose.</p>
+<p>While an account is locked, Keycloak shows the same <em>Invalid username or password</em> error as for a wrong password, so an attacker cannot tell that the account is locked. An administrator can unlock a user early in the Keycloak admin console: open the <code>reconmap</code> realm, go to <strong>Users</strong>, open the user and turn off <strong>Temporarily locked</strong>.</p>
+<p>Failed logins are recorded as <code>LOGIN_ERROR</code> events and written to the Keycloak container log, for example to feed <code>fail2ban</code> or your monitoring:</p>
+<div class="language-shell highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>docker<span class="w"> </span>compose<span class="w"> </span>logs<span class="w"> </span>keycloak<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>LOGIN_ERROR
+</span></code></pre></div>
+<p>The <code>dashboard</code> client does not accept the password grant (<em>Direct access grants</em>), so passwords can only be submitted through the Keycloak login page.</p>
+<p>To change the thresholds, go to <strong>Realm settings</strong> &gt; <strong>Security defenses</strong> &gt; <strong>Brute force detection</strong> in the <code>reconmap</code> realm.</p>
+<p>This protects the <code>reconmap</code> realm only. The Keycloak admin console signs in to the <code>master</code> realm, which the bundled realm does not configure: turn on brute-force detection there the same way, and do not expose the admin console to the Internet.</p>
+<p>Brute-force protection slows guessing down but does not stop it. Change the default <code>admin</code> password (see <a href="../default-credentials/">Default credentials</a>) and turn on <a href="../../user-manual/users/two-factor-auth/">two-factor authentication</a>.</p>
 
 
 
@@ -3193,7 +3225,7 @@
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="March 12, 2026 21:45:58 UTC">March 12, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 17, 2026 23:02:50 UTC">December 17, 2026</span>
   </span>
 
     
