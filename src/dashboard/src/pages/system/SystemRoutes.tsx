@@ -1,4 +1,4 @@
-import SystemIntegrationsPage from "pages/system/SystemIntegrationsPage";
+import SystemCommandsPage from "pages/system/SystemCommandsPage";
 import HelpSupportLayout from "layouts/HelpSupportLayout";
 import SettingsLayout from "layouts/SettingsLayout";
 import ToolsLayout from "layouts/ToolsLayout";
@@ -43,7 +43,7 @@ const SystemRoutes: RouteObject[] = [
         children: [
             { path: "health", element: <SystemHealthPage /> },
             { path: "usage", element: <SystemUsagePage /> },
-            { path: "integrations", element: <SystemIntegrationsPage /> },
+            { path: "commands", element: <SystemCommandsPage /> },
         ],
     },
 ];

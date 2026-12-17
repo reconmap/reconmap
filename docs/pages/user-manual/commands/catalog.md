@@ -10,6 +10,8 @@ When you start a scan, Reconmap hands the examples that fit the target and objec
 
 The catalog ships with the API in `src/server/Api/commands/` (`/app/commands` in the API image). It is loaded when the API starts, and an invalid file stops the API with a message that names the file and the problem.
 
+To see the catalog loaded by your instance, open **Help & Support > Commands** (`/system/commands`) in the dashboard. The **Command catalog** tab lists every tool with its executable, target types and number of usage examples, and the **Output parsers** tab lists the parsers that can process their results.
+
 ## Tools in the catalog
 
 | Tool | Executable | Target types | Examples | Output parser |

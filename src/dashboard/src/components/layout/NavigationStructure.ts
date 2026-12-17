@@ -150,7 +150,7 @@ export const getNavigationStructure = (t) => [
             { type: "label", name: t("System information") },
             { type: "menu", name: t("System health"), url: SystemUrls.Health },
             { type: "menu", name: t("System usage"), url: SystemUrls.Usage },
-            { type: "menu", name: t("Command output parsers"), url: SystemUrls.Integrations },
+            { type: "menu", name: t("Commands"), url: SystemUrls.Commands },
             { type: "divider" },
             { type: "menu", name: t("Audit log"), url: SystemUrls.AuditLog },
             { type: "menu", name: t("Support"), url: "/support" },

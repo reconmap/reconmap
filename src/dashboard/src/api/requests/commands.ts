@@ -3,6 +3,10 @@ import { requestEntityPost } from "utilities/requests";
 
 const API_BASE_URL = "/commands";
 
+const requestCommands = (init?: RequestInit) => {
+    return secureApiFetch(API_BASE_URL, { ...init, method: "GET" });
+};
+
 const requestSchedules = (init?: RequestInit) => {
     return secureApiFetch(`${API_BASE_URL}/schedules`, { ...init, method: "GET" });
 };
@@ -19,6 +23,7 @@ const requestCommandScheduleDelete = (commandId: number | string, scheduleId: nu
 };
 
 export {
+    requestCommands,
     requestSchedules,
     requestCommandOutputPost,
     requestCommandScheduleDelete

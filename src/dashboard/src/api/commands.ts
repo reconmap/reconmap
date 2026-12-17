@@ -1,6 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
-import { requestCommandScheduleDelete, requestSchedules, requestCommandOutputPost } from "./requests/commands";
+import { requestCommandOutputPost, requestCommands, requestCommandScheduleDelete, requestSchedules } from "./requests/commands";
 import useInvalidatingMutation from "./useInvalidatingMutation";
+
+const useCommandsQuery = () => {
+    return useQuery({
+        queryKey: ["commands", "catalog"],
+        queryFn: ({ signal }) => requestCommands({ signal }).then((res) => res.json()),
+    });
+};
 
 const useSchedulesQuery = () => {
     return useQuery({
@@ -15,6 +22,7 @@ const useDeleteScheduleMutation = () =>
     );
 
 export {
+    useCommandsQuery,
     useDeleteScheduleMutation,
     useSchedulesQuery,
     requestCommandOutputPost

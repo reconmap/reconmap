@@ -78,7 +78,7 @@ export const SystemUrls = {
     System: "/system",
     MailSettings: "/system/mail-settings",
     AiSettings: "/system/ai-settings",
-    Integrations: "/system/integrations",
+    Commands: "/system/commands",
     ExportData: "/system/export-data",
     ImportData: "/system/import-data",
     Health: "/system/health",

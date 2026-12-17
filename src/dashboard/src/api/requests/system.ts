@@ -63,7 +63,7 @@ const requestCustomFieldDeletion = (customFieldId: number) => {
     return secureApiFetch(`/system/custom-fields/${customFieldId}`, { method: "DELETE" });
 };
 
-const requestSystemIntegrations = (init?: RequestInit) => {
+const requestOutputParsers = (init?: RequestInit) => {
     return secureApiFetch(`/system/integrations`, { ...init, method: "GET" });
 };
 
@@ -82,7 +82,7 @@ export {
     requestSystemAiSettings,
     requestSystemAiSettingsPut,
     requestSystemHealth,
-    requestSystemIntegrations,
+    requestOutputParsers,
     requestSystemUsage,
     requestUploadLimits
 };

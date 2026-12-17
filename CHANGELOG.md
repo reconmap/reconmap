@@ -29,6 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The **Command output parsers** page (`/system/integrations`) is now **Commands** (`/system/commands`), with two tabs: the **Command catalog**, listing every tool loaded from the catalog with its executable, target types and number of usage examples, and the **Output parsers**. The menu entry under *Help & Support* is renamed accordingly.
 - Scans without AI (the rule-based plan) now run only each tool's default example, ordered by phase (recon, discovery, enumeration, vulnerability, analysis). A *Web scan* runs Nmap, shcheck and testssl in that order, and a *Code audit* now also runs Gosec.
 - The Bandit and Gosec examples now pass `--exit-zero` and `-no-fail`. Before, both tools exited with an error when they found issues, so the runner marked the task as failed and uploaded no report.
 - The AI output parser now receives the tool name together with the example description.

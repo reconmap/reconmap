@@ -17,7 +17,7 @@ Findings are not duplicated either: a parsed finding with the same summary on th
 Reconmap has built-in, code-defined commands and usages. You do not need to manually configure executable paths or associate output parsers.
 Go to the **Scans** page and select the command you want to run. Choosing the specific command usage is handled internally and determined automatically by the system's LLM.
 
-Reconmap supports several built-in output parsers, including:
+Reconmap supports several built-in output parsers, listed in the **Output parsers** tab of **Help & Support > Commands** in the dashboard, including:
 * **Sarif**: Parses Static Analysis Results Interchange Format (SARIF) JSON files (e.g. produced by `gosec`, `semgrep`, `trivy`, or `gitleaks`). It extracts findings, maps severity levels to Reconmap risk levels, maps source code locations to proof of concepts, and copies rule details/descriptions.
 * **CycloneDX**: Parses CycloneDX Software Bill of Materials (SBOM) JSON files (e.g. produced by `syft` or `trivy`). It extracts packages/dependencies as assets and embeds finding scanner disclosures as linked findings.
 * **Nmap**: Parses Nmap XML files to extract hosts as assets, with their open ports (for example `443/tcp`, including the detected service and version) nested under them.

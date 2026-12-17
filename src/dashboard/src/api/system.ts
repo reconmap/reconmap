@@ -10,7 +10,7 @@ import {
     requestSystemAiSettings,
     requestSystemAiSettingsPut,
     requestSystemHealth,
-    requestSystemIntegrations,
+    requestOutputParsers,
     requestSystemUsage,
     requestUploadLimits,
 } from "./requests/system";
@@ -142,10 +142,10 @@ const useSystemCustomFieldsQuery = () => {
     });
 };
 
-const useSystemIntegrationsQuery = () => {
+const useOutputParsersQuery = () => {
     return useQuery({
-        queryKey: ["system-integrations"],
-        queryFn: ({ signal }) => requestSystemIntegrations({ signal }).then((res) => res.json()),
+        queryKey: ["system-output-parsers"],
+        queryFn: ({ signal }) => requestOutputParsers({ signal }).then((res) => res.json()),
     });
 };
 
@@ -231,7 +231,7 @@ export {
     useSystemCustomFieldPostMutation,
     useSystemCustomFieldsQuery,
     useSystemHealthQuery,
-    useSystemIntegrationsQuery,
+    useOutputParsersQuery,
     useSystemMailSettingsQuery,
     useSystemMailSettingsUpdateMutation,
     useSystemAiSettingsQuery,
