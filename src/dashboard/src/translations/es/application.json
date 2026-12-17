@@ -102,5 +102,10 @@
     "Remediation": "Remediación",
     "Triage": "Triaje",
     "Write a comment…": "Escribe un comentario…",
-    "Delete comment": "Eliminar comentario"
+    "Delete comment": "Eliminar comentario",
+    "Support": "Soporte",
+    "Copied": "Copiado",
+    "Copy to clipboard": "Copiar al portapapeles",
+    "Checking…": "Comprobando…",
+    "Check services again": "Volver a comprobar los servicios"
 }
