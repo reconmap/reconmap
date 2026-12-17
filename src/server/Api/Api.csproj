@@ -21,12 +21,12 @@
         <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.16" />
         <PackageReference Include="Microsoft.AspNetCore.DataProtection.StackExchangeRedis" Version="10.0.16" />
         <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.16" GeneratePathProperty="true" />
-        <PackageReference Include="Microsoft.Extensions.AI" Version="10.11.1" />
+        <PackageReference Include="Microsoft.Extensions.AI" Version="11.1.0" />
         <PackageReference Include="Microsoft.Extensions.AI.OpenAI" Version="10.11.1" />
         <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" Version="10.0.16" />
         <PackageReference Include="Microsoft.Extensions.Http.Resilience" Version="10.11.1" />
         <PackageReference Include="ModelContextProtocol.AspNetCore" Version="2.4.1" />
-        <PackageReference Include="OllamaSharp" Version="5.5.3" />
+        <PackageReference Include="OllamaSharp" Version="5.5.6" />
         <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
         <PackageReference Include="RabbitMQ.Client" Version="7.3.1" />
         <PackageReference Include="Sarif.Sdk" Version="5.10.0" />
