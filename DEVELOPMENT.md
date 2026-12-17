@@ -47,18 +47,18 @@ This starts the production-grade baseline:
 - `ngapi`: C# REST API (5510).
 - `dashboard`: React Frontend (5500).
 
-### Compose File Inheritance
+### Compose Files
 
-To prevent configuration duplication, the sub-project compose files inherit from the root `compose.yaml` file using the Docker Compose `include` feature:
+- **`compose.yaml`**: The production-ready baseline. It uses prebuilt registry images and exposes no debugging or management features. Only the dashboard (5500), REST API (5510), MCP server (5520) and Keycloak (8080) are published on the host. Postgres, Redis, RabbitMQ, RustFS and OPA are reachable only on the compose network.
+- **`compose.dev.yaml`**: Development overrides, applied on top of the baseline:
 
-- **Root `compose.yaml`**: The production-ready baseline. It uses clean, production-grade configurations, avoids local builds (uses prebuilt registry images), and exposes no development debugging or management features.
-- **`src/api/compose.yaml`**: Used for local API development and testing. It includes the root `compose.yaml` and applies development-specific overrides:
-  - Switches `rabbitmq` to `rabbitmq:4.2-management-alpine` and exposes the management port `15672`.
-  - Configures a local `postgres` build context pointing to `infra/docker/postgres/Dockerfile`.
-  - Configures `keycloak` in debug mode (running under the `testing` profile).
-  - Enables the `rustfs` debug console on port `9001`.
-  - Places `ngapi` and `dashboard` under the `testing` profile to avoid host port conflicts while debugging the API on the host machine.
-  - Overlays the local build context and local configuration files (`appsettings.json`) for the `ngapi` service under the `testing` profile.
+  ```bash
+  docker compose -f compose.yaml -f compose.dev.yaml up -d
+  ```
+
+  - Runs `keycloak` with relaxed hostname checks and hostname debugging.
+  - Enables the `rustfs` console on port `9001`.
+  - Publishes Postgres (5432), Redis (6379), RabbitMQ (5672), RustFS (9000, 9001) and OPA (8181) on `127.0.0.1` only, so the API can run on the host with `appsettings.Development.json`.
 
 ## CLI Development
 

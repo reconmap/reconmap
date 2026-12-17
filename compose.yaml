@@ -19,13 +19,14 @@ x-dotnet-healthcheck: &dotnet-healthcheck
   retries: 10
   start_period: 20s
 
+# Only the dashboard (5500), REST API (5510), Keycloak (8080) and MCP server (5520) are
+# published. Postgres, Redis, RabbitMQ, RustFS and OPA are reachable only on the compose
+# network; compose.dev.yaml publishes them on 127.0.0.1 for local development.
 services:
   redis:
     image: redis:8.8-alpine
     command: redis-server --requirepass ${REDIS_PASSWORD} --save 20 1 --loglevel warning
     restart: unless-stopped
-    ports:
-      - "6379:6379"
     volumes:
       - redis_data:/data
     environment:
@@ -39,8 +40,6 @@ services:
   rabbitmq:
     image: rabbitmq:4.3-alpine
     restart: unless-stopped
-    ports:
-      - "5672:5672"
     environment:
       RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER}
       RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS}
@@ -58,8 +57,6 @@ services:
     restart: unless-stopped
     volumes:
       - postgres_varlib:/var/lib/postgresql/data
-    ports:
-      - "5432:5432"
     environment:
       # PostgreSQL 18 images default PGDATA to /var/lib/postgresql/18/docker; keep it on the mounted volume.
       PGDATA: /var/lib/postgresql/data
@@ -204,8 +201,6 @@ services:
     profiles: [ 'runner' ]
     image: ghcr.io/reconmap/runner:latest
     restart: unless-stopped
-    ports:
-      - "5520:5520"
     volumes:
       - "./config-runner.json:/root/.config/reconmap/config-reconmapd.json"
     command: /app/reconmapd run
@@ -220,9 +215,6 @@ services:
   rustfs:
     image: rustfs/rustfs:1.0.1
     restart: unless-stopped
-    ports:
-      - "9000:9000"
-      - "9001:9001"
     volumes:
       - rustfs_data:/data
       - rustfs_logs:/logs
@@ -232,5 +224,3 @@ services:
     build:
       context: ./policy
     restart: unless-stopped
-    ports:
-      - "8181:8181"
