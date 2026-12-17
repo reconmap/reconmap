@@ -32,3 +32,7 @@ updates:
       interval: "weekly"
       day: "wednesday"
 
+  - package-ecosystem: "nuget"
+    directory: "/src/server"
+    schedule:
+      interval: "weekly"
