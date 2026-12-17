@@ -14,7 +14,7 @@
     <ItemGroup>
         <PackageReference Include="AspNetCore.HealthChecks.Rabbitmq" Version="9.0.0" />
         <PackageReference Include="AspNetCore.HealthChecks.Redis" Version="9.0.0" />
-        <PackageReference Include="AWSSDK.S3" Version="4.1.100" />
+        <PackageReference Include="AWSSDK.S3" Version="4.1.100.1" />
         <PackageReference Include="Azure.AI.OpenAI" Version="2.1.0" />
         <PackageReference Include="DocumentFormat.OpenXml" Version="3.5.1" />
         <PackageReference Include="EFCore.NamingConventions" Version="10.0.1" />
