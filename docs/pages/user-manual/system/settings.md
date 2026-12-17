@@ -27,7 +27,7 @@ The **AI settings** view allows you to configure the AI features in Reconmap, su
 
 You can specify:
 
-- **AI Provider**: Select between Ollama (for self-hosted local models), Azure OpenAI, OpenRouter, AnonRouter, Cheaper Inference, LLMTR, Atlara, or cheapaimodel.
+- **AI Provider**: Select between Ollama (for self-hosted local models), Azure OpenAI, OpenRouter, AnonRouter, Cheaper Inference, LLMTR, Atlara, Hopscotch, or cheapaimodel.
 - **Provider Settings**:
   - **Ollama**: Configure the Ollama base URL and Model name (e.g. `llama3.2`).
   - **Azure OpenAI**: Configure the endpoint URL, API key, and model deployment name.
@@ -37,6 +37,7 @@ You can specify:
   - **LLMTR**: Configure the API key and model name (e.g. `qwen/qwen3.8-flash`). Model identifiers use the `vendor/model` form (e.g. `anthropic/claude-sonnet-5.5`, `deepseek/deepseek-v4-pro`); the list of models is public at `https://llmtr.com/v1/models`.
   - **Infer by Flow7**: Configure the API key and model name (e.g. `infer/claude-opus-5-5:low-cost`). Model identifiers take the form `infer/<model>:<route>`, where the route is `low-cost`, `balanced`, `stable` or `official` (e.g. `infer/gpt-6.3-astra:low-cost`, `infer/claude-opus-5-5:stable`); the models and the price of each route are listed at `https://infer.flow7.org/models`.
   - **Atlara**: Configure the API key and model name (e.g. `DeepSeek-V4.1-Flash`). Model identifiers are case-sensitive and are entered exactly as listed at `https://atlara.ai/models` (e.g. `GLM-5.3`, `qwen/qwen3.8-27b`, `claude-haiku-5.5`).
+  - **Hopscotch**: Configure the API key and model name (e.g. `z-ai/glm-5.3`). Model identifiers use the `provider/model` form and name the provider that serves the model (e.g. `google-aistudio/gemini-4-neon`, `moonshot-kimi/kimi-k3.1-pro`); a bare identifier such as `glm-5.3` is rejected. Create a key at `https://platform.hopscotchlabs.ai/keys`; the list of models is at `https://api.hopscotchlabs.ai/v1/models` and needs the key.
   - **cheapaimodel**: Configure the API key and model name (e.g. `deepseek-v4-1-flash`). Model identifiers are bare, without a `provider/` prefix (e.g. `glm-5.3`, `kimi-k3`).
 - **Max output tokens**: Control the maximum response length.
 

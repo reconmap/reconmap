@@ -15,6 +15,7 @@ AI features are powered by whichever model you configure under **System → AI S
 - **LLMTR** — a prepaid OpenAI-compatible LLM gateway reached with a single API key; the default model is `qwen/qwen3.8-flash`
 - **Infer by Flow7** — an OpenAI-compatible API reached with a single API key that covers GPT, Claude, Gemini and Grok models, each with up to four routes (Low cost, Balanced, Stable, Official API) selected by a suffix on the model ID; the default model is `infer/claude-opus-5-5:low-cost`
 - **Atlara** — a local-first, OpenAI-compatible AI API reached with a single API key that covers open models (DeepSeek, GLM, Qwen) plus Claude, GPT and Gemini; the default model is `DeepSeek-V4.1-Flash`
+- **Hopscotch**: an OpenAI-compatible LLM router reached with a single API key; model identifiers use the `provider/model` form and the default model is `z-ai/glm-5.3`
 - **cheapaimodel** — an OpenAI-compatible LLM gateway reached with a single API key; the default model is `deepseek-v4-1-flash`
 
 ### Recommended: Ollama with a security-focused model
@@ -188,4 +189,4 @@ When using Infer by Flow7, tool output, finding descriptions, and asset names ar
 
 When using Ollama, all inference happens on your own infrastructure — no data is sent to external services.
 
-When using Azure OpenAI, OpenRouter, AnonRouter, Cheaper Inference, LLMTR, Atlara or cheapaimodel, tool output, finding descriptions, and asset names are sent to the configured third-party provider for inference. Ensure this complies with your organisation's data handling policies and the scope of work agreed with your client.
+When using Azure OpenAI, OpenRouter, AnonRouter, Cheaper Inference, LLMTR, Atlara, Hopscotch or cheapaimodel, tool output, finding descriptions, and asset names are sent to the configured third-party provider for inference. Ensure this complies with your organisation's data handling policies and the scope of work agreed with your client.
