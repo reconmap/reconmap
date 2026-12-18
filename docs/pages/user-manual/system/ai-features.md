@@ -14,6 +14,7 @@ AI features are powered by whichever model you configure under **System → AI S
 - **Cheaper Inference** — an OpenAI-compatible LLM gateway reached with a single API key; the default model is `gpt-5.4-mini`
 - **LLMTR** — a prepaid OpenAI-compatible LLM gateway reached with a single API key; the default model is `qwen/qwen3.8-flash`
 - **Atlara** — a local-first, OpenAI-compatible AI API reached with a single API key that covers open models (DeepSeek, GLM, Qwen) plus Claude, GPT and Gemini; the default model is `DeepSeek-V4.1-Flash`
+- **bf16.ai** — an OpenAI-compatible inference API with zero prompt retention and 1M-token context windows, offering open-weight models suited to authorized security testing with reduced false-positive refusals; the default model is `bf16/auto`
 - **cheapaimodel** — an OpenAI-compatible LLM gateway reached with a single API key; the default model is `deepseek-v4-1-flash`
 
 ### Recommended: Ollama with a security-focused model
@@ -185,4 +186,4 @@ Provider definitions in `ai-providers.json` can offer the same two price fields 
 
 When using Ollama, all inference happens on your own infrastructure — no data is sent to external services.
 
-When using Azure OpenAI, OpenRouter, AnonRouter, Cheaper Inference, LLMTR, Atlara or cheapaimodel, tool output, finding descriptions, and asset names are sent to the configured third-party provider for inference. Ensure this complies with your organisation's data handling policies and the scope of work agreed with your client.
+When using Azure OpenAI, OpenRouter, AnonRouter, Cheaper Inference, LLMTR, Atlara, bf16.ai or cheapaimodel, tool output, finding descriptions, and asset names are sent to the configured third-party provider for inference. Ensure this complies with your organisation's data handling policies and the scope of work agreed with your client.
