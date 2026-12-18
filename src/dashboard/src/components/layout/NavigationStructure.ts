@@ -145,7 +145,7 @@ export const getNavigationStructure = (t) => [
         url: "/help",
         items: [
             { type: "menu", name: t("User manual"), url: UserManualUrl, external: true },
-            { type: "menu", name: t("API docs"), url: `${Configuration.getDefaultApiUrl()}/../swagger/`, external: true },
+            { type: "menu", name: t("API docs"), url: `${Configuration.getDefaultApiUrl()}/../docs/`, external: true },
             { type: "divider" },
             { type: "label", name: t("System information") },
             { type: "menu", name: t("System health"), url: SystemUrls.Health },

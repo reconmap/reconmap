@@ -1,10 +1,10 @@
 # REST API reference
 
-The API publishes an OpenAPI 3.1 description of every endpoint and an interactive reference built on Swagger UI:
+The API publishes an OpenAPI 3.1 description of every endpoint and interactive API docs:
 
 | What | URL |
 |------|-----|
-| Interactive reference | `http://<api-host>/swagger/` |
+| Interactive reference | `http://<api-host>/docs/` |
 | OpenAPI document | `http://<api-host>/openapi/v1.json` |
 
 In the dashboard, **Help & Support → API docs** opens the interactive reference.
@@ -41,11 +41,11 @@ npx @openapitools/openapi-generator-cli generate -i reconmap-openapi.json -g typ
 
 ## For contributors
 
-The document is generated at runtime by `Microsoft.AspNetCore.OpenApi`, and the UI is served by `Swashbuckle.AspNetCore.SwaggerUI`. The relevant files in `src/server/Api/` are:
+The document is generated at runtime by `Microsoft.AspNetCore.OpenApi`, and the API docs page is served by the `Swashbuckle.AspNetCore.SwaggerUI` package. The relevant files in `src/server/Api/` are:
 
-- `Extensions/OpenApiExtensions.cs`: document title, description, version, license, security scheme and Swagger UI options.
+- `Extensions/OpenApiExtensions.cs`: document title, description, version, license, security scheme and API docs options.
 - `Infrastructure/OpenApi/ApiTagCatalog.cs`: the group (tag) each controller belongs to, the group descriptions, the nouns used in summaries, and summaries for actions whose method name does not describe them.
 - `Infrastructure/OpenApi/OperationConventionsTransformer.cs`: builds summaries from the HTTP method and route (`GET /api/projects` → *List projects*, `PATCH /api/projects/{id}` → *Partially update project*), sets operation ids and security requirements.
-- `wwwroot/swagger-ui/`: the Reconmap stylesheet and logo injected into Swagger UI.
+- `wwwroot/api-docs/`: the Reconmap stylesheet and logo used by the API docs.
 
 When you add a controller, add it to `ApiTagCatalog` (a unit test fails if its group has no description). To give an operation a better summary than the generated one, add `[EndpointSummary("...")]` to the action or an entry in `ApiTagCatalog.SummaryOverrides`; `[EndpointDescription("...")]` adds a longer description.

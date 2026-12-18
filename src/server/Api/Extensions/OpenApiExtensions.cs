@@ -103,12 +103,13 @@ public static class SwaggerExtensions
 
         app.UseSwaggerUI(options =>
         {
+            options.RoutePrefix = "docs";
             options.SwaggerEndpoint(DocumentPath, $"Reconmap API {DocumentName}");
             options.DocumentTitle = "Reconmap API reference";
             options.HeadContent = """
-                <link rel="icon" type="image/svg+xml" href="/swagger-ui/logo.svg">
+                <link rel="icon" type="image/svg+xml" href="/api-docs/logo.svg">
                 """;
-            options.InjectStylesheet("/swagger-ui/reconmap.css");
+            options.InjectStylesheet("/api-docs/reconmap.css");
 
             options.DocExpansion(DocExpansion.None);
             options.DefaultModelsExpandDepth(0);

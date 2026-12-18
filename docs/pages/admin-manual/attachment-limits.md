@@ -47,4 +47,4 @@ A proxy in front of the API must allow at least the largest request the API acce
 
 ## API documentation endpoints
 
-The OpenAPI document (`/openapi/v1.json`) and the Swagger UI (`/swagger`) are served in every environment, production included, and anyone who can reach the API can open them without logging in. They only describe the endpoints: every operation that reads or changes data still needs a token. The dashboard links to the Swagger UI from **Help & Support → API docs**. See [REST API reference](../development/rest-api.md).
+The OpenAPI document (`/openapi/v1.json`) and the API docs (`/docs`) are served in every environment, production included, and anyone who can reach the API can open them without logging in. They only describe the endpoints: every operation that reads or changes data still needs a token. The dashboard links to the API docs from **Help & Support → API docs**. See [REST API reference](../development/rest-api.md).

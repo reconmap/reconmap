@@ -1,4 +1,4 @@
-/* Reconmap branding for the Swagger UI served at /swagger. */
+/* Reconmap branding for the Swagger UI served at /docs. */
 :root {
     --rm-ink: #1b202b;
     --rm-ink-2: #262c3a;
@@ -29,7 +29,7 @@ body {
     content: "";
     width: 34px;
     height: 34px;
-    background: url("/swagger-ui/logo.svg") center / contain no-repeat;
+    background: url("/api-docs/logo.svg") center / contain no-repeat;
 }
 
 .swagger-ui .topbar .topbar-wrapper .link::after {
