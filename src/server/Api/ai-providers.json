@@ -363,6 +363,42 @@
         ]
       },
       {
+        "Id": "BF16",
+        "Name": "bf16.ai",
+        "Adapter": "openai-compatible",
+        "Endpoint": "https://api.bf16.ai/v1",
+        "Fields": [
+          {
+            "Key": "apiKey",
+            "Label": "API key",
+            "Type": "secret",
+            "Required": true
+          },
+          {
+            "Key": "model",
+            "Label": "Model",
+            "Type": "text",
+            "Required": true,
+            "DefaultValue": "bf16/auto",
+            "Placeholder": "bf16/auto"
+          },
+          {
+            "Key": "inputPricePerMTok",
+            "Label": "Input price (USD per 1M tokens)",
+            "Type": "text",
+            "Required": false,
+            "Placeholder": "0 (leave empty to track tokens only)"
+          },
+          {
+            "Key": "outputPricePerMTok",
+            "Label": "Output price (USD per 1M tokens)",
+            "Type": "text",
+            "Required": false,
+            "Placeholder": "0 (leave empty to track tokens only)"
+          }
+        ]
+      },
+      {
         "Id": "CheapAIModel",
         "Name": "cheapaimodel",
         "Adapter": "openai-compatible",
