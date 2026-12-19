@@ -13,6 +13,7 @@ AI features are powered by whichever model you configure under **System → AI S
 - **AnonRouter** — an OpenAI-compatible router reached with a single API key; requires both an API key and a model identifier
 - **Cheaper Inference** — an OpenAI-compatible LLM gateway reached with a single API key; the default model is `gpt-5.4-mini`
 - **LLMTR** — a prepaid OpenAI-compatible LLM gateway reached with a single API key; the default model is `qwen/qwen3.8-flash`
+- **Infer by Flow7** — an OpenAI-compatible API reached with a single API key that covers GPT, Claude, Gemini and Grok models, each with up to four routes (Low cost, Balanced, Stable, Official API) selected by a suffix on the model ID; the default model is `infer/claude-opus-5-5:low-cost`
 - **Atlara** — a local-first, OpenAI-compatible AI API reached with a single API key that covers open models (DeepSeek, GLM, Qwen) plus Claude, GPT and Gemini; the default model is `DeepSeek-V4.1-Flash`
 - **cheapaimodel** — an OpenAI-compatible LLM gateway reached with a single API key; the default model is `deepseek-v4-1-flash`
 
@@ -182,6 +183,8 @@ Provider definitions in `ai-providers.json` can offer the same two price fields 
 ---
 
 ## Privacy and data handling
+
+When using Infer by Flow7, tool output, finding descriptions, and asset names are sent to Infer, a third-party provider, for inference. As with the other third-party providers below, ensure this complies with your organisation's data handling policies and the scope of work agreed with your client.
 
 When using Ollama, all inference happens on your own infrastructure — no data is sent to external services.
 

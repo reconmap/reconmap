@@ -35,6 +35,7 @@ You can specify:
   - **AnonRouter**: Configure the API key and model name. Both are required; there is no default model. Enter the model identifier exactly as the provider lists it — identifiers are case-sensitive and may contain a `provider/model` prefix.
   - **Cheaper Inference**: Configure the API key and model name (e.g. `gpt-5.4-mini`). Model identifiers are bare, without a `provider/` prefix (e.g. `claude-sonnet-5`, `deepseek-v4-flash`).
   - **LLMTR**: Configure the API key and model name (e.g. `qwen/qwen3.8-flash`). Model identifiers use the `vendor/model` form (e.g. `anthropic/claude-sonnet-5.5`, `deepseek/deepseek-v4-pro`); the list of models is public at `https://llmtr.com/v1/models`.
+  - **Infer by Flow7**: Configure the API key and model name (e.g. `infer/claude-opus-5-5:low-cost`). Model identifiers take the form `infer/<model>:<route>`, where the route is `low-cost`, `balanced`, `stable` or `official` (e.g. `infer/gpt-6.3-astra:low-cost`, `infer/claude-opus-5-5:stable`); the models and the price of each route are listed at `https://infer.flow7.org/models`.
   - **Atlara**: Configure the API key and model name (e.g. `DeepSeek-V4.1-Flash`). Model identifiers are case-sensitive and are entered exactly as listed at `https://atlara.ai/models` (e.g. `GLM-5.3`, `qwen/qwen3.8-27b`, `claude-haiku-5.5`).
   - **cheapaimodel**: Configure the API key and model name (e.g. `deepseek-v4-1-flash`). Model identifiers are bare, without a `provider/` prefix (e.g. `glm-5.3`, `kimi-k3`).
 - **Max output tokens**: Control the maximum response length.
