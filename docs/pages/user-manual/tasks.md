@@ -7,7 +7,7 @@ The tasks view allows you to see tasks across multiple projects. Each one of the
 
 ![Tasks](/images/screenshots/tasks.png)
 
-There are filters available on the same screen to narrow down the list to tasks for an specific project, or with an specific status (OPEN or CLOSED).
+There are filters available on the same screen to narrow down the list to tasks for a specific project, or with a specific status (Todo, Doing or Done).
 
 ## Task status
 

@@ -15,7 +15,7 @@ Both are served in every environment, production included, and can be opened wit
 
 Operations with a lock icon need an `Authorization: Bearer <token>` header. Two kinds of tokens are accepted:
 
-- **API tokens**: long-lived personal tokens for scripts, CI jobs and the CLI. Create one under **Integrations → API tokens** in the dashboard, or with `POST /api/user-api-tokens`. Tokens with the *read-only* scope can only call `GET` operations.
+- **API tokens**: long-lived personal tokens for scripts, CI jobs and the CLI. Create one under **Settings → Integrations → API tokens** in the dashboard, or with `POST /api/user-api-tokens`. Tokens with the *read-only* scope can only call `GET` operations.
 - **Keycloak access tokens**: the short-lived OIDC tokens the dashboard uses.
 
 To try operations from the reference, click **Authorize**, paste a token and click **Try it out** on an operation. The token is kept in the browser's local storage until you log out of the reference, so it survives page reloads.

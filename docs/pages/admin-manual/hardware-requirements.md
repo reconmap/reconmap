@@ -11,4 +11,4 @@ Reconmap is optimised to run efficiently even on low specs devices. The minimum 
 | RAM       | 1 GB                 | 4 GB                     |
 | Disk      | 25 GB                | 50GB SSD                 |
 
-Considering the minimum requirements above you could install Reconmap on an cheap 5USD droplet in Digital Ocean, altough better specs would bring you and your team increased performance.
+Considering the minimum requirements above you could install Reconmap on a cheap 5USD droplet in Digital Ocean, although better specs would bring you and your team increased performance.

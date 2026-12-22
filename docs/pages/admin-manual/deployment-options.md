@@ -15,7 +15,7 @@ The sections below describe each deployment option, along with its trade-offs, t
 
 Docker Compose is the recommended starting point for most users. It bundles all required services into a single configuration file (`compose.yaml`) and brings everything up with one command, so there is no need to install .NET, PostgreSQL, or any other dependency directly on your host.
 
-The Compose stack runs the official Keycloak image. It mounts Reconmap's realm import and custom theme provider from `infra/keycloak`, so run Compose from the repository root and keep those files available.
+The Compose stack runs Reconmap's own Keycloak image (`ghcr.io/reconmap/keycloak`), which is the official image with the Reconmap realm and login theme built in. Run Compose from the repository root, where `.env` and `config-ui.json` are.
 
 **Getting started:**
 
@@ -23,7 +23,7 @@ The Compose stack runs the official Keycloak image. It mounts Reconmap's realm i
 docker compose up -d
 ```
 
-Once all containers are healthy, the dashboard will be available on port `5500` and the API on port `3000` by default.
+Once all containers are healthy, the dashboard will be available on port `5500` and the API on port `5510` by default.
 
 **Considerations:**
 

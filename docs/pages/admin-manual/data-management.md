@@ -11,13 +11,13 @@ The data export tool allows you to generate a JSON backup of your Reconmap data.
 
 ![Data export](/images/screenshots/export-data.png)
 
-Go to `System -> Export data` to download a copy of:
-- Clients and organisations
-- Commands and tools
-- Documents and templates
-- Projects and tasks
-- Users and roles
-- Findings
+Go to `Tools -> Data -> Export data` to download a copy of:
+- Organisations (including clients)
+- Commands
+- Projects, project templates, tasks and assets
+- Users
+- Findings, finding templates and finding categories
+- Audit log
 
 ### Data import
 
@@ -25,7 +25,7 @@ You can restore data from a previously generated export file or migrate data bet
 
 ![Data import](/images/screenshots/import-data.png)
 
-Go to `System -> Import data` to upload a Reconmap JSON export file.
+Go to `Tools -> Data -> Import data` to upload a Reconmap JSON export file.
 
 The file is a JSON object whose keys are entity names and whose values are arrays of records. Records use the same property names as the export. Entities are imported in the order they appear in the file, so list parents (for example `projects`) before their children (`tasks`, `assets`, `findings`). Projects, tasks, reports and findings (and the `ProjectId` and `ParentId` fields that point at them) use UUIDs. Exports made before UUIDs were introduced contain integer ids for these entities and are rejected. Accepted entity names:
 
@@ -56,10 +56,10 @@ The audit log is a permanent record of all administrative and user actions withi
 
 ![Audit log](/images/screenshots/audit-log.png)
 
-Go to `System -> Audit log` to review:
+Go to `Help & Support -> Audit log` to review:
 - User logins and logouts
 - Resource creation, modification, and deletion
 - Integration configuration changes
 - System setting updates
 
-Audit logs can be filtered and exported to CSV for external analysis and compliance reporting.
+The audit log can be exported to JSON for external analysis and compliance reporting.

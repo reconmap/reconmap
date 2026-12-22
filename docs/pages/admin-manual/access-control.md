@@ -19,7 +19,12 @@ GitHub Actions runs that same OPA version's policy tests whenever a file under `
 
 ### Modifying Policies
 
-You can customize the authorization logic by modifying the `policy/authz.rego` file. Changes take effect automatically, as the OPA container mounts this directory as a volume.
+The policy is built into the OPA image, so editing `policy/authz.rego` has no effect until you rebuild the image and recreate the container:
+
+```bash
+docker compose build opa
+docker compose up -d opa
+```
 
 ### Audit Logging
 

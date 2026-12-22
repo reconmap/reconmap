@@ -5,7 +5,7 @@ nav_order: 1
 ---
 
 - SSO and user federation (ldap, active directory) with OpenID/SAML support ([keycloak](https://www.keycloak.org/))
-- Two-factor authentication (2FA/MFA, TOPT), email verification
+- Two-factor authentication (2FA/MFA, TOTP), email verification
 - [Dashboard](/user-manual/dashboard/) and analytics
 - Search across all your data (projects, findings, tasks, ...)
 - Users and roles
@@ -21,7 +21,7 @@ nav_order: 1
 - Support for multiple top-level organisations (eg many pentest companies on the same tenant)
 - Client management
 - Client contacts (general, billing, technical)
-- Weekly email reports
+- Sending reports by email
 - Export/import data
 - [Jira, Azure DevOps, and Webhooks integrations](/user-manual/system/integrations/)
 - Resource tagging
@@ -34,7 +34,7 @@ nav_order: 1
 - Responsive web application for desktop and tablets
 - [User notifications](/user-manual/users/user-notifications/)
 - Dark/Light themes
-- [Rest API](https://demo.api.netfoe.com/docs/): to easily integrate Reconmap with external tools and scripts.
+- [Rest API](../development/rest-api.md): to easily integrate Reconmap with external tools and scripts.
 - [API token authentication](/user-manual/system/api-tokens/): to easily integrate Reconmap with external tools and scripts without a JWT.
 - Extensible via plugins
 - Unicode and UTF8 support

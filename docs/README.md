@@ -1,6 +1,6 @@
 # Reconmap documentation
 
-This repository contain the markdown files that generate the user and admin manuals content for the Reconmap tool. 
+This directory contains the Markdown files that generate the Reconmap user and admin manuals, published at <https://reconmap.com>.
 
 ## Dependencies
 

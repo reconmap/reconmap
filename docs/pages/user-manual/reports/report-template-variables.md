@@ -4,77 +4,50 @@ parent: Reports
 grand_parent: User manual
 ---
 
-When you are designing your pentest project template, you can reference a number of variables at your disposal that populate the information on your reports. The complete list of template variables is documented below:
+The variables you can use in a report template depend on its format.
 
-<table>
-    <thead>
-        <tr>
-            <th>Variable</th>
-            <th>Type</th>
-            <th>Description</th>
-            <th>Attributes</th>
-        </tr>
-    </thead>
-    <tbody>
-        <tr>
-            <td>date</td>
-            <td>string</td>
-            <td>Current date (dd/mm/yyyy)</td>
-            <td>(n/a)</td>
-        </tr>
-        <tr>
-            <td>revisions</td>
-            <td>array</td>
-            <td>Report's revisions</td>
-            <td>dateTime, versionName, versionDescription</td>
-        </tr>
-        <tr>
-            <td>lastRevisionName</td>
-            <td>string</td>
-            <td>Last revision name</td>
-            <td>(n/a)</td>
-        </tr>
-        <tr>
-            <td>serviceProvider</td>
-            <td>array</td>
-            <td>Your service provider organisation</td>
-            <td>name, address, url, logo, smallLogo, contacts (name, role, email, phone)</td>
-        </tr>
-        <tr>
-            <td>client</td>
-            <td>array</td>
-            <td>Project's client</td>
-            <td>name, address, url, logo, smallLogo, contacts (name, role, email, phone)</td>
-        </tr>
-        <tr>
-            <td>project</td>
-            <td>array</td>
-            <td>Project information</td>
-            <td>name, description, engagement_type, engagement_start_date, engagement_end_date, external_id</td>
-        </tr>
-        <tr>
-            <td>users</td>
-            <td>array</td>
-            <td>Project's users</td>
-            <td>full_name, short_bio, email, role</td>
-        </tr>
-        <tr>
-            <td>assets</td>
-            <td>array</td>
-            <td>Project's assets</td>
-            <td>name, type, tags</td>
-        </tr>
-        <tr>
-            <td>tasks</td>
-            <td>array</td>
-            <td>Project's tasks</td>
-            <td>summary, description, status, priority</td>
-        </tr>
-        <tr>
-            <td>findings</td>
-            <td>array</td>
-            <td>Findings stats and list</td>
-            <td>list (summary, description, risk, remediation, status, cvss_vector, cvss_score, proof_of_concept), stats (severity, count)</td>
-        </tr>
-    </tbody>
-</table>
+## Word templates (`.docx`)
+
+Word templates use *content controls*. Reconmap replaces the text of each content control whose **tag** matches one of these names:
+
+| Tag | Description |
+|---|---|
+| `project.name` | Project name |
+| `client.name` | Name of the project's client |
+| `serviceProvider.name` | Name of the service provider |
+| `report.date` | Date the report was generated (dd/mm/yyyy) |
+
+### Assets
+
+Add a bookmark named `assetsTable` inside a table with a header row and a second row to use as the model. Reconmap repeats the second row for each asset of the project, and replaces these tags in it:
+
+| Tag | Description |
+|---|---|
+| `asset.name` | Asset name |
+| `asset.type` | Asset type |
+
+### Findings
+
+Add a rich text content control with the tag `finding`. Reconmap repeats it for each finding of the project, and replaces these tags inside it:
+
+| Tag | Description |
+|---|---|
+| `finding.summary` | Finding summary |
+| `finding.category.name` | Category name |
+| `finding.severity` | Risk: none, low, medium, high or critical |
+
+## Markdown and Typst templates (`.md`, `.typ`, `.typst`)
+
+These templates use the [Scriban](https://github.com/scriban/scriban) language, for example `{{ project.name }}`. The only variable available is `project`:
+
+| Variable | Description |
+|---|---|
+| `project.name` | Project name |
+| `project.description` | Project description |
+| `project.external_id` | External ID |
+| `project.engagement_start_date` | Start date of the engagement |
+| `project.engagement_end_date` | End date of the engagement |
+| `project.client.name` | Name of the project's client. |
+| `project.service_provider.name` | Name of the service provider |
+
+Assets, findings and team members are not available in these formats yet.

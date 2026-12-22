@@ -12,7 +12,7 @@ API tokens allow you to interact with the Reconmap API programmatically without 
 
 ## Managing API Tokens
 
-You can manage your API tokens by navigating to **System > API tokens** in the dashboard.
+You can manage your API tokens by navigating to **Settings > Integrations > API tokens** in the dashboard.
 
 ### Creating a Token
 

@@ -4,7 +4,7 @@ Reconmap integrates an AI assistant to automate repetitive analyst tasks and mak
 
 ## Configuring the AI provider
 
-AI features are powered by whichever model you configure under **System → AI Settings**. The platform supports:
+AI features are powered by whichever model you configure under **Settings → AI settings**. The platform supports:
 
 - **Ollama** (default) — run any compatible model locally; no data leaves your infrastructure
 - **OpenAI-compatible (custom endpoint)** — any server or service that speaks the OpenAI chat completions API, at a base URL you choose: local servers such as Ollama, LM Studio, llama.cpp and vLLM, gateways such as LiteLLM, or hosted APIs such as OpenAI and Anthropic. See [Using your own model server](#using-your-own-model-server).
@@ -25,7 +25,7 @@ For the best results with pentesting workflows, use a model fine-tuned for cyber
 ollama pull hf.co/BugTraceAI/BugTraceAI-CORE-Fast
 ```
 
-Then in **System → AI Settings**, set:
+Then in **Settings → AI settings**, set:
 
 - **Provider**: `Ollama`
 - **Base URL**: `http://host.docker.internal:11434/` when Reconmap runs with Docker Compose and Ollama runs on the host (or your Ollama host)
@@ -176,7 +176,7 @@ When using the **Generic LLM** output parser for a command, Reconmap passes the 
 
 ## Usage and cost tracking
 
-Every AI call is recorded (provider, model, feature, project, user, token counts, latency and estimated cost) and summarised on **System → Usage**. To get a cost estimate, enter the provider's prices per one million input and output tokens in **System → AI Settings**. Without prices, only token counts are shown. See [System monitoring](../../admin-manual/system-monitoring.md) for the full list of metrics.
+Every AI call is recorded (provider, model, feature, project, user, token counts, latency and estimated cost) and summarised on **Help & Support → System usage**. To get a cost estimate, enter the provider's prices per one million input and output tokens in **Settings → AI settings**. Without prices, only token counts are shown. See [System monitoring](../../admin-manual/system-monitoring.md) for the full list of metrics.
 
 Provider definitions in `ai-providers.json` can offer the same two price fields by including the `inputPricePerMTok` and `outputPricePerMTok` keys (text fields). The bundled providers already do.
 

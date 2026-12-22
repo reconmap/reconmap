@@ -8,7 +8,7 @@ The audit log keeps track of all the user actions and is a great way to see what
 
 ![Findings view](/images/screenshots/audit-log.png)
 
-Al the data in the audit log is permanent and non-modifiable.
+All the data in the audit log is permanent and non-modifiable.
 
 The audit log records the following actions:
 
@@ -22,4 +22,4 @@ Only successful changes are recorded. A request that fails, such as a delete of 
 
 Changes to other entities, such as contacts and integrations, are not recorded yet.
 
-The audit log information can be exported to CSV to do aggregation and analysis.
+The audit log information can be exported to JSON for aggregation and analysis.

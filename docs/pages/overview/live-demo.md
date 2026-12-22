@@ -7,7 +7,7 @@ nav_order: 1
 
 There is a live demo running on <https://demo.reconmap.com>.
 
-The demo server has 4 users to show the different permission levels. The credentials for these users are:
+Log in with the following credentials:
 
 | Username | Password | Role          |
 | -------- | -------- | ------------- |

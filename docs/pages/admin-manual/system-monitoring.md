@@ -11,7 +11,7 @@ The system health view provides real-time status of all the platform's microserv
 
 ![System health](/images/screenshots/system-health.png)
 
-Go to `System -> Health` to see the status of:
+Go to `Help & Support -> System health` to see the status of:
 - API connectivity
 - Database (PostgreSQL)
 - Identity Provider (Keycloak)
@@ -32,7 +32,7 @@ The system usage view shows what your instance consumes: LLM tokens and estimate
 
 ![System usage](/images/screenshots/system-usage.png)
 
-Go to `System -> Usage` to see:
+Go to `Help & Support -> System usage` to see:
 
 - **AI usage** for a selectable time range (last 7, 30 or 90 days): number of calls, error rate, input and output tokens, average tokens per call, estimated cost, average and 95th percentile latency, tokens and cost per day, and breakdowns by feature (remediation, triage, asset enrichment, command parsing, tool recommendation), by provider and model, by project and by user (the top 10 of each).
 - **Storage**: number of attachments and their total size.
@@ -50,7 +50,7 @@ Every call to the configured AI provider is recorded in the `ai_usage` table wit
 
 Token counts are whatever the provider reports. If a provider does not report usage (some self-hosted models), the call is counted with zero tokens.
 
-The estimated cost is computed when the call is made from the prices you set under `System -> AI settings`:
+The estimated cost is computed when the call is made from the prices you set under `Settings -> AI settings`:
 
 - **Input price (USD per 1M tokens)**
 - **Output price (USD per 1M tokens)**

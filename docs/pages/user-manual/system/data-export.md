@@ -8,30 +8,31 @@ This **System data** page allows you to export data to use between multiple Reco
 
 ![Data export view](/images/screenshots/export-data.png)
 
-The export data functionality allows you to export Reconmap data to JSON. The exportable data are:
+Go to **Tools > Data > Export data**, select one or more entities and click **Export**. The data is exported to JSON. The exportable data are:
 
-- Clients
+- Audit log
 - Commands
-- Projects and templates (including associated data such as assets)
+- Projects and project templates
 - Tasks
+- Assets
+- Organisations (including clients)
 - Users
-- Findings
+- Findings, finding templates and finding categories
 
-An extract of an JSON export can be see below:
+An extract of a JSON export can be seen below:
 
-```js
+```json
 {
-  "users": [
+  "projects": [
     {
-      "id": 1,
-      "insert_ts": "2021-02-13 20:55:32",
-      "update_ts": "2021-02-13 20:55:32",
-      "full_name": "Jane Doe",
-      "username": "admin",
-      "email": "admin@localhost",
-      "role": "administrator"
+      "id": "019b2f6e-7c1a-7d3e-9a54-3f0c8b1e2d47",
+      "name": "Web server pentest",
+      "description": "Test project",
+      "isTemplate": false,
+      "archived": false
     }
+  ]
 }
 ```
 
-If you wish to export the audit log, refer to the [audit log section](/user-manual/audit-log.html) user manual.
+To export only the audit log, you can also use the **Export** button on the [audit log](audit-log.md) page.

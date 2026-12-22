@@ -8,14 +8,15 @@ The **findings** view lists all the findings that were reported by the user or t
 
 ![Findings view](/images/screenshots/findings.png)
 
-The findings list allows presents the following information:
+The findings list presents the following information:
 
-|Summary|Short description of the finding|
-|Description|First words from the longer finding description|
-|Risk|None, Low, Medium, High, Critical|
-|CVSS Score|Common Finding Score System value|
-|Category|One of 'Access Controls', 'Auditing and Logging', 'Authentication', 'Configuration', ...|
-|Status|- Open (reported, unresolved)<br/>- Confirmed (unexploited, exploited)<br/>- Resolved (remediated, mitigated)<br/>- Closed (remediated, mitigated, rejected)|
-|Date/Time|Date and time when the finding was reported|
+| Column | Description |
+|---|---|
+| Summary | Short description of the finding |
+| Project | The project the finding belongs to |
+| Status | Open (reported, unresolved), Confirmed (unexploited, exploited), Resolved (remediated, mitigated) or Closed (remediated, mitigated, rejected) |
+| Risk | None, Low, Medium, High or Critical |
+| CVSS score | Common Vulnerability Scoring System value |
+| Category | One of 'Access Controls', 'Auditing and Logging', 'Authentication', 'Configuration', ... |
 
 From this view you can view more details about each finding or delete them if they are no longer applicable.

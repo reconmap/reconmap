@@ -15,11 +15,14 @@ EOF
 
 sudo apt-get install -y iptables-persistent
 
-sudo iptables -I DOCKER-USER -i eth0 ! -s 127.0.0.1 -p tcp --dport 3306 -j DROP
+sudo iptables -I DOCKER-USER -i eth0 ! -s 127.0.0.1 -p tcp --dport 8080 -j DROP
 sudo iptables -I DOCKER-USER -i eth0 ! -s 127.0.0.1 -p tcp --dport 5500 -j DROP
 sudo iptables -I DOCKER-USER -i eth0 ! -s 127.0.0.1 -p tcp --dport 5510 -j DROP
-sudo iptables-save
+sudo iptables -I DOCKER-USER -i eth0 ! -s 127.0.0.1 -p tcp --dport 5520 -j DROP
+sudo netfilter-persistent save
 ```
+
+These rules block direct access from the network to the ports published by `compose.yaml` (dashboard, API, MCP server and Keycloak), so they can only be reached through a reverse proxy on the same server. Replace `eth0` with the name of your network interface. See [Network ports](network-ports.md).
 
 ### Login brute-force protection
 

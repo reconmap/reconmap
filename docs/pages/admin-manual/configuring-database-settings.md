@@ -21,15 +21,8 @@ Adjust the values (Host, Port, Database, Username, Password) according to your e
 
 ### Docker Compose environment
 
-If you are using the default `compose.yaml`, the PostgreSQL service is named `postgres` and the credentials match the example above.
+If you are using the default `compose.yaml`, the PostgreSQL service is named `postgres`, and its credentials come from the `POSTGRES_*` variables in `.env`. See [Configuring secrets](configuring-secrets.md).
 
-If you are upgrading an installation that still has PostgreSQL 17 data, follow [Upgrading PostgreSQL to 18](upgrading-postgresql.md) first.
-
-```yaml
-  postgres:
-    image: postgres:18.6-alpine
-    environment:
-      POSTGRES_PASSWORD: reconmuppet
-```
+PostgreSQL 18 cannot open the data directory of an older major version. If you are upgrading an installation that still has PostgreSQL 17 data, dump the databases with the old version and restore them into the new one. Take a backup first.
 
 The database schema and initial data are automatically applied when the `postgres` container starts for the first time.

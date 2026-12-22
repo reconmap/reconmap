@@ -16,7 +16,7 @@ In Reconmap all findings are associated to one category. The default categories 
 - Denial of Service: Related to causing system failure.
 - Error Reporting: Related to the reporting of error conditions in a secure fashion.
 - Patching: Related to keeping software up to date.
-- Session ManagementRelated to the identification of authenticated users.
+- Session Management: Related to the identification of authenticated users.
 - Timing: Related to race conditions, locking, or order of operations.
 
 ### Custom categories

@@ -17,7 +17,7 @@ When creating a finding, you can specify:
 - **Status**: The current state of the finding (open, confirmed, resolved, closed).
 - **Category**: The finding category (e.g., Access Controls, Authentication).
 - **Project**: The project this finding belongs to.
-- **Affected assets**: One or more assets that are affected by this finding.
+- **Affected asset**: The project asset affected by this finding.
 - **Impact**: The potential impact of exploitation.
 - **Remediation**: How to fix or mitigate the finding.
 

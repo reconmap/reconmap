@@ -13,7 +13,7 @@ From the projects list you can:
 - Create a new project by clicking the **New project** button.
 - View project details by clicking on the project name.
 - Filter projects by name, client, or category.
-- Archived projects can be found in the system tools section or by using the search.
+- Show archived projects by choosing **Status = Archived** in the filters.
 
 Each project card shows its category and client, and the engagement start and end dates.
 

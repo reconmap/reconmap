@@ -13,7 +13,7 @@ From the finding details view, you can:
 - Edit the finding summary, description, impact, and remediation information.
 - Change the risk level (none, low, medium, high, critical).
 - Update the finding status (open, confirmed, resolved, closed).
-- View and manage assets affected by this finding.
+- View and change the asset affected by this finding.
 - Add comments and attachments as evidence.
 - View finding history and audit logs.
 - Map the finding to CVE IDs.
