@@ -3230,7 +3230,7 @@
 
 
 <h1 id="rest-api-reference">REST API reference</h1>
-<p>The API publishes an OpenAPI 3.1 description of every endpoint and an interactive reference built on Swagger UI:</p>
+<p>The API publishes an OpenAPI 3.1 description of every endpoint and interactive API docs:</p>
 <table>
 <thead>
 <tr>
@@ -3241,7 +3241,7 @@
 <tbody>
 <tr>
 <td>Interactive reference</td>
-<td><code>http://&lt;api-host&gt;/swagger/</code></td>
+<td><code>http://&lt;api-host&gt;/docs/</code></td>
 </tr>
 <tr>
 <td>OpenAPI document</td>
@@ -3273,12 +3273,12 @@
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>npx<span class="w"> </span>@openapitools/openapi-generator-cli<span class="w"> </span>generate<span class="w"> </span>-i<span class="w"> </span>reconmap-openapi.json<span class="w"> </span>-g<span class="w"> </span>typescript-fetch<span class="w"> </span>-o<span class="w"> </span>./reconmap-client
 </span></code></pre></div>
 <h2 id="for-contributors">For contributors</h2>
-<p>The document is generated at runtime by <code>Microsoft.AspNetCore.OpenApi</code>, and the UI is served by <code>Swashbuckle.AspNetCore.SwaggerUI</code>. The relevant files in <code>src/server/Api/</code> are:</p>
+<p>The document is generated at runtime by <code>Microsoft.AspNetCore.OpenApi</code>, and the API docs page is served by the <code>Swashbuckle.AspNetCore.SwaggerUI</code> package. The relevant files in <code>src/server/Api/</code> are:</p>
 <ul>
-<li><code>Extensions/OpenApiExtensions.cs</code>: document title, description, version, license, security scheme and Swagger UI options.</li>
+<li><code>Extensions/OpenApiExtensions.cs</code>: document title, description, version, license, security scheme and API docs options.</li>
 <li><code>Infrastructure/OpenApi/ApiTagCatalog.cs</code>: the group (tag) each controller belongs to, the group descriptions, the nouns used in summaries, and summaries for actions whose method name does not describe them.</li>
 <li><code>Infrastructure/OpenApi/OperationConventionsTransformer.cs</code>: builds summaries from the HTTP method and route (<code>GET /api/projects</code> → <em>List projects</em>, <code>PATCH /api/projects/{id}</code> → <em>Partially update project</em>), sets operation ids and security requirements.</li>
-<li><code>wwwroot/swagger-ui/</code>: the Reconmap stylesheet and logo injected into Swagger UI.</li>
+<li><code>wwwroot/api-docs/</code>: the Reconmap stylesheet and logo used by the API docs.</li>
 </ul>
 <p>When you add a controller, add it to <code>ApiTagCatalog</code> (a unit test fails if its group has no description). To give an operation a better summary than the generated one, add <code>[EndpointSummary("...")]</code> to the action or an entry in <code>ApiTagCatalog.SummaryOverrides</code>; <code>[EndpointDescription("...")]</code> adds a longer description.</p>
 
@@ -3301,7 +3301,7 @@
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 16, 2026 22:27:26 UTC">December 16, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 18, 2026 18:11:22 UTC">December 18, 2026</span>
   </span>
 
     
