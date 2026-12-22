@@ -6,6 +6,11 @@ edit_uri: https://github.com/reconmap/reconmap/edit/main/docs/pages
 
 docs_dir: pages
 
+# MkDocs skips dot-folders by default; publish .well-known/security.txt
+# (a symlink to the dashboard's copy).
+exclude_docs: |
+  !/.well-known/
+
 theme:
   name: material
 

@@ -62,7 +62,8 @@ User, admin and developer manuals: <https://reconmap.com>. See [AI features](doc
 - Fix or extend the [docs](https://github.com/reconmap/reconmap/tree/main/docs).
 - Share your ideas or suggest new features on [Discussions](https://github.com/reconmap/reconmap/discussions).
 - Contribute to the project by sending pull requests.
-- Report bugs and security issues in [Issues](https://github.com/reconmap/reconmap/issues).
+- Report bugs in [Issues](https://github.com/reconmap/reconmap/issues).
+- Report security vulnerabilities privately through the [advisory form](https://github.com/reconmap/reconmap/security/advisories/new), not in public issues. See the [security policy](SECURITY.md).
 
 Read the [Contributing Guidelines](https://github.com/reconmap/.github/blob/main/CONTRIBUTING.md) first.
 

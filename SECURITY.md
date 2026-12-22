@@ -17,8 +17,7 @@ This policy applies to:
 We encourage security researchers to report any suspected vulnerabilities by contacting us privately. Do **not** create public GitHub issues for security-related concerns.
 
 **Contact Methods:**
-- [Confidential issue](https://github.com/reconmap/reconmap/security/advisories)
-- Gitter: [https://gitter.im/reconmap/community](https://gitter.im/reconmap/community)
+- [Private vulnerability report](https://github.com/reconmap/reconmap/security/advisories/new) (preferred)
 - Email (upon request or via a secure channel)
 
 ### Report Contents
