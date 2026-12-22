@@ -6,6 +6,8 @@ Enter a target and an objective, and Reconmap chooses the security tools, runs t
 
 ## Start a scan
 
+![Run scan page](../../images/screenshots/scan-run.png)
+
 1. Open **Scans > Run scan**.
 2. Select the project where the assets and findings will be saved. Every scan needs one.
 3. Enter the target: a URL, domain, IP, hostname or code repository. A URL target is added to the project's [assets](../projects/assets.md) if it is not there yet.
@@ -33,6 +35,10 @@ If no tool supports the chosen objective for the target type, the scan is not st
 
 ## Follow the progress
 
+![Scan workflow](../../images/screenshots/scan-details.png)
+
+![Scan history](../../images/screenshots/scan-history.png)
+
 The scan page draws the scan as a workflow graph that updates while you watch. A scan goes through four stages, from left to right:
 
 - **Run tools**: one node per tool, with the exact command line, its rationale, how long it ran, which runner ran it, and the error when it fails. A failed tool can be run again with **Retry**. The runner runs the tools and uploads their output.
@@ -45,5 +51,7 @@ Each node shows its status: *Waiting* (an earlier stage has not finished), *Queu
 The tools are queued as [jobs](../../administration/runners/index.md#jobs), also listed under **Settings > Runners**. Runners execute the command line stored in the scan task. A command line that still contains an unresolved `{{{placeholder}}}` is never executed; the task is marked as failed instead.
 
 ## Import results from another tool
+
+![Import scan page](../../images/screenshots/scan-import.png)
 
 To upload the output of a tool you ran yourself, use **Scans > Import scan**. Choosing the command is optional. See [Scan results and parsers](results.md).

@@ -6,6 +6,8 @@ Comments are short notes that you can leave on a project, a task or a finding. U
 
 Anyone who can access a project, task or finding can read its comments. Comments are not included in generated reports.
 
+![Project comments](../../images/screenshots/project-comments.png)
+
 ## Adding a comment
 
 1. Open the project, task or finding, then select the **Comments** tab.

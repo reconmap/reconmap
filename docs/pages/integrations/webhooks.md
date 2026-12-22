@@ -8,6 +8,8 @@ Webhook configuration is restricted to users with the `administrator` or `superu
 
 ## Configure a webhook
 
+![Webhooks](../images/screenshots/webhooks.png)
+
 1. Go to **Settings > Integrations**.
 2. Click on **New webhook**.
 3. Provide a **Name** for the webhook.

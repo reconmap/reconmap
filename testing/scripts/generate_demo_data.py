@@ -45,6 +45,9 @@ SEED_VULN_CATEGORY_IDS = {
     "Timing": 13,
 }
 
+PROJECT_TEMPLATES_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                      "../../data/imports/project-templates.json")
+
 ENGAGEMENTS = [
     "External Network Penetration Test",
     "Web Application Security Assessment",
@@ -206,6 +209,9 @@ FINDINGS = [
      "Add the missing headers at the reverse proxy, and verify them with a scanner after each release.",
      "low", "shcheck reported 3 missing security headers on https://app.example.com/."),
 ]
+
+# New assets and findings that parsing the output of each tool adds to a scan.
+PARSED_RESULTS = {"subfinder": (8, 0), "nmap": (5, 0), "testssl": (0, 2), "shcheck": (0, 4)}
 
 RUN_TOOLS = [
     {
@@ -400,6 +406,34 @@ def generate_projects(count, clients, staff_ids, ids):
             "_end": end,
         })
     return projects
+
+
+def generate_project_templates(project_ids, task_ids):
+    """Builds project templates and their tasks from the ones shipped in data/imports."""
+    with open(PROJECT_TEMPLATES_FILE, encoding="utf-8") as file:
+        source = json.load(file)["project_templates"]
+    templates, tasks = [], []
+    for template in source:
+        project_id = project_ids.next()
+        templates.append({
+            "Id": project_id,
+            "Name": template["name"][:200],
+            "Description": template["description"],
+            "CreatedById": SEED_ADMIN_ID,
+            "IsTemplate": True,
+            "Archived": False,
+        })
+        for task in template["tasks"]:
+            tasks.append({
+                "Id": task_ids.next(),
+                "ProjectId": project_id,
+                "CreatedById": SEED_ADMIN_ID,
+                "Priority": "medium",
+                "Summary": task["summary"],
+                "Description": task["description"],
+                "Status": "todo",
+            })
+    return templates, tasks
 
 
 def generate_members(project, staff_ids, ids):
@@ -617,6 +651,8 @@ def generate_scan_runs(project, domain, members, ids, task_ids):
                 started = utc_now() - timedelta(days=random.randint(1, 20), minutes=random.randint(0, 600))
                 finished = started + timedelta(minutes=random.randint(1, 25))
                 error = "Process exited with code 1: target unreachable" if failed else None
+            parsed = status == "succeeded"
+            assets_found, findings_found = PARSED_RESULTS[tool["command_id"]] if parsed else (None, None)
             run_tasks.append({
                 "Id": task_ids.next(),
                 "ScanRunId": run_id,
@@ -631,17 +667,27 @@ def generate_scan_runs(project, domain, members, ids, task_ids):
                 "Error": error,
                 "StartedAt": iso(started) if started else None,
                 "FinishedAt": iso(finished) if finished else None,
+                "ParseStatus": "succeeded" if parsed else "skipped" if status == "failed" else "pending",
+                "AssetsFound": assets_found,
+                "FindingsFound": findings_found,
             })
+        objective = random.choice(["Discover attack surface", "Identify exposed services",
+                                   "Check security headers", "Verify TLS configuration"])
+        # Once every tool has finished, the results are totalled and a report is generated.
+        stage_status = "succeeded" if state == "finished" else "pending"
         runs.append({
             "Id": run_id,
             "ProjectId": project["Id"],
             "CreatedById": random.choice(members)["UserId"],
             "Target": target,
             "TargetType": target_type,
-            "Objective": random.choice(["Discover attack surface", "Identify exposed services",
-                                        "Check security headers", "Verify TLS configuration"]),
-            "Strategy": fake.sentence(nb_words=14),
+            "Objective": objective,
+            "Strategy": f"{objective}: run {', '.join(t['command_name'] for t in chosen)} against {target}.",
             "Status": run_status([t["Status"] for t in run_tasks]),
+            "AggregateStatus": stage_status,
+            "AssetsFound": sum(t["AssetsFound"] or 0 for t in run_tasks) if state == "finished" else None,
+            "FindingsFound": sum(t["FindingsFound"] or 0 for t in run_tasks) if state == "finished" else None,
+            "ReportStatus": stage_status,
             "Tasks": run_tasks,
         })
     return runs
@@ -796,6 +842,9 @@ def generate_demo_data(num_projects=20, seed=None):
         vulns.extend(generate_findings(project, project_assets, vuln_ids))
         scans.extend(generate_scan_runs(project, domain, project_members, scan_ids, scan_task_ids))
 
+    project_templates, template_tasks = generate_project_templates(project_ids, task_ids)
+    tasks.extend(template_tasks)
+
     templates = [finding_row(finding, None, None, SEED_ADMIN_ID, vuln_ids, is_template=True)
                  for finding in random.sample(FINDINGS, k=6)]
 
@@ -818,6 +867,7 @@ def generate_demo_data(num_projects=20, seed=None):
         "organisations": clients,
         "custom_fields": custom_fields,
         "projects": projects,
+        "project_templates": project_templates,
         "project_members": members,
         "tasks": tasks,
         "assets": assets,

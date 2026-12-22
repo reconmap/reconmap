@@ -8,6 +8,8 @@ The tasks view allows you to see tasks across multiple projects. Each one of the
 
 There are filters available on the same screen to narrow down the list to tasks for a specific project, or with a specific status (Todo, Doing or Done).
 
+![Task details](../../images/screenshots/task-details.png)
+
 ## Task status
 
 A task's status is one of **Todo**, **Doing** or **Done**. To change it, open the task and pick a new value from the **Status** dropdown in the page header. The change is saved immediately.

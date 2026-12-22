@@ -12,6 +12,8 @@ Findings are not duplicated either: a parsed finding with the same summary on th
 
 ## Output parsers
 
+![Output parsers](../../images/screenshots/output-parsers.png)
+
 A parser turns a tool's output into assets and findings. The **Output parsers** tab of **Help & Support > Commands** lists all of them, including:
 
 - **Sarif**: Parses Static Analysis Results Interchange Format (SARIF) JSON files (e.g. produced by `gosec`, `semgrep`, `trivy`, or `gitleaks`). It extracts findings, maps severity levels to Reconmap risk levels, maps source code locations to proof of concepts, and copies rule details/descriptions.

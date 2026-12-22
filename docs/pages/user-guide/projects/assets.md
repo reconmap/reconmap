@@ -15,6 +15,10 @@ example.com
 
 Open a project and select the **Assets** tab to browse the tree. Use the arrow next to a node to collapse or expand it. Deleting a node also deletes everything nested under it, and the confirmation tells you how many assets that is.
 
+![Project assets](../../images/screenshots/project-assets.png)
+
+![Asset details](../../images/screenshots/asset-details.png)
+
 ## Types are free-form
 
 Every asset has an optional **type** (for example `hostname`, `port`, `url`, `parameter`, `file`, `code_location`, `package`, `secret` or `container_image`). The type is only a label that picks the icon and helps you filter. It is not a closed list, so you can type any type and tools can use their own. The form suggests the common ones.

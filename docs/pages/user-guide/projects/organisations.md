@@ -29,6 +29,8 @@ When creating or updating an organisation, you can provide:
 - **URL**: The company's website.
 - **Contacts**: One or more contact persons associated with the organisation.
 
+![New organisation](../../images/screenshots/client-form.png)
+
 ### Contacts
 
 An organisation can have zero or more contacts. They are useful for reference, and you can [send reports by email](../reports/index.md) to all of a client's contacts or only to the general, technical or billing ones.

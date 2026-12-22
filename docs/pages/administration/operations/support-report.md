@@ -4,6 +4,8 @@ title: Support report
 
 The **Support** page (**Help & Support > Support**, or `/support`) builds a plain-text report with the details usually needed to troubleshoot a problem. Paste it into a [GitHub issue](https://github.com/reconmap/reconmap/issues) or send it to whoever administers your instance.
 
+![Support page](../../images/screenshots/support.png)
+
 The report contains:
 
 - **Dashboard**: the URL it is served from, the build (git commit) and the interface language.

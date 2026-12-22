@@ -4,7 +4,7 @@ title: Report templates
 
 Reconmap simplifies the creation of pentest reports with the use of customisable templates. It comes with a pre-defined pentest report template but you can change styles, cover, header and footer, as well as deciding which options to include or exclude from the report.
 
-![Customisable pentest report](../../images/screenshots/custom-pentest-report-generation.png)
+![Report templates](../../images/screenshots/report-templates.png)
 
 ![Example PDF report](../../images/screenshots/example-pentest-report-pdf.png)
 

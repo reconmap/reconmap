@@ -13,7 +13,7 @@ Set up the engagement, agree what will be tested, and split the work into tasks.
 
 AI helps plan scans, triage findings and draft fixes. Your team reviews the results and decides what matters. You choose the model, including one running on your own hardware, so client data can stay with you.
 
-![Reconmap's screenshot](docs/images/screenshot.png)
+![A finished scan in Reconmap, with its workflow from tools to report, findings by risk and recent findings](docs/images/screenshot.png)
 
 ## What it does
 

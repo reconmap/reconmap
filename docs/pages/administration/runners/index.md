@@ -6,6 +6,8 @@ Runners are the machines where Reconmap executes commands. You can see and manag
 
 ## Runners list
 
+![Runners list](../../images/screenshots/runners.png)
+
 The list shows every registered runner with its status (**Online** if it pinged the API in the last 5 minutes, **Offline** otherwise), its name, hostname, operating system, architecture, CPU, memory, IP address, listen address, and the last boot and ping times. **Current jobs** names the commands each runner is running now.
 
 Below the list, **Jobs** shows what is running and queued on every runner, followed by the most recent finished jobs. See [Jobs](#jobs).
@@ -14,6 +16,8 @@ Use the **Refresh** button to reload the list on demand, without reloading the p
 
 ## Adding a runner
 
+![New runner dialog](../../images/screenshots/runner-create.png)
+
 Click **New runner** on the list page to open the **New runner** dialog. Enter a name, the hostname, and the listen address, then click **Save**.
 
 When the runner is created, its client ID and client secret are displayed in the dialog. They are only shown once, so copy them before closing it. Use them to configure the runner.
@@ -21,6 +25,8 @@ When the runner is created, its client ID and client secret are displayed in the
 The runner only needs to reach Keycloak and the REST API; it does not connect to the database, Redis or the message queue. It logs in with its client ID and secret, and renews its access token automatically before it expires.
 
 ## Runner details
+
+![Runner details](../../images/screenshots/runner-details.png)
 
 Click a runner's name to open its details page. It shows every detail the runner has reported:
 
@@ -57,6 +63,8 @@ Retrying a tool of a scan reopens the scan: when the tool finishes, the results 
 A runner runs up to 5 jobs at the same time. Change it with `maxConcurrentJobs` in the runner's configuration, or the `RMAP_MAX_CONCURRENT_JOBS` environment variable.
 
 ### Scheduled commands
+
+![Scheduled scans](../../images/screenshots/scan-schedules.png)
 
 The API queues a job each time a schedule is due. Cron expressions have five fields (or a macro such as `@daily`) and are in UTC. An occurrence is skipped if the schedule's previous job has not finished, or if the API was not running at that time. If no runner is available the job stays queued, and starts when a runner is back: cancel it if that would be outside your testing window.
 

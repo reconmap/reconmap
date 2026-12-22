@@ -10,6 +10,8 @@ The catalog ships with the API in `src/server/Api/commands/` (`/app/commands` in
 
 To see the catalog loaded by your instance, open **Help & Support > Commands** (`/system/commands`) in the dashboard. The **Command catalog** tab lists every tool with its executable, target types and number of usage examples, and the **Output parsers** tab lists the parsers that can process their results.
 
+![Command catalog](../../images/screenshots/command-catalog.png)
+
 ## Tools in the catalog
 
 | Tool | Executable | Target types | Examples | Output parser |

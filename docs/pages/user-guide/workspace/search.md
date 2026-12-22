@@ -10,6 +10,8 @@ Matching is case-insensitive and looks at the name of projects and project templ
 
 ## Advanced search
 
+![Advanced search](../../images/screenshots/advanced-search.png)
+
 To limit a search to some types of item, open **Search** in the side menu (or go to `/advanced-search`). The advanced search page has two parts:
 
 - **Keywords** and **Search in**: type your search term and tick the types to search: tasks, findings, finding templates, projects and project templates. All types are ticked by default. The Search button stays disabled until you enter a keyword and tick at least one type.

@@ -3,8 +3,16 @@
 # Get the directory where the script is located
 SCRIPT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )"
 
-# Ensure faker is installed (try without --user first for venvs)
-pip3 install -r "$SCRIPT_DIR/requirements.txt" -q || pip3 install -r "$SCRIPT_DIR/requirements.txt" --user -q
+# Use the current Python if it has faker already. Otherwise install it in a virtual environment, because
+# many systems don't let pip install packages globally (PEP 668).
+PYTHON=python3
+if ! "$PYTHON" -c "import faker" 2>/dev/null; then
+    VENV_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/reconmap-demo-venv"
+    PYTHON="$VENV_DIR/bin/python"
+    if ! "$PYTHON" -c "import faker" 2>/dev/null; then
+        python3 -m venv "$VENV_DIR" && "$PYTHON" -m pip install -q -r "$SCRIPT_DIR/requirements.txt" || exit 1
+    fi
+fi
 
 # Set default API URL
 API_URL=${RECONMAP_API_URL:-"http://localhost:5510/api/system/data"}
@@ -14,7 +22,7 @@ DEMO_FILE="/tmp/reconmap_demo_data.json"
 
 echo "Generating demo data..."
 # Run python script from its absolute path
-python3 "$SCRIPT_DIR/generate_demo_data.py" $1 > "$DEMO_FILE"
+"$PYTHON" "$SCRIPT_DIR/generate_demo_data.py" "$@" > "$DEMO_FILE"
 
 # Check if generation was successful
 if [ ! -s "$DEMO_FILE" ]; then
@@ -39,6 +47,7 @@ HTTP_STATUS=$(curl -s -X POST "$API_URL" \
     -o "$RESPONSE_FILE" \
     -w "%{http_code}")
 
+EXIT_CODE=0
 echo "API Response (Status: $HTTP_STATUS):"
 if [ "$HTTP_STATUS" -ge 200 ] && [ "$HTTP_STATUS" -lt 300 ]; then
     if command -v json_pp >/dev/null; then
@@ -50,6 +59,8 @@ else
     echo "Error occurred during upload."
     cat "$RESPONSE_FILE"
     echo ""
+    EXIT_CODE=1
 fi
 
 rm "$DEMO_FILE" "$RESPONSE_FILE"
+exit $EXIT_CODE

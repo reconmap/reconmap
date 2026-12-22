@@ -4,6 +4,8 @@ title: Code repositories
 
 A project can hold any number of **git repositories**. Reconmap scans each one with code analysis tools (secret scanning, static analysis, dependency and SBOM scanners) on a runner, which works on a fresh clone of the repository. The results become findings of the project, attached to the repository.
 
+![Project repositories](../../images/screenshots/project-repositories.png)
+
 ## Adding a repository
 
 Open a project, select the **Repositories** tab and click **New repository**:

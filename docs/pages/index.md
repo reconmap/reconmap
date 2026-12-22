@@ -5,7 +5,7 @@ tags: [finding-management, penetration-testing, vapt]
 
 # Security testing, from scope to report
 
-![Reconmap dashboard in a browser](images/browser-preview.png)
+![A finished scan in Reconmap, with its workflow from tools to report, findings by risk and recent findings](images/browser-preview.png)
 
 Reconmap is an open-source platform for running security tests from start to finish. It is built for small and medium security teams: agencies testing for clients, and in-house teams testing what their own developers ship.
 
