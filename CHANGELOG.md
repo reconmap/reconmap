@@ -68,6 +68,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The dashboard crashed when GitHub rejected the request for the *Reconmap releases* or *Community discussions* widget, for example because of rate limiting. The widget now shows an error message instead. Both widgets also reuse GitHub's answer for an hour, so they hit the rate limit less often, and no longer mention assigned tasks when they are empty.
 - A scan whose last two tools finished at the same moment could stay *Running* forever and never generate its report.
 - A runner started while the API was unreachable never picked up scheduled commands, although it appeared online, until it was restarted. It now keeps polling until the API answers.
 - Runners stopped picking up scheduled commands, reporting scan results and pinging the API once the access token obtained at startup expired (30 minutes with the default realm), until they were restarted. The runner now renews its token before it expires, including while a long command is running.

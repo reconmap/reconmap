@@ -12,7 +12,7 @@ const ReleasesWidget = () => {
             {isError ? (
                 <p className="has-text-danger">Unable to load data.</p>
             ) : !isLoading && releases.length === 0 ? (
-                <p>You don't have any assigned tasks.</p>
+                <p>No releases found.</p>
             ) : (
                 <table className="table is-fullwidth">
                     <thead>
