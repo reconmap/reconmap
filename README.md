@@ -4,24 +4,30 @@
 
 [![YouTube](https://img.shields.io/badge/YouTube-Reconmap-red?style=flat&logo=youtube&logoColor=white)](https://www.youtube.com/reconmap)
 
-<h3>AI-powered finding scanning and reporting for teams running many engagements.</h3>
+<h3>Security testing, from scope to report.</h3>
 </div>
 
-Give it a target. Reconmap plans the scan, runs the tools, triages the findings and writes the report. Every engagement lives in one place, so your team spends its time on the work that needs a human.
+Reconmap is an open-source platform for running security tests from start to finish. It is built for small and medium security teams: agencies testing for clients, and in-house teams testing what their own developers ship.
+
+Set up the engagement, agree what will be tested, and split the work into tasks. Reconmap runs the scans, collects the results from every tool in one list of findings, and generates the report. It covers web applications, infrastructure, source code and dependencies in the same project.
+
+AI helps plan scans, triage findings and draft fixes. Your team reviews the results and decides what matters. You choose the model, including one running on your own hardware, so client data can stay with you.
 
 ![Reconmap's screenshot](docs/images/screenshot.png)
 
 ## What it does
 
-- **Plans scans.** Enter a URL, domain, IP or repo. The AI picks the tools from your command catalog, orders them, and queues the run.
-- **Runs them anywhere.** Runners execute commands on your own machines and send the output back.
-- **Parses everything.** Built-in parsers for SARIF, CycloneDX, Nmap, Testssl, Subfinder and more. Anything else goes through the LLM parser.
-- **Triages automatically.** Every new finding gets a severity check, exploitability, affected surface, next steps and a false-positive assessment.
-- **Writes the fix.** Generate remediation steps per finding, or suggest next commands per asset.
-- **Reports.** Export to Word, Markdown or HTML.
-- **Scales across engagements.** Many projects, many people, SSO through Keycloak.
-- **Bring your own model.** Ollama, LM Studio, llama.cpp or vLLM for fully local inference, or any OpenAI-compatible endpoint (OpenAI, Anthropic, LiteLLM, Azure OpenAI, OpenRouter...), with presets for the common ones.
-- **MCP server.** Let your AI assistant query and drive Reconmap.
+- **Engagements.** Keep clients, dates, scope notes, assets, tasks and findings together. Start from project templates.
+- **Teamwork.** Assign tasks, comment on the work, and control access with roles and single sign-on (Keycloak).
+- **Web and infrastructure testing.** Run Nmap, Nuclei, Nikto, ffuf, sqlmap, testssl and others.
+- **Code scanning.** Connect Git repositories and check for insecure code, leaked secrets and infrastructure misconfigurations with Semgrep, Gitleaks, Checkov and others.
+- **Dependencies and supply chain.** Generate SBOMs and find known-vulnerable packages with Syft, Grype, Trivy and others.
+- **Scan automation.** Give it a target and an objective. Reconmap selects the tools, runs them in order and shows progress live. Commands can also be scheduled.
+- **AI-assisted triage.** Get a severity check, a false-positive assessment and suggested fixes for each finding.
+- **Reports.** Generate reports automatically after a scan, from your own Word, Markdown or Typst templates.
+- **Your infrastructure, your model.** Self-host it, run scans from your own machines, and use a local model (Ollama, LM Studio, llama.cpp, vLLM) or any OpenAI-compatible endpoint.
+- **MCP server.** Connect your AI assistant to ask about projects, tasks and findings, prioritise results or draft an executive summary. Access is read-only and follows each user's permissions. See the [MCP server guide](docs/pages/development/mcp-server.md).
+- **Integrations.** Jira, Azure DevOps, webhooks and a REST API.
 
 ## Quickstart
 

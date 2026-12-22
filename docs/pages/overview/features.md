@@ -12,6 +12,10 @@ nav_order: 1
 - Projects and projects templates
 - Findings and finding templates database
 - Security commands automation
+- [Automatic scan planning](../user-manual/commands/list.md#automatic-scan-planning-tool-chaining) for web applications, networks, code and dependencies
+- [Code repository scanning](../user-manual/projects/repositories.md): insecure code, leaked secrets, vulnerable dependencies and infrastructure as code
+- SBOM generation (CycloneDX)
+- [AI-assisted triage and remediation](../user-manual/system/ai-features.md), with local or hosted models
 - Scheduled commands using cron expressions
 - Tasks manager
 - Support for multiple top-level organisations (eg many pentest companies on the same tenant)
