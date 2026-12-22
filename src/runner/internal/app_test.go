@@ -9,7 +9,9 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
+	"time"
 )
 
 type MockExecutor struct {
@@ -49,25 +51,41 @@ func TestGetSystemInfo(t *testing.T) {
 	}
 }
 
-func TestSetupSchedules(t *testing.T) {
+func TestStartSchedulesRecoversWhenTheApiIsDownAtStartup(t *testing.T) {
+	var polls atomic.Int32
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodDelete {
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
+		if polls.Add(1) == 1 {
+			w.WriteHeader(http.StatusServiceUnavailable)
+			return
+		}
+		fmt.Fprint(w, `[{"id": 1, "commandId": "echo", "cronExpression": "once", "argumentValues": "echo hello"}]`)
+	}))
+	t.Cleanup(server.Close)
+
+	executed := make(chan string, 1)
 	app := NewApp()
-	mockExecutor := &MockExecutor{
-		ExecuteFunc: func(name string, args ...string) ([]byte, []byte, error) {
-			return []byte("done"), nil, nil
-		},
-	}
-	app.Executor = mockExecutor
+	app.pollInterval = 10 * time.Millisecond
+	app.accessToken = func() (string, error) { return "token", nil }
+	app.Executor = &MockExecutor{ExecuteFunc: func(name string, args ...string) ([]byte, []byte, error) {
+		executed <- name + " " + strings.Join(args, " ")
+		return nil, nil, nil
+	}}
 
-	schedules := &models.CommandSchedules{
-		{
-			CronExpression: "@every 1s",
-			ArgumentValues: "echo hello",
-		},
+	if err := app.startSchedules(t.Context(), server.URL); err != nil {
+		t.Fatal(err)
 	}
 
-	err := app.setupSchedules(schedules, "http://localhost:5510", "token")
-	if err != nil {
-		t.Errorf("Expected no error, got %v", err)
+	select {
+	case command := <-executed:
+		if command != "echo hello" {
+			t.Errorf("unexpected command %q", command)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("the schedule was never run after the API came back")
 	}
 }
 
@@ -102,6 +120,7 @@ type scanTestRecorder struct {
 func newScanTestApp(t *testing.T, rec *scanTestRecorder, execErr error) *App {
 	newApp := NewApp()
 	app := &newApp
+	app.accessToken = func() (string, error) { return "token", nil }
 	app.Executor = &MockExecutor{ExecuteFunc: func(name string, args ...string) ([]byte, []byte, error) {
 		rec.executed = append(rec.executed, name+" "+strings.Join(args, "|"))
 		return []byte("<nmaprun/>"), nil, execErr
@@ -110,7 +129,7 @@ func newScanTestApp(t *testing.T, rec *scanTestRecorder, execErr error) *App {
 		rec.statuses = append(rec.statuses, fmt.Sprintf("%d:%s:%s", taskId, status.Status, status.Error))
 		return nil
 	}
-	app.getUsage = func(_, id string) (*models.CommandUsage, error) {
+	app.getUsage = func(_, _, id string) (*models.CommandUsage, error) {
 		return &models.CommandUsage{ID: id, OutputCapturingMode: "stdout"}, nil
 	}
 	app.uploadOutput = func(_, _ string, output api.CommandOutput) error {
@@ -136,7 +155,7 @@ func TestRunScheduleExecutesResolvedCommandAndUploadsOutput(t *testing.T) {
 	app.runSchedule(models.CommandSchedule{
 		ID: 1, CommandId: "nmap", CommandUsageId: "nmap-tcp-syn", ProjectId: "018f0000-0000-7000-8000-000000000007", ScanRunTaskId: 42,
 		CronExpression: "once", ArgumentValues: "nmap -oX - example.com",
-	}, server.URL, "token")
+	}, server.URL)
 
 	if len(rec.executed) != 1 || rec.executed[0] != "nmap -oX|-|example.com" {
 		t.Errorf("unexpected executions: %v", rec.executed)
@@ -157,7 +176,7 @@ func TestRunScheduleRefusesUnresolvedPlaceholders(t *testing.T) {
 	app.runSchedule(models.CommandSchedule{
 		ID: 2, CommandId: "nmap", ScanRunTaskId: 43, CronExpression: "once",
 		ArgumentValues: "nmap -oX - {{{Host|||localhost}}}",
-	}, server.URL, "token")
+	}, server.URL)
 
 	if len(rec.executed) != 0 {
 		t.Errorf("command must not run, got %v", rec.executed)
@@ -175,7 +194,7 @@ func TestRunScheduleReportsExecutionFailure(t *testing.T) {
 	app.runSchedule(models.CommandSchedule{
 		ID: 3, CommandId: "nmap", CommandUsageId: "nmap-tcp-syn", ProjectId: "018f0000-0000-7000-8000-000000000007", ScanRunTaskId: 44,
 		CronExpression: "once", ArgumentValues: "nmap example.com",
-	}, server.URL, "token")
+	}, server.URL)
 
 	if len(rec.statuses) != 2 || rec.statuses[1] != "44:failed:boom" {
 		t.Errorf("unexpected statuses: %v", rec.statuses)

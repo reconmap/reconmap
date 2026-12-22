@@ -105,7 +105,7 @@ func GetCommandsSchedules(apiBaseUri string, accessToken string) (*models.Comman
 	return schedules, nil
 }
 
-func GetCommandUsageById(apiBaseUri string, id string) (*models.CommandUsage, error) {
+func GetCommandUsageById(apiBaseUri string, accessToken string, id string) (*models.CommandUsage, error) {
 	var apiUrl string = apiBaseUri + "/commands/0/usages/" + id
 
 	client := DefaultHTTPClient
@@ -114,9 +114,7 @@ func GetCommandUsageById(apiBaseUri string, id string) (*models.CommandUsage, er
 		return nil, err
 	}
 	req.Header.Add("Content-Type", "application/json")
-	if err = AddBearerToken(req); err != nil {
-		return nil, err
-	}
+	req.Header.Add("Authorization", "Bearer "+accessToken)
 
 	response, err := client.Do(req)
 	if err != nil {

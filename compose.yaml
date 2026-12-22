@@ -207,10 +207,6 @@ services:
     environment:
       RMAP_KEYCLOAK_DEBUG: "false"
       RMAP_KEYCLOAK_SKIP_TLS_VERIFY: "true"
-      RMAP_REDIS_PASSWORD: "${REDIS_PASSWORD}"
-    depends_on:
-      redis:
-        condition: service_healthy
 
   rustfs:
     image: rustfs/rustfs:1.0.1

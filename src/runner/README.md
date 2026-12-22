@@ -1,7 +1,7 @@
 
 # Reconmap runner
 
-The Reconmap runner allows clients (such as the Web client) to launch commands remotely, open interactive browser terminals, and receive push notifications. 
+The Reconmap runner allows clients (such as the Web client) to launch commands remotely and open interactive browser terminals. 
 
 This is a component of many in the [Reconmap's architecture](https://reconmap.org/development/architecture.html).
 
@@ -32,8 +32,12 @@ access token**, then have users sign in again.
 ## How to run
 
 ```shell
-RMAP_KEYCLOAK_HOSTNAME=http://localhost:8080 RMAP_RUNNER_CLIENT_ID=admin-cli RMAP_RUNNER_CLIENT_SECRET=******************** RMAP_REST_API_URL=http://localhost:5510/api VALID_ORIGINS=http://localhost:5500 REDIS_HOST=127.0.0.1 REDIS_PORT=6379 REDIS_PASSWORD=REconDIS ./reconmapd
+RMAP_KEYCLOAK_HOSTNAME=http://localhost:8080 RMAP_RUNNER_CLIENT_ID=admin-cli RMAP_RUNNER_CLIENT_SECRET=******************** RMAP_REST_API_URL=http://localhost:5510/api VALID_ORIGINS=http://localhost:5500 ./reconmapd
 ```
+
+## Authentication
+
+The runner logs in to Keycloak with its client ID and secret, and renews its access token a minute before it expires, including while a long command is running. If Keycloak is unreachable, the runner keeps using the current token until it expires and retries on its next API call.
 
 ## Logging & Error Handling
 

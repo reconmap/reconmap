@@ -8,7 +8,6 @@
         "$schema",
         "keycloak",
         "reconmapApi",
-        "redis",
         "validOrigins",
         "runnerDirectory"
     ],
@@ -47,32 +46,6 @@
                 "baseUri": {
                     "type": "string",
                     "format": "uri"
-                }
-            },
-            "additionalProperties": false
-        },
-        "redis": {
-            "type": "object",
-            "required": [
-                "host",
-                "port",
-                "username",
-                "password"
-            ],
-            "properties": {
-                "host": {
-                    "type": "string"
-                },
-                "port": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "maximum": 65535
-                },
-                "username": {
-                    "type": "string"
-                },
-                "password": {
-                    "type": "string"
                 }
             },
             "additionalProperties": false

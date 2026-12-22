@@ -54,10 +54,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 
+- The runner no longer connects to Redis. It only read a notifications queue that nothing wrote to. The `redis` section of the runner's configuration (`config-runner.json`, `config-reconmapd.json`) and the `RMAP_REDIS_*` variables are now ignored and can be deleted.
 - **Breaking:** the project credential vault is removed, to keep Reconmap focused on pentest management rather than secret storage. This removes the project **Vault** tab, the vault item edit page, the password generator, the `/api/secrets` endpoints, `GET /api/projects/{id}/secrets` and the `vault` table. Copy any credentials you still need into a password manager before upgrading; existing databases can then run `DROP TABLE IF EXISTS vault;`. Data imports skip a `vault` section from older exports. See [Upgrading a Reconmap instance](docs/pages/admin-manual/upgrading-instance.md).
 
 ### Fixed
 
+- A runner started while the API was unreachable never picked up scheduled commands, although it appeared online, until it was restarted. It now keeps polling until the API answers.
+- Runners stopped picking up scheduled commands, reporting scan results and pinging the API once the access token obtained at startup expired (30 minutes with the default realm), until they were restarted. The runner now renews its token before it expires, including while a long command is running.
 - Deleting several selected findings at once in the dashboard deleted nothing, but reported that they were deleted. The dashboard now deletes each selected finding with its own request and reports an error if any of them fails.
 - Users deleted together from the users list stayed in the list until the page was reloaded.
 - Editing a client in the dashboard downloaded its two logos again on every keystroke.

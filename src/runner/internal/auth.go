@@ -9,6 +9,7 @@ import (
 	"os"
 	"reconmap/runner/internal/configuration"
 	"strings"
+	"time"
 
 	"github.com/Nerzal/gocloak/v13"
 	sharedconfig "github.com/reconmap/shared-lib/pkg/configuration"
@@ -33,7 +34,8 @@ func NewGocloakClient() *gocloak.GoCloak {
 	return client
 }
 
-func GetAccessToken(app *App) (string, error) {
+// fetchAccessToken logs the runner in and returns its access token and the token's lifetime.
+func fetchAccessToken() (string, time.Duration, error) {
 	config, _ := sharedconfig.ReadConfig[configuration.Config]("config-reconmapd.json")
 
 	clientID := config.KeycloakConfig.ClientID
@@ -41,13 +43,14 @@ func GetAccessToken(app *App) (string, error) {
 
 	client := NewGocloakClient()
 
-	ctx := context.Background()
+	ctx, cancel := context.WithTimeout(context.Background(), tokenRequestTimeout)
+	defer cancel()
 	token, err := client.LoginClient(ctx, clientID, clientSecret, realm)
 	if err != nil {
-		return "", err
+		return "", 0, err
 	}
 
-	return token.AccessToken, nil
+	return token.AccessToken, time.Duration(token.ExpiresIn) * time.Second, nil
 }
 
 func GetPublicKeys() (string, error) {

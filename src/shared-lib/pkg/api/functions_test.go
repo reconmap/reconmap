@@ -22,8 +22,6 @@ func TestGetCommandUsageById(t *testing.T) {
 	originalClient := DefaultHTTPClient
 	defer func() { DefaultHTTPClient = originalClient }()
 
-	t.Setenv("RMAP_SESSION_TOKEN", "mock-token")
-
 	mockCommand := &models.CommandUsage{
 		ID:          "1",
 		Description: "test-command",
@@ -32,6 +30,9 @@ func TestGetCommandUsageById(t *testing.T) {
 
 	mockClient := &MockHTTPClient{
 		DoFunc: func(req *http.Request) (*http.Response, error) {
+			if authorization := req.Header.Get("Authorization"); authorization != "Bearer mock-token" {
+				t.Errorf("Unexpected Authorization header %q", authorization)
+			}
 			return &http.Response{
 				StatusCode: http.StatusOK,
 				Body:       io.NopCloser(bytes.NewBuffer(mockResponse)),
@@ -40,7 +41,7 @@ func TestGetCommandUsageById(t *testing.T) {
 	}
 	DefaultHTTPClient = mockClient
 
-	command, err := GetCommandUsageById("http://api.example.com", "1")
+	command, err := GetCommandUsageById("http://api.example.com", "mock-token", "1")
 
 	if err != nil {
 		t.Fatalf("Expected no error, got %v", err)

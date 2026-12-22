@@ -131,6 +131,7 @@ func TestRunScheduleClonesRepositoryAndRunsCommandInsideIt(t *testing.T) {
 
 	newApp := NewApp()
 	app := &newApp
+	app.accessToken = func() (string, error) { return "token", nil }
 	app.Executor = &sharedio.DefaultExecutor{}
 
 	var statuses []api.ScanTaskStatus
@@ -139,7 +140,7 @@ func TestRunScheduleClonesRepositoryAndRunsCommandInsideIt(t *testing.T) {
 		statuses = append(statuses, status)
 		return nil
 	}
-	app.getUsage = func(_, id string) (*models.CommandUsage, error) {
+	app.getUsage = func(_, _, id string) (*models.CommandUsage, error) {
 		return &models.CommandUsage{ID: id, OutputCapturingMode: "file", OutputFilename: "results.sarif"}, nil
 	}
 	app.uploadOutput = func(_, _ string, output api.CommandOutput) error {
@@ -159,7 +160,7 @@ func TestRunScheduleClonesRepositoryAndRunsCommandInsideIt(t *testing.T) {
 		ID: 9, CommandId: "fake", CommandUsageId: "fake-sarif", ProjectId: "p1", ScanRunTaskId: 50,
 		CronExpression: "once", RepositoryId: "repo-1",
 		ArgumentValues: `sh -c "pwd > results.sarif; ls >> results.sarif"`,
-	}, server.URL, "token")
+	}, server.URL)
 
 	if len(statuses) != 2 || statuses[1].Status != api.ScanTaskSucceeded {
 		t.Fatalf("unexpected statuses: %+v", statuses)
@@ -206,7 +207,7 @@ func TestRunScheduleFailsWhenCloneFails(t *testing.T) {
 	app.runSchedule(models.CommandSchedule{
 		ID: 10, CommandId: "fake", CommandUsageId: "fake", ProjectId: "p1", ScanRunTaskId: 51,
 		CronExpression: "once", RepositoryId: "repo-1", ArgumentValues: "true",
-	}, server.URL, "token")
+	}, server.URL)
 
 	if len(rec.statuses) != 2 || !strings.HasPrefix(rec.statuses[1], "51:failed:git clone failed") {
 		t.Errorf("unexpected statuses: %v", rec.statuses)

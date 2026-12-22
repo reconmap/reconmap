@@ -1,6 +1,7 @@
 package internal
 
 import (
+	"context"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -16,7 +17,6 @@ import (
 	"net"
 
 	"github.com/go-co-op/gocron/v2"
-	"github.com/go-redis/redis/v8"
 	"github.com/google/uuid"
 	"github.com/gorilla/mux"
 	"github.com/reconmap/shared-lib/pkg/api"
@@ -29,25 +29,27 @@ import (
 	"go.uber.org/zap"
 )
 
-// App contains properties needed for runner
-// to connect to redis and http router.
+// App contains the runner's dependencies and state.
 type App struct {
-	redisConn         *redis.Client
 	muxRouter         *mux.Router
 	Logger            *zap.SugaredLogger
 	Executor          sharedio.Executor
 	activeScheduleIds map[int]uuid.UUID
+	pollInterval      time.Duration
+
+	// accessToken returns a valid token for the API; call it before each request.
+	accessToken func() (string, error)
 
 	// API calls made while running a schedule; replaceable in tests.
 	reportTaskStatus    func(apiBaseUri, accessToken string, taskId int, status api.ScanTaskStatus) error
-	getUsage            func(apiBaseUri, usageId string) (*models.CommandUsage, error)
+	getUsage            func(apiBaseUri, accessToken, usageId string) (*models.CommandUsage, error)
 	uploadOutput        func(apiBaseUri, accessToken string, output api.CommandOutput) error
 	getCloneCredentials func(apiBaseUri, accessToken, repositoryId string) (*models.RepositoryCloneCredentials, error)
 }
 
 var logger = logging.GetLoggerInstance()
 
-// NewApp returns a App struct that has intialized a redis client and http router.
+// NewApp returns an App with its HTTP router and API clients initialised.
 func NewApp() App {
 	muxRouter := mux.NewRouter()
 	muxRouter.HandleFunc("/term", handleWebsocket)
@@ -56,7 +58,9 @@ func NewApp() App {
 		muxRouter:           muxRouter,
 		Logger:              logging.GetLoggerInstance(),
 		Executor:            &sharedio.DefaultExecutor{},
+		accessToken:         newTokenSource(fetchAccessToken).Token,
 		activeScheduleIds:   make(map[int]uuid.UUID),
+		pollInterval:        10 * time.Second,
 		reportTaskStatus:    api.ReportScanTaskStatus,
 		getUsage:            api.GetCommandUsageById,
 		uploadOutput:        api.UploadCommandOutput,
@@ -106,7 +110,11 @@ func (app *App) getSystemInfo(listenAddress string) api.SystemInfo {
 	}
 }
 
-func (app *App) deleteSchedule(apiBaseUri string, accessToken string, commandId string, scheduleId int) error {
+func (app *App) deleteSchedule(apiBaseUri string, commandId string, scheduleId int) error {
+	accessToken, err := app.accessToken()
+	if err != nil {
+		return err
+	}
 	apiUrl := fmt.Sprintf("%s/commands/%s/schedules/%d", apiBaseUri, commandId, scheduleId)
 	req, err := http.NewRequest("DELETE", apiUrl, nil)
 	if err != nil {
@@ -165,18 +173,18 @@ func splitCommandLine(commandLine string) []string {
 
 // runSchedule executes a scheduled command, reports progress for scan tasks,
 // uploads the command output to the API and removes "once" schedules afterwards.
-func (app *App) runSchedule(cSchedule models.CommandSchedule, restApiUrl string, accessToken string) {
+func (app *App) runSchedule(cSchedule models.CommandSchedule, restApiUrl string) {
 	app.Logger.Infof("running command on schedule: %s (%s)", cSchedule.CronExpression, cSchedule.ArgumentValues)
 
-	if commitSha, err := app.executeSchedule(cSchedule, restApiUrl, accessToken); err != nil {
+	if commitSha, err := app.executeSchedule(cSchedule, restApiUrl); err != nil {
 		app.Logger.Errorf("command execution failed with '%s'", err)
-		app.reportStatus(cSchedule, restApiUrl, accessToken, api.ScanTaskStatus{Status: api.ScanTaskFailed, Error: err.Error(), CommitSha: commitSha})
+		app.reportStatus(cSchedule, restApiUrl, api.ScanTaskStatus{Status: api.ScanTaskFailed, Error: err.Error(), CommitSha: commitSha})
 	} else {
-		app.reportStatus(cSchedule, restApiUrl, accessToken, api.ScanTaskStatus{Status: api.ScanTaskSucceeded, CommitSha: commitSha})
+		app.reportStatus(cSchedule, restApiUrl, api.ScanTaskStatus{Status: api.ScanTaskSucceeded, CommitSha: commitSha})
 	}
 
 	if cSchedule.CronExpression == "once" {
-		err := app.deleteSchedule(restApiUrl, accessToken, cSchedule.CommandId, cSchedule.ID)
+		err := app.deleteSchedule(restApiUrl, cSchedule.CommandId, cSchedule.ID)
 		if err != nil {
 			app.Logger.Errorf("unable to delete once schedule %d from API: %v", cSchedule.ID, err)
 		} else {
@@ -185,8 +193,13 @@ func (app *App) runSchedule(cSchedule models.CommandSchedule, restApiUrl string,
 	}
 }
 
-func (app *App) reportStatus(cSchedule models.CommandSchedule, restApiUrl string, accessToken string, status api.ScanTaskStatus) {
+func (app *App) reportStatus(cSchedule models.CommandSchedule, restApiUrl string, status api.ScanTaskStatus) {
 	if cSchedule.ScanRunTaskId == 0 {
+		return
+	}
+	accessToken, err := app.accessToken()
+	if err != nil {
+		app.Logger.Errorf("unable to report status of scan task %d: %v", cSchedule.ScanRunTaskId, err)
 		return
 	}
 	if err := app.reportTaskStatus(restApiUrl, accessToken, cSchedule.ScanRunTaskId, status); err != nil {
@@ -196,7 +209,7 @@ func (app *App) reportStatus(cSchedule models.CommandSchedule, restApiUrl string
 
 // executeSchedule runs the schedule's command and uploads its output. For repository schedules the
 // command runs inside a fresh clone, and the cloned commit is returned.
-func (app *App) executeSchedule(cSchedule models.CommandSchedule, restApiUrl string, accessToken string) (string, error) {
+func (app *App) executeSchedule(cSchedule models.CommandSchedule, restApiUrl string) (string, error) {
 	// A command line with unreplaced placeholders (e.g. "{{{Host}}}") or no executable must never be run.
 	if strings.Contains(cSchedule.ArgumentValues, "{{{") {
 		return "", fmt.Errorf("command line has unresolved placeholders: %s", cSchedule.ArgumentValues)
@@ -206,11 +219,11 @@ func (app *App) executeSchedule(cSchedule models.CommandSchedule, restApiUrl str
 		return "", fmt.Errorf("schedule %d has no command to run", cSchedule.ID)
 	}
 
-	app.reportStatus(cSchedule, restApiUrl, accessToken, api.ScanTaskStatus{Status: api.ScanTaskRunning})
+	app.reportStatus(cSchedule, restApiUrl, api.ScanTaskStatus{Status: api.ScanTaskRunning})
 
 	var workDir, commitSha string
 	if cSchedule.RepositoryId != "" {
-		repo, err := app.cloneRepository(restApiUrl, accessToken, cSchedule.RepositoryId)
+		repo, err := app.cloneRepository(restApiUrl, cSchedule.RepositoryId)
 		if repo != nil {
 			defer os.RemoveAll(repo.Dir)
 		}
@@ -227,15 +240,19 @@ func (app *App) executeSchedule(cSchedule models.CommandSchedule, restApiUrl str
 	app.Logger.Debug(string(stdout))
 	app.Logger.Debug(string(stderr))
 
-	return commitSha, app.uploadScheduleOutput(cSchedule, restApiUrl, accessToken, workDir, commitSha, stdout)
+	return commitSha, app.uploadScheduleOutput(cSchedule, restApiUrl, workDir, commitSha, stdout)
 }
 
-func (app *App) uploadScheduleOutput(cSchedule models.CommandSchedule, restApiUrl string, accessToken string, workDir string, commitSha string, stdout []byte) error {
+func (app *App) uploadScheduleOutput(cSchedule models.CommandSchedule, restApiUrl string, workDir string, commitSha string, stdout []byte) error {
 	if cSchedule.CommandUsageId == "" || cSchedule.ProjectId == "" {
 		return nil
 	}
 
-	usage, err := app.getUsage(restApiUrl, cSchedule.CommandUsageId)
+	accessToken, err := app.accessToken()
+	if err != nil {
+		return err
+	}
+	usage, err := app.getUsage(restApiUrl, accessToken, cSchedule.CommandUsageId)
 	if err != nil {
 		return fmt.Errorf("unable to look up command usage %s: %w", cSchedule.CommandUsageId, err)
 	}
@@ -273,7 +290,7 @@ func (app *App) uploadScheduleOutput(cSchedule models.CommandSchedule, restApiUr
 	return nil
 }
 
-func (app *App) reconcileSchedules(s gocron.Scheduler, schedules *models.CommandSchedules, restApiUrl string, accessToken string) {
+func (app *App) reconcileSchedules(s gocron.Scheduler, schedules *models.CommandSchedules, restApiUrl string) {
 	seenIds := make(map[int]bool)
 
 	for _, commandSchedule := range *schedules {
@@ -292,7 +309,7 @@ func (app *App) reconcileSchedules(s gocron.Scheduler, schedules *models.Command
 
 		cSchedule := commandSchedule
 		j, err := s.NewJob(jobDef, gocron.NewTask(func() {
-			app.runSchedule(cSchedule, restApiUrl, accessToken)
+			app.runSchedule(cSchedule, restApiUrl)
 		}))
 
 		if err != nil {
@@ -314,7 +331,9 @@ func (app *App) reconcileSchedules(s gocron.Scheduler, schedules *models.Command
 	}
 }
 
-func (app *App) setupSchedules(schedules *models.CommandSchedules, restApiUrl string, accessToken string) error {
+// startSchedules polls the API for command schedules, starting now, and runs them until ctx is done.
+// A failed poll is retried at the next interval, so the API may be down when the runner starts.
+func (app *App) startSchedules(ctx context.Context, restApiUrl string) error {
 	app.Logger.Info("creating cron jobs")
 	s, err := gocron.NewScheduler()
 	if err != nil {
@@ -322,23 +341,37 @@ func (app *App) setupSchedules(schedules *models.CommandSchedules, restApiUrl st
 	}
 	s.Start()
 
-	if schedules != nil {
-		app.reconcileSchedules(s, schedules, restApiUrl, accessToken)
-	}
-
 	go func() {
-		pollTicker := time.NewTicker(10 * time.Second)
+		pollTicker := time.NewTicker(app.pollInterval)
 		defer pollTicker.Stop()
-		for range pollTicker.C {
-			freshSchedules, err := api.GetCommandsSchedules(restApiUrl, accessToken)
-			if err != nil {
-				app.Logger.Error("unable to get command schedules during poll", zap.Error(err))
-				continue
+		for {
+			if err := app.pollSchedules(s, restApiUrl); err != nil {
+				app.Logger.Errorf("unable to get command schedules: %v", err)
 			}
-			app.reconcileSchedules(s, freshSchedules, restApiUrl, accessToken)
+			select {
+			case <-ctx.Done():
+				if err := s.Shutdown(); err != nil {
+					app.Logger.Warnf("unable to stop the scheduler: %v", err)
+				}
+				return
+			case <-pollTicker.C:
+			}
 		}
 	}()
 
+	return nil
+}
+
+func (app *App) pollSchedules(s gocron.Scheduler, restApiUrl string) error {
+	accessToken, err := app.accessToken()
+	if err != nil {
+		return err
+	}
+	schedules, err := api.GetCommandsSchedules(restApiUrl, accessToken)
+	if err != nil {
+		return err
+	}
+	app.reconcileSchedules(s, schedules, restApiUrl)
 	return nil
 }
 
@@ -352,25 +385,15 @@ func (app *App) Run(listenAddress string) error {
 		return err
 	}
 
-	accessToken, err := GetAccessToken(app)
+	accessToken, err := app.accessToken()
 	if err != nil {
-		return fmt.Errorf("unable to login to keycloak (%w)", err)
+		return err
 	}
 
 	restApiUrl := config.ReconmapApiConfig.BaseUri
 
-	schedules, err := api.GetCommandsSchedules(restApiUrl, accessToken)
-	if err != nil {
-		app.Logger.Error("unable to get command schedules", zap.Error(err))
-	} else {
-		os.Setenv("RMAP_SESSION_TOKEN", accessToken)
-		app.setupSchedules(schedules, restApiUrl, accessToken)
-	}
-
-	redisErr := app.connectRedis()
-	if redisErr != nil {
-		errorFormatted := fmt.Errorf("unable to connect to redis (%w)", *redisErr)
-		return errorFormatted
+	if err := app.startSchedules(context.Background(), restApiUrl); err != nil {
+		return err
 	}
 
 	ticker := time.NewTicker(1 * time.Minute)
@@ -379,7 +402,7 @@ func (app *App) Run(listenAddress string) error {
 	go func() {
 		systemInfo := app.getSystemInfo(listenAddress)
 		app.Logger.Info("sending boot event to API")
-		_, err = api.RunnerBoot(restApiUrl, config.ClientID, accessToken, &systemInfo)
+		_, err := api.RunnerBoot(restApiUrl, config.ClientID, accessToken, &systemInfo)
 		if err != nil {
 			app.Logger.Error("unable to send boot notification", zap.Error(err))
 		}
@@ -387,14 +410,17 @@ func (app *App) Run(listenAddress string) error {
 	go func() {
 		for range ticker.C {
 			app.Logger.Info("sending ping event to API")
+			accessToken, err := app.accessToken()
+			if err != nil {
+				app.Logger.Error("unable to send ping notification", zap.Error(err))
+				continue
+			}
 			_, err = api.RunnerPing(restApiUrl, config.ClientID, accessToken)
 			if err != nil {
 				app.Logger.Error("unable to send ping notification", zap.Error(err))
 			}
 		}
 	}()
-
-	go broadcastNotifications(app)
 
 	if err := http.ListenAndServe(listenAddress, app.muxRouter); err != nil {
 		app.Logger.Fatal("Something went wrong with the webserver", zap.Error(err))

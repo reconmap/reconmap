@@ -84,7 +84,11 @@ func httpsHost(rawUrl string) (string, error) {
 
 // cloneRepository checks out the schedule's repository into a new temporary directory.
 // The caller must remove Dir when done, even on error.
-func (app *App) cloneRepository(restApiUrl string, accessToken string, repositoryId string) (*clonedRepository, error) {
+func (app *App) cloneRepository(restApiUrl string, repositoryId string) (*clonedRepository, error) {
+	accessToken, err := app.accessToken()
+	if err != nil {
+		return nil, err
+	}
 	creds, err := app.getCloneCredentials(restApiUrl, accessToken, repositoryId)
 	if err != nil {
 		return nil, fmt.Errorf("unable to get clone credentials for repository %s: %w", repositoryId, err)
