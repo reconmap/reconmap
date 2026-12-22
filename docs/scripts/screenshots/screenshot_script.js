@@ -65,15 +65,6 @@ const path = require('path');
         // Clients
         await takeScreenshot('clients', '/clients');
         
-        // Commands
-        await takeScreenshot('commands', '/commands');
-        
-        // Documents
-        await takeScreenshot('documents', '/documents');
-        
-        // Tools
-        await takeScreenshot('password-generator', '/tools/password-generator');
-        
         // Settings / System
         await takeScreenshot('users', '/users');
         await takeScreenshot('user-preferences', '/users/1/edit');

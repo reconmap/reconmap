@@ -1,4 +1,4 @@
-# Command catalog entry. Schema: docs/pages/user-manual/commands/catalog.md
+# Command catalog entry. Schema: docs/pages/user-guide/scans/command-catalog.md
 id: nmap
 name: Nmap
 description: Network exploration tool and security / port scanner.

@@ -1,0 +1,41 @@
+---
+title: Features
+---
+
+- SSO and user federation (ldap, active directory) with OpenID/SAML support ([keycloak](https://www.keycloak.org/))
+- Two-factor authentication (2FA/MFA, TOTP), email verification
+- [Dashboard](../user-guide/workspace/dashboard.md) and analytics
+- Search across all your data (projects, findings, tasks, ...)
+- Users and roles
+- Projects and projects templates
+- Findings and finding templates database
+- Security commands automation
+- [Automatic scan planning](../user-guide/scans/index.md) for web applications, networks, code and dependencies
+- [Code repository scanning](../user-guide/projects/repositories.md): insecure code, leaked secrets, vulnerable dependencies and infrastructure as code
+- SBOM generation (CycloneDX)
+- [AI-assisted triage and remediation](../administration/configuration/ai-providers.md), with local or hosted models
+- Scheduled commands using cron expressions
+- Tasks manager
+- Support for multiple top-level organisations (eg many pentest companies on the same tenant)
+- Client management
+- Client contacts (general, billing, technical)
+- Sending reports by email
+- Export/import data
+- [Jira, Azure DevOps, and Webhooks integrations](../integrations/webhooks.md)
+- Resource tagging
+- Browser terminal integration
+- Comments with markdown support
+- Attachments (docs, screenshots) to projects, findings and tasks
+- [Report generation](../user-guide/reports/templates.md) in rich (Word) and plain text formats (Markdown, Typst)
+- Custom (whitelabel) reporting
+- [Audit log](../administration/security/audit-log.md)
+- Responsive web application for desktop and tablets
+- [User notifications](../user-guide/workspace/notifications.md)
+- Dark/Light themes
+- [Rest API](../integrations/rest-api.md): to easily integrate Reconmap with external tools and scripts.
+- [API token authentication](../integrations/api-tokens.md): to easily integrate Reconmap with external tools and scripts without a JWT.
+- Extensible via plugins
+- Unicode and UTF8 support
+- Internationalisation (I18n) and localisation (L10n). Languages supported: English, Spanish, French and Chinese.
+- Free and open source
+- And more!

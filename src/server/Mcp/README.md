@@ -14,7 +14,7 @@ Unlike traditional console-based MCP servers, this server runs as an **ASP.NET C
 docker compose --profile app up -d mcp
 ```
 
-The server listens on `http://localhost:5520/mcp`. See [MCP Server](../../../docs/pages/development/mcp-server.md#running-with-docker).
+The server listens on `http://localhost:5520/mcp`. See [MCP Server](../../../docs/pages/integrations/mcp-server.md#running-with-docker).
 
 ### Running Locally
 

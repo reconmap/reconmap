@@ -11,6 +11,116 @@ docs_dir: pages
 exclude_docs: |
   !/.well-known/
 
+nav:
+  - Home: index.md
+  - Getting started:
+      - getting-started/index.md
+      - Features: getting-started/features.md
+      - Live demo: getting-started/live-demo.md
+      - Screenshots: getting-started/screenshots.md
+      - Browser requirements: getting-started/browser-requirements.md
+  - User guide:
+      - user-guide/index.md
+      - Projects:
+          - user-guide/projects/index.md
+          - Create a project: user-guide/projects/create.md
+          - Project details: user-guide/projects/details.md
+          - Members and access: user-guide/projects/members.md
+          - Clients and organisations: user-guide/projects/organisations.md
+          - Tasks: user-guide/projects/tasks.md
+          - Comments: user-guide/projects/comments.md
+          - Assets: user-guide/projects/assets.md
+          - Code repositories: user-guide/projects/repositories.md
+      - Scans:
+          - Run a scan: user-guide/scans/index.md
+          - Scan results and parsers: user-guide/scans/results.md
+          - Command catalog: user-guide/scans/command-catalog.md
+      - Findings:
+          - user-guide/findings/index.md
+          - Create a finding: user-guide/findings/create.md
+          - Finding details: user-guide/findings/details.md
+          - Finding categories: user-guide/findings/categories.md
+      - Reports:
+          - user-guide/reports/index.md
+          - Report templates: user-guide/reports/templates.md
+          - Template variables: user-guide/reports/template-variables.md
+      - AI features: user-guide/ai-features.md
+      - Workspace:
+          - Dashboard: user-guide/workspace/dashboard.md
+          - Search: user-guide/workspace/search.md
+          - Notifications: user-guide/workspace/notifications.md
+          - Profile and preferences: user-guide/workspace/preferences.md
+          - Keyboard shortcuts: user-guide/workspace/keyboard-shortcuts.md
+          - Markdown: user-guide/workspace/markdown.md
+  - Installation:
+      - Deployment options: installation/index.md
+      - Hardware requirements: installation/hardware-requirements.md
+      - Network ports: installation/network-ports.md
+      - Install on Debian with Nginx: installation/debian.md
+      - Default credentials: installation/default-credentials.md
+      - Upgrading:
+          - Upgrade Reconmap: installation/upgrading.md
+          - Migrate user identity to Keycloak: installation/upgrading-user-identity.md
+  - Administration:
+      - administration/index.md
+      - Configuration:
+          - administration/configuration/index.md
+          - Secrets: administration/configuration/secrets.md
+          - Database: administration/configuration/database.md
+          - Email (SMTP): administration/configuration/email.md
+          - AI providers: administration/configuration/ai-providers.md
+          - Attachment limits: administration/configuration/attachment-limits.md
+          - CORS: administration/configuration/cors.md
+          - Logging: administration/configuration/logging.md
+      - Users:
+          - administration/users/index.md
+          - User roles: administration/users/roles.md
+          - Two-factor authentication: administration/users/two-factor-authentication.md
+      - Security:
+          - Server hardening: administration/security/server-hardening.md
+          - Access control (OPA): administration/security/access-control.md
+          - Audit log: administration/security/audit-log.md
+      - Runners:
+          - administration/runners/index.md
+          - Terminal security: administration/runners/terminal-security.md
+      - Operations:
+          - Health and usage monitoring: administration/operations/monitoring.md
+          - Data export and import: administration/operations/data-export-import.md
+          - Support report: administration/operations/support-report.md
+  - Integrations:
+      - integrations/index.md
+      - Ticketing and events:
+          - Jira: integrations/jira.md
+          - Azure DevOps: integrations/azure-devops.md
+          - Webhooks: integrations/webhooks.md
+      - API and tools:
+          - REST API: integrations/rest-api.md
+          - API tokens: integrations/api-tokens.md
+          - MCP server: integrations/mcp-server.md
+          - Command line interface: integrations/cli.md
+  - Development:
+      - development/index.md
+      - Architecture: development/architecture.md
+      - OpenAPI document: development/openapi.md
+      - MCP server development: development/mcp-server-development.md
+      - Translations: development/translations.md
+  - About:
+      - Community: about/community.md
+      - License: about/license.md
+      - Privacy policy: about/privacy-policy.md
+      - Terms of service: about/terms-of-service.md
+
+# Report broken links and pages missing from the navigation when building.
+validation:
+  nav:
+    omitted_files: warn
+    not_found: warn
+  links:
+    absolute_links: relative_to_docs
+    unrecognized_links: warn
+    not_found: warn
+    anchors: warn
+
 theme:
   name: material
 
@@ -21,6 +131,13 @@ theme:
     - content.action.edit
     - content.code.copy
     - navigation.footer
+    - navigation.indexes
+    - navigation.sections
+    - navigation.tabs
+    - navigation.tabs.sticky
+    - navigation.top
+    - search.highlight
+    - search.suggest
   palette:
     - scheme: default
       primary: red
@@ -39,6 +156,83 @@ plugins:
   - tags
   - git-revision-date-localized:
       enable_creation_date: false
+  # Keep the addresses pages had before they were reorganised. When you move a
+  # page, add its old path here.
+  - redirects:
+      redirect_maps:
+        admin-manual/access-control.md: administration/security/access-control.md
+        admin-manual/attachment-limits.md: administration/configuration/attachment-limits.md
+        admin-manual/configuring-cors.md: administration/configuration/cors.md
+        admin-manual/configuring-database-settings.md: administration/configuration/database.md
+        admin-manual/configuring-logging-settings.md: administration/configuration/logging.md
+        admin-manual/configuring-secrets.md: administration/configuration/secrets.md
+        admin-manual/configuring-smtp-settings.md: administration/configuration/email.md
+        admin-manual/data-management.md: administration/operations/data-export-import.md
+        admin-manual/debian-nginx-letsencrypt.md: installation/debian.md
+        admin-manual/default-credentials.md: installation/default-credentials.md
+        admin-manual/deployment-options.md: installation/index.md
+        admin-manual/hardware-requirements.md: installation/hardware-requirements.md
+        admin-manual/network-ports.md: installation/network-ports.md
+        admin-manual/runner-terminal-security.md: administration/runners/terminal-security.md
+        admin-manual/securing-server.md: administration/security/server-hardening.md
+        admin-manual/system-monitoring.md: administration/operations/monitoring.md
+        admin-manual/upgrading-instance.md: installation/upgrading.md
+        admin-manual/upgrading-user-identity.md: installation/upgrading-user-identity.md
+        development/mcp-server.md: integrations/mcp-server.md
+        development/rest-api.md: integrations/rest-api.md
+        legal/license.md: about/license.md
+        legal/privacy-policy.md: about/privacy-policy.md
+        legal/terms-of-service.md: about/terms-of-service.md
+        overview/community.md: about/community.md
+        overview/features.md: getting-started/features.md
+        overview/integrations.md: integrations/index.md
+        overview/live-demo.md: getting-started/live-demo.md
+        overview/screenshots.md: getting-started/screenshots.md
+        user-manual/browser-requirements.md: getting-started/browser-requirements.md
+        user-manual/cli.md: integrations/cli.md
+        user-manual/clients/index.md: user-guide/projects/organisations.md
+        user-manual/commands/catalog.md: user-guide/scans/command-catalog.md
+        user-manual/commands/command-result-processing.md: user-guide/scans/results.md
+        user-manual/commands/list.md: user-guide/scans/index.md
+        user-manual/comments.md: user-guide/projects/comments.md
+        user-manual/dashboard.md: user-guide/workspace/dashboard.md
+        user-manual/email-notifications.md: user-guide/workspace/notifications.md
+        user-manual/findings/categories.md: user-guide/findings/categories.md
+        user-manual/findings/create.md: user-guide/findings/create.md
+        user-manual/findings/details.md: user-guide/findings/details.md
+        user-manual/findings/list.md: user-guide/findings/index.md
+        user-manual/keyboard-shortcuts.md: user-guide/workspace/keyboard-shortcuts.md
+        user-manual/markdown.md: user-guide/workspace/markdown.md
+        user-manual/organisation.md: user-guide/projects/organisations.md
+        user-manual/projects/assets.md: user-guide/projects/assets.md
+        user-manual/projects/create.md: user-guide/projects/create.md
+        user-manual/projects/details.md: user-guide/projects/details.md
+        user-manual/projects/list.md: user-guide/projects/index.md
+        user-manual/projects/project-membership.md: user-guide/projects/members.md
+        user-manual/projects/repositories.md: user-guide/projects/repositories.md
+        user-manual/projects/restricting-project-access.md: user-guide/projects/members.md
+        user-manual/reports/pentest-report-configuration.md: user-guide/reports/templates.md
+        user-manual/reports/report-template-variables.md: user-guide/reports/template-variables.md
+        user-manual/reports/saved-reports.md: user-guide/reports/index.md
+        user-manual/runners.md: administration/runners/index.md
+        user-manual/search.md: user-guide/workspace/search.md
+        user-manual/system/ai-features.md: administration/configuration/ai-providers.md
+        user-manual/system/api-tokens.md: integrations/api-tokens.md
+        user-manual/system/audit-log.md: administration/security/audit-log.md
+        user-manual/system/azure-devops.md: integrations/azure-devops.md
+        user-manual/system/data-export.md: administration/operations/data-export-import.md
+        user-manual/system/data-import.md: administration/operations/data-export-import.md
+        user-manual/system/health.md: administration/operations/monitoring.md
+        user-manual/system/integrations.md: integrations/webhooks.md
+        user-manual/system/settings.md: administration/configuration/index.md
+        user-manual/system/support.md: administration/operations/support-report.md
+        user-manual/tasks.md: user-guide/projects/tasks.md
+        user-manual/tools.md: user-guide/index.md
+        user-manual/users/list.md: administration/users/index.md
+        user-manual/users/two-factor-auth.md: administration/users/two-factor-authentication.md
+        user-manual/users/user-notifications.md: user-guide/workspace/notifications.md
+        user-manual/users/user-preferences.md: user-guide/workspace/preferences.md
+        user-manual/users/user-roles.md: administration/users/roles.md
 
 extra:
   generator: false
@@ -52,6 +246,7 @@ extra:
     property: G-J7M2RL7VD1
 
 markdown_extensions:
+  - admonition
   - pymdownx.highlight:
       anchor_linenums: true
       line_spans: __span

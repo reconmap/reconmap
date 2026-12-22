@@ -1,0 +1,31 @@
+---
+title: Screenshots
+---
+
+## Dashboard
+
+![Dashboard view](../images/screenshots/dashboard-stats.png)
+
+## Findings
+
+![Findings view](../images/screenshots/findings.png)
+
+## Tasks
+
+![Tasks](../images/screenshots/tasks.png)
+
+## Project templates
+
+![Project templates](../images/screenshots/project-templates.png)
+
+## Client form
+
+![Client form](../images/screenshots/client-form.png)
+
+## Audit log
+
+![Audit log](../images/screenshots/audit-log.png)
+
+## Integrations
+
+![Integrations view](../images/screenshots/integrations.png)

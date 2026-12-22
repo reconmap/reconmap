@@ -26,7 +26,7 @@ AI helps plan scans, triage findings and draft fixes. Your team reviews the resu
 - **AI-assisted triage.** Get a severity check, a false-positive assessment and suggested fixes for each finding.
 - **Reports.** Generate reports automatically after a scan, from your own Word, Markdown or Typst templates.
 - **Your infrastructure, your model.** Self-host it, run scans from your own machines, and use a local model (Ollama, LM Studio, llama.cpp, vLLM) or any OpenAI-compatible endpoint.
-- **MCP server.** Connect your AI assistant to ask about projects, tasks and findings, prioritise results or draft an executive summary. Access is read-only and follows each user's permissions. See the [MCP server guide](docs/pages/development/mcp-server.md).
+- **MCP server.** Connect your AI assistant to ask about projects, tasks and findings, prioritise results or draft an executive summary. Access is read-only and follows each user's permissions. See the [MCP server guide](docs/pages/integrations/mcp-server.md).
 - **Integrations.** Jira, Azure DevOps, webhooks and a REST API.
 
 ## Quickstart
@@ -39,7 +39,7 @@ docker compose up -d
 
 Open http://localhost:5500.
 
-Prefer not to install anything? Try the [live demo](https://reconmap.com/overview/live-demo/) or use the hosted version at [netfoe.com](https://www.netfoe.com).
+Prefer not to install anything? Try the [live demo](https://reconmap.com/getting-started/live-demo/) or use the hosted version at [netfoe.com](https://www.netfoe.com).
 
 ## Under the hood
 
@@ -54,7 +54,7 @@ PostgreSQL for data, Redis for cache, Keycloak for auth.
 
 ## Documentation
 
-User, admin and developer manuals: <https://reconmap.com>. See [AI features](docs/pages/user-manual/system/ai-features.md) for model setup and data handling.
+User, admin and developer manuals: <https://reconmap.com>. See [AI features](docs/pages/user-guide/ai-features.md) for what the AI does, and [AI providers](docs/pages/administration/configuration/ai-providers.md) for model setup and data handling.
 
 ## Contributing
 
