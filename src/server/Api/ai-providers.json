@@ -327,6 +327,42 @@
         ]
       },
       {
+        "Id": "Infer",
+        "Name": "Infer by Flow7",
+        "Adapter": "openai-compatible",
+        "Endpoint": "https://infer.flow7.org/v1",
+        "Fields": [
+          {
+            "Key": "apiKey",
+            "Label": "API key",
+            "Type": "secret",
+            "Required": true
+          },
+          {
+            "Key": "model",
+            "Label": "Model",
+            "Type": "text",
+            "Required": true,
+            "DefaultValue": "infer/claude-opus-5-5:low-cost",
+            "Placeholder": "infer/claude-opus-5-5:low-cost"
+          },
+          {
+            "Key": "inputPricePerMTok",
+            "Label": "Input price (USD per 1M tokens)",
+            "Type": "text",
+            "Required": false,
+            "Placeholder": "0 (leave empty to track tokens only)"
+          },
+          {
+            "Key": "outputPricePerMTok",
+            "Label": "Output price (USD per 1M tokens)",
+            "Type": "text",
+            "Required": false,
+            "Placeholder": "0 (leave empty to track tokens only)"
+          }
+        ]
+      },
+      {
         "Id": "Atlara",
         "Name": "Atlara",
         "Adapter": "openai-compatible",
