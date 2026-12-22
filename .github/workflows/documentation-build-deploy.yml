@@ -6,6 +6,7 @@ on:
       - main
     paths:
       - 'docs/**'
+      - 'src/dashboard/public/.well-known/security.txt'
       - '.github/workflows/documentation-build-deploy.yml'
 
 permissions:
