@@ -67,7 +67,7 @@ allow if {
 allow if {
 	input.user.role == "user"
 	input.method == "GET"
-	input.resource_type in ["findings", "attachments", "comments"]
+	input.resource_type in ["findings", "attachments", "comments", "jobs"]
 	not input.resource.project_id
 }
 

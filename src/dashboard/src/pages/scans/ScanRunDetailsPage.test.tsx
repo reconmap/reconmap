@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { vi, describe, it, expect } from "vitest";
 import ScanRunDetailsPage from "./ScanRunDetailsPage";
 import { useScanRunQuery } from "api/scans";
@@ -14,6 +14,11 @@ vi.mock("react-router", () => ({
 
 vi.mock("api/scans", () => ({
     useScanRunQuery: vi.fn(),
+}));
+
+const retry = vi.hoisted(() => vi.fn());
+vi.mock("api/jobs", () => ({
+    useRetryJobMutation: () => ({ mutate: retry, isPending: false }),
 }));
 
 vi.mock("components/ui/RelativeDateFormatter", () => ({
@@ -107,6 +112,21 @@ describe("ScanRunDetailsPage", () => {
         render(<ScanRunDetailsPage />);
 
         expect(screen.queryByText(/keeps running if you leave/)).not.toBeInTheDocument();
+    });
+
+    it("names the runner of each tool and retries failed ones", () => {
+        const tasks = [
+            { id: 1, position: 1, commandName: "testssl", status: "running", jobId: 10, runnerName: "runner-a" },
+            { id: 2, position: 2, commandName: "Nmap", status: "failed", jobId: 11, runnerName: "runner-b" },
+        ];
+        (vi.mocked(useScanRunQuery) as any).mockReturnValue({ data: run({ tasks }), isLoading: false, isError: false });
+
+        const { container } = render(<ScanRunDetailsPage />);
+
+        expect(container.querySelector('[data-node-id="tool-1"]')).toHaveTextContent("runner-a");
+        expect(container.querySelector('[data-node-id="tool-2"]')).toHaveTextContent("runner-b");
+        fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+        expect(retry).toHaveBeenCalledWith(11, expect.anything());
     });
 
     it("shows an error when the scan cannot be loaded", () => {

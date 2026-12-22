@@ -30,6 +30,8 @@ jobs:
 
       - name: Run containers
         run: |
+          # The published image may not have the schema of this commit yet.
+          docker compose -p rest-api build postgres
           docker compose -p rest-api up -d postgres rustfs
 
       - name: Show container logs on failure

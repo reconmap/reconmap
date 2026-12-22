@@ -90,6 +90,7 @@ services.AddScoped<IFindingService, FindingService>();
 services.AddScoped<IAssetUpsertService, AssetUpsertService>();
 services.AddSingleton<IRepositoryCredentialService, RepositoryCredentialService>();
 services.AddScoped<IRunnerService, RunnerService>();
+services.AddScoped<JobService>();
 services.AddScoped<IMailSettingsService, MailSettingsService>();
 services.Configure<AiProviderCatalogOptions>(builder.Configuration.GetSection("AiProviders"));
 services.AddSingleton<IAiProviderCatalog, AiProviderCatalog>();
@@ -109,6 +110,7 @@ services.AddScoped<Reconmap.Api.Infrastructure.Security.IRequestAccessScope, Rec
 services.AddRedisServices(builder.Configuration);
 services.AddRabbitMQServices(builder.Configuration);
 services.AddHostedService<CommandResultProcessor>();
+services.AddHostedService<JobScheduler>();
 services.AddHostedService<WebhookPublisher>();
 services.AddHostedService<NotificationQueueListener>();
 services.AddHostedService<JiraPublisher>();

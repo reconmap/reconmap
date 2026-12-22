@@ -56,6 +56,12 @@
         },
         "runnerDirectory": {
             "type": "string"
+        },
+        "maxConcurrentJobs": {
+            "type": "integer",
+            "minimum": 1,
+            "default": 5,
+            "description": "How many jobs the runner runs at the same time."
         }
     },
     "additionalProperties": false

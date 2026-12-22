@@ -1,6 +1,7 @@
 package internal
 
 import (
+	"context"
 	"fmt"
 	"os"
 	"strings"
@@ -82,9 +83,9 @@ func httpsHost(rawUrl string) (string, error) {
 	return host, nil
 }
 
-// cloneRepository checks out the schedule's repository into a new temporary directory.
+// cloneRepository checks out the job's repository into a new temporary directory.
 // The caller must remove Dir when done, even on error.
-func (app *App) cloneRepository(restApiUrl string, repositoryId string) (*clonedRepository, error) {
+func (app *App) cloneRepository(ctx context.Context, restApiUrl string, repositoryId string) (*clonedRepository, error) {
 	accessToken, err := app.accessToken()
 	if err != nil {
 		return nil, err
@@ -106,11 +107,11 @@ func (app *App) cloneRepository(restApiUrl string, repositoryId string) (*cloned
 	}
 
 	app.Logger.Infof("cloning repository %s", creds.Url)
-	if _, stderr, err := app.Executor.ExecuteWith(sharedio.ExecOptions{Env: env}, "git", args...); err != nil {
+	if _, stderr, err := app.Executor.ExecuteWith(ctx, sharedio.ExecOptions{Env: env}, "git", args...); err != nil {
 		return repo, fmt.Errorf("git clone failed: %v%s", err, lastLine(stderr))
 	}
 
-	stdout, _, err := app.Executor.ExecuteWith(sharedio.ExecOptions{Dir: dir}, "git", "rev-parse", "HEAD")
+	stdout, _, err := app.Executor.ExecuteWith(ctx, sharedio.ExecOptions{Dir: dir}, "git", "rev-parse", "HEAD")
 	if err != nil {
 		return repo, fmt.Errorf("unable to read the cloned commit: %w", err)
 	}

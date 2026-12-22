@@ -78,6 +78,10 @@ public class OpaActionFilter(OpaAuthorizationService opaService, AppDbContext db
                     projectId = await dbContext.Reports.Where(r => r.Id == id && !r.IsTemplate).Select(r => r.ProjectId).FirstOrDefaultAsync();
                 }
             }
+            else if (idObj is int jobId && controller == "jobs")
+            {
+                projectId = await dbContext.Jobs.Where(j => j.Id == jobId).Select(j => j.ProjectId).FirstOrDefaultAsync();
+            }
             else if (idObj is Guid assetId && controller == "assets")
             {
                 projectId = await dbContext.Assets.Where(a => a.Id == assetId).Select(a => (Guid?)a.ProjectId).FirstOrDefaultAsync();

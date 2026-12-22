@@ -1,4 +1,6 @@
+using Cronos;
 using Reconmap.Api.Application.Commands;
+using Reconmap.Api.Application.Services;
 using Reconmap.Api.Common.Extensions;
 using Reconmap.Api.Domain.AuditActions;
 using Reconmap.Api.Domain.Entities;
@@ -12,7 +14,7 @@ namespace Reconmap.Api.Controllers;
 
 [Route("api/commands")]
 [ApiController]
-public class CommandSchedulesController(AppDbContext dbContext)
+public class CommandSchedulesController(AppDbContext dbContext, JobService jobService)
     : ControllerBase
 {
     [HttpGet("schedules")]
@@ -89,7 +91,14 @@ public class CommandSchedulesController(AppDbContext dbContext)
         commandSchedule.CreatedById = HttpContext.GetCurrentUser()!.Id;
         // Repository clones are only scheduled through POST /api/repositories/{id}/scans, which checks project access.
         commandSchedule.RepositoryId = null;
-        dbContext.CommandSchedules.Add(commandSchedule);
+
+        if (commandSchedule.CronExpression == "once")
+            dbContext.Jobs.Add(Job.FromSchedule(commandSchedule));
+        else if (CronExpression.TryParse(commandSchedule.CronExpression, out _))
+            dbContext.CommandSchedules.Add(commandSchedule);
+        else
+            return BadRequest("The cron expression is not valid.");
+
         await dbContext.SaveChangesAsync();
 
         return Created();
@@ -99,6 +108,10 @@ public class CommandSchedulesController(AppDbContext dbContext)
     [Audit(AuditActions.Deleted, "Command Schedule")]
     public async Task<IActionResult> DeleteOne(string commandId, int id)
     {
+        if (!await dbContext.CommandSchedules.AnyAsync(n => n.CommandId == commandId && n.Id == id)) return NotFound();
+
+        // Before the delete, which unlinks the schedule's jobs from it.
+        await jobService.CancelQueuedAsync(commandScheduleId: id);
         var deleteCount = await dbContext.CommandSchedules
             .Where(n => n.CommandId == commandId && n.Id == id)
             .ExecuteDeleteAsync();

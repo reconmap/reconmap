@@ -2,7 +2,6 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Reconmap.Api.Application.Services;
-using Reconmap.Api.Common.Messaging;
 using Reconmap.Api.Controllers;
 using Reconmap.Api.Domain.Entities;
 using Reconmap.Api.Infrastructure.Persistence;
@@ -17,29 +16,14 @@ public class ScanRunsControllerTests
             Task.FromResult(response);
     }
 
-    private sealed class RecordingQueue : IMessageQueue
-    {
-        public List<(string Queue, object? Message)> Published { get; } = [];
-
-        public Task PublishAsync<T>(string queueName, T message)
-        {
-            Published.Add((queueName, message));
-            return Task.CompletedTask;
-        }
-
-        public Task SubscribeAsync<T>(string queueName, Func<T, Task> handler, CancellationToken cancellationToken) =>
-            Task.CompletedTask;
-    }
-
     private static AppDbContext CreateDbContext() =>
         new(new DbContextOptionsBuilder<AppDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString())
             .Options);
 
-    private static ScanRunsController CreateController(AppDbContext db, ToolRecommendationResponse response,
-        IMessageQueue? queue = null)
+    private static ScanRunsController CreateController(AppDbContext db, ToolRecommendationResponse response)
     {
-        var controller = new ScanRunsController(db, new StubRecommendations(response), queue ?? new RecordingQueue())
+        var controller = new ScanRunsController(db, new StubRecommendations(response))
         {
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
         };
@@ -69,7 +53,7 @@ public class ScanRunsControllerTests
         new() { ProjectId = TestIds.Of(1), Target = " example.com ", TargetType = "domain", Objective = "Web scan" };
 
     [Fact]
-    public async Task CreateOne_StoresRunTasksAndOnceSchedulesWithRealCommandLines()
+    public async Task CreateOne_StoresRunTasksAndQueuesJobsWithRealCommandLines()
     {
         using var db = await DbWithProject();
         var controller = CreateController(db, TwoTools());
@@ -82,13 +66,13 @@ public class ScanRunsControllerTests
         Assert.Equal(5, run.CreatedById);
         Assert.Equal(2, run.Tasks.Count);
 
-        var schedules = await db.CommandSchedules.OrderBy(s => s.ScanRunTaskId).ToListAsync();
-        Assert.Equal(2, schedules.Count);
-        Assert.All(schedules, s => Assert.Equal("once", s.CronExpression));
-        Assert.All(schedules, s => Assert.Equal(TestIds.Of(1), s.ProjectId));
-        Assert.Equal("nmap -oX - example.com", schedules[0].ArgumentValues);
-        Assert.Equal("nmap-tcp-syn", schedules[0].CommandUsageId);
-        Assert.Equal(run.Tasks.Select(t => (int?)t.Id).Order(), schedules.Select(s => s.ScanRunTaskId));
+        var jobs = await db.Jobs.OrderBy(j => j.ScanRunTaskId).ToListAsync();
+        Assert.Equal(2, jobs.Count);
+        Assert.All(jobs, j => Assert.Equal(JobStatus.Queued, j.Status));
+        Assert.All(jobs, j => Assert.Equal(TestIds.Of(1), j.ProjectId));
+        Assert.Equal("nmap -oX - example.com", jobs[0].CommandLine);
+        Assert.Equal("nmap-tcp-syn", jobs[0].CommandUsageId);
+        Assert.Equal(run.Tasks.Select(t => (int?)t.Id).Order(), jobs.Select(j => j.ScanRunTaskId));
     }
 
     [Fact]
@@ -101,7 +85,7 @@ public class ScanRunsControllerTests
 
         Assert.IsType<UnprocessableEntityObjectResult>(result);
         Assert.Empty(db.ScanRuns);
-        Assert.Empty(db.CommandSchedules);
+        Assert.Empty(db.Jobs);
     }
 
     [Fact]
@@ -111,37 +95,6 @@ public class ScanRunsControllerTests
         var controller = CreateController(db, TwoTools());
 
         Assert.IsType<BadRequestObjectResult>(await controller.CreateOne(NewRequest()));
-    }
-
-    [Fact]
-    public async Task UpdateTaskStatus_DerivesRunStatusFromTasks()
-    {
-        using var db = await DbWithProject();
-        var controller = CreateController(db, TwoTools());
-        await controller.CreateOne(NewRequest());
-        var tasks = await db.ScanRunTasks.OrderBy(t => t.Position).ToListAsync();
-
-        await controller.UpdateTaskStatus(tasks[0].Id, new UpdateScanRunTaskStatusRequest { Status = "running" });
-        Assert.Equal("running", (await db.ScanRuns.SingleAsync()).Status);
-
-        await controller.UpdateTaskStatus(tasks[0].Id, new UpdateScanRunTaskStatusRequest { Status = "succeeded" });
-        Assert.Equal("running", (await db.ScanRuns.SingleAsync()).Status);
-
-        await controller.UpdateTaskStatus(tasks[1].Id, new UpdateScanRunTaskStatusRequest { Status = "failed", Error = "exec: not found" });
-        var run = await db.ScanRuns.Include(r => r.Tasks).SingleAsync();
-        Assert.Equal("partial", run.Status);
-        Assert.Equal("exec: not found", run.Tasks.Single(t => t.Id == tasks[1].Id).Error);
-        Assert.NotNull(run.Tasks.Single(t => t.Id == tasks[1].Id).FinishedAt);
-    }
-
-    [Fact]
-    public async Task UpdateTaskStatus_RejectsInvalidStatusAndUnknownTask()
-    {
-        using var db = await DbWithProject();
-        var controller = CreateController(db, TwoTools());
-
-        Assert.IsType<BadRequestObjectResult>(await controller.UpdateTaskStatus(1, new UpdateScanRunTaskStatusRequest { Status = "bogus" }));
-        Assert.IsType<NotFoundResult>(await controller.UpdateTaskStatus(99, new UpdateScanRunTaskStatusRequest { Status = "running" }));
     }
 
     [Fact]
@@ -162,57 +115,24 @@ public class ScanRunsControllerTests
     }
 
     [Fact]
-    public async Task UpdateTaskStatus_RecordsTheScannedCommitOnTaskAndRepository()
+    public async Task GetOne_ShowsTheRunnerOfTheLatestJobOfEachTask()
     {
         using var db = await DbWithProject();
-        var repositoryId = TestIds.Of(9);
-        db.ProjectRepositories.Add(new ProjectRepository { Id = repositoryId, ProjectId = TestIds.Of(1), Name = "app", Url = "https://github.com/a/app.git" });
-        var run = new ScanRun { ProjectId = TestIds.Of(1), Target = "https://github.com/a/app.git", TargetType = "code_repo", RepositoryId = repositoryId };
-        run.Tasks.Add(new ScanRunTask { CommandId = "semgrep", CommandName = "Semgrep", CommandUsageId = "semgrep-sarif" });
-        db.ScanRuns.Add(run);
-        await db.SaveChangesAsync();
+        db.Runners.AddRange(new Runner { Id = 1, Name = "old" }, new Runner { Id = 2, Name = "new" });
         var controller = CreateController(db, TwoTools());
-
-        await controller.UpdateTaskStatus(run.Tasks[0].Id,
-            new UpdateScanRunTaskStatusRequest { Status = ScanStatus.Succeeded, CommitSha = "ABCDEF1234567" });
-
-        var task = await db.ScanRunTasks.SingleAsync();
-        Assert.Equal("abcdef1234567", task.CommitSha);
-        var repository = await db.ProjectRepositories.SingleAsync();
-        Assert.Equal("abcdef1234567", repository.LastScannedCommit);
-        Assert.NotNull(repository.LastScannedAt);
-    }
-
-    [Fact]
-    public async Task UpdateTaskStatus_IgnoresMalformedCommits()
-    {
-        using var db = await DbWithProject();
-        var run = new ScanRun { ProjectId = TestIds.Of(1), Target = "x", TargetType = "code_repo" };
-        run.Tasks.Add(new ScanRunTask { CommandId = "semgrep", CommandName = "Semgrep", CommandUsageId = "semgrep-sarif" });
-        db.ScanRuns.Add(run);
+        await controller.CreateOne(NewRequest());
+        var first = await db.Jobs.OrderBy(j => j.Id).FirstAsync();
+        first.RunnerId = 1;
+        var retry = new Job { ScanRunTaskId = first.ScanRunTaskId, RetryOfId = first.Id, RunnerId = 2 };
+        db.Jobs.Add(retry);
         await db.SaveChangesAsync();
 
-        await CreateController(db, TwoTools()).UpdateTaskStatus(run.Tasks[0].Id,
-            new UpdateScanRunTaskStatusRequest { Status = ScanStatus.Succeeded, CommitSha = "<script>" });
+        var ok = Assert.IsType<OkObjectResult>(await controller.GetOne((await db.ScanRuns.SingleAsync()).Id));
 
-        Assert.Null((await db.ScanRunTasks.SingleAsync()).CommitSha);
-    }
-
-    [Fact]
-    public async Task UpdateTaskStatus_WhenAllToolsFailed_SkipsParseAggregateAndReport()
-    {
-        using var db = await DbWithProject();
-        var queue = new RecordingQueue();
-        var controller = CreateController(db, TwoTools(), queue);
-        await controller.CreateOne(NewRequest());
-
-        foreach (var task in await db.ScanRunTasks.ToListAsync())
-            await controller.UpdateTaskStatus(task.Id, new UpdateScanRunTaskStatusRequest { Status = ScanStatus.Failed, Error = "boom" });
-
-        var run = await db.ScanRuns.Include(r => r.Tasks).SingleAsync();
-        Assert.All(run.Tasks, t => Assert.Equal(ScanStatus.Skipped, t.ParseStatus));
-        Assert.Equal(ScanStatus.Skipped, run.AggregateStatus);
-        Assert.Equal(ScanStatus.Skipped, run.ReportStatus);
-        Assert.Empty(queue.Published);
+        var tasks = Assert.IsType<ScanRun>(ok.Value).Tasks;
+        Assert.Equal("new", tasks[0].RunnerName);
+        Assert.Equal(retry.Id, tasks[0].JobId);
+        Assert.Null(tasks[1].RunnerName);
+        Assert.NotNull(tasks[1].JobId);
     }
 }

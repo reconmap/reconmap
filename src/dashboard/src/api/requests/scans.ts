@@ -24,6 +24,9 @@ export interface ScanRunTask {
     parseError?: string;
     assetsFound?: number;
     findingsFound?: number;
+    /** The latest job that ran this task, and the runner that claimed it. */
+    jobId?: number;
+    runnerName?: string;
 }
 
 export interface ScanRun {

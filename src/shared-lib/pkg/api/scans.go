@@ -13,27 +13,6 @@ import (
 	"github.com/reconmap/shared-lib/pkg/models"
 )
 
-const (
-	ScanTaskRunning   = "running"
-	ScanTaskSucceeded = "succeeded"
-	ScanTaskFailed    = "failed"
-)
-
-type scanTaskStatusRequest struct {
-	Status    string `json:"status"`
-	Error     string `json:"error,omitempty"`
-	CommitSha string `json:"commitSha,omitempty"`
-}
-
-// ScanTaskStatus is a progress report for a scan task.
-type ScanTaskStatus struct {
-	Status string
-	// Error is only sent for failed tasks.
-	Error string
-	// CommitSha is the commit a repository scan ran against, if any.
-	CommitSha string
-}
-
 // CommandOutput is the result of a command run, to be parsed into a project.
 type CommandOutput struct {
 	CommandUsageId string
@@ -62,22 +41,6 @@ func doAuthorised(req *http.Request, accessToken string) error {
 	}
 
 	return nil
-}
-
-// ReportScanTaskStatus tells the API how a scan task is progressing.
-func ReportScanTaskStatus(apiBaseUri string, accessToken string, taskId int, status ScanTaskStatus) error {
-	payload, err := json.Marshal(scanTaskStatusRequest{Status: status.Status, Error: status.Error, CommitSha: status.CommitSha})
-	if err != nil {
-		return err
-	}
-
-	req, err := http.NewRequest("POST", fmt.Sprintf("%s/scans/tasks/%d/status", apiBaseUri, taskId), bytes.NewReader(payload))
-	if err != nil {
-		return err
-	}
-	req.Header.Add("Content-Type", "application/json")
-
-	return doAuthorised(req, accessToken)
 }
 
 // UploadCommandOutput sends the output of a command to the API so it is parsed into the project.

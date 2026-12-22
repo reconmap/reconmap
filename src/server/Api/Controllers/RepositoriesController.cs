@@ -46,7 +46,8 @@ public class RepositoriesController(
     AppDbContext dbContext,
     IAssetUpsertService assetUpsertService,
     IRepositoryCredentialService credentialService,
-    IToolRecommendationService recommendationService) : ControllerBase
+    IToolRecommendationService recommendationService,
+    JobService jobService) : ControllerBase
 {
     [HttpGet]
     public async Task<IActionResult> GetMany([FromQuery] Guid projectId)
@@ -175,8 +176,7 @@ public class RepositoriesController(
         if (repository == null) return NotFound();
 
         // Pending clones must not outlive the repository they point at.
-        dbContext.CommandSchedules.RemoveRange(
-            await dbContext.CommandSchedules.Where(s => s.RepositoryId == id).ToListAsync());
+        await jobService.CancelQueuedAsync(repositoryId: id);
 
         dbContext.ProjectRepositories.Remove(repository);
         await dbContext.SaveChangesAsync();
@@ -208,18 +208,22 @@ public class RepositoriesController(
     }
 
     /// <summary>
-    /// Called by a runner right before cloning. Only service accounts (runners) may call it, and only
-    /// while a schedule for the repository is pending, so tokens are not readable on demand.
+    /// Called by a runner right before cloning. Only the runner of a running job for the
+    /// repository may call it, so tokens are not readable on demand.
     /// </summary>
     [HttpGet("{id:guid}/clone-credentials")]
     public async Task<IActionResult> GetCloneCredentials(Guid id)
     {
-        if (!HttpContext.IsServiceAccount()) return Forbid();
+        var clientId = HttpContext.GetRunnerClientId();
+        if (clientId == null) return Forbid();
 
         var repository = await dbContext.ProjectRepositories.AsNoTracking().FirstOrDefaultAsync(r => r.Id == id);
         if (repository == null) return NotFound();
 
-        if (!await dbContext.CommandSchedules.AnyAsync(s => s.RepositoryId == id)) return Forbid();
+        var isRunningJob = await dbContext.Jobs.AnyAsync(j =>
+            j.RepositoryId == id && j.Status == JobStatus.Running &&
+            dbContext.Runners.Any(r => r.Id == j.RunnerId && r.ClientId == clientId));
+        if (!isRunningJob) return Forbid();
 
         string? token = null;
         if (repository.AuthType == RepositoryAuthTypes.Token && repository.AuthToken != null)

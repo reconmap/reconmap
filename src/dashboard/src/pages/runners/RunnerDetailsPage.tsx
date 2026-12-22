@@ -1,5 +1,6 @@
 import { useDeleteRunnerMutation, useRunnerQuery } from "api/runners";
 import NativeButtonGroup from "components/forms/NativeButtonGroup";
+import JobsTable from "components/jobs/JobsTable";
 import PageSkeleton from "components/ui/PageSkeleton";
 import Breadcrumb from "components/ui/Breadcrumb";
 import DeleteButton from "components/ui/buttons/DeleteButton";
@@ -134,6 +135,9 @@ const RunnerDetailsPage = () => {
                     </TimestampsSection>
                 </div>
             </div>
+
+            <h2 className="title is-4 mt-5">{t("Jobs")}</h2>
+            <JobsTable runnerId={runner.id} emptyMessage={t("This runner has not run any jobs yet.")} />
 
             {terminalAllowed && terminalVisibility &&
                 <CommandTerminal runnerIp={runner.ip} runnerPort={runner.listenAddr} commands={[]} />

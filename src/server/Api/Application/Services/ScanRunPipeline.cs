@@ -32,9 +32,19 @@ public static class ScanRunPipeline
     private static async Task AdvanceUnlockedAsync(AppDbContext dbContext, IMessageQueue messageQueue, int runId,
         CancellationToken cancellationToken)
     {
+        // Two tools may have finished at the same time, each request having read the other tool as still running.
+        // Whoever gets here last must see both, so anything read before entering the gate is read again.
+        foreach (var entry in dbContext.ChangeTracker.Entries().Where(e => e.Entity is ScanRun or ScanRunTask).ToList())
+            await entry.ReloadAsync(cancellationToken);
+
         var run = await dbContext.ScanRuns.Include(r => r.Tasks)
             .FirstOrDefaultAsync(r => r.Id == runId, cancellationToken);
-        if (run == null || run.AggregateStatus != ScanStatus.Pending) return;
+        if (run == null) return;
+
+        run.RecomputeStatus();
+        await dbContext.SaveChangesAsync(cancellationToken);
+
+        if (run.AggregateStatus != ScanStatus.Pending) return;
         if (run.Tasks.Count == 0 || run.Tasks.Any(t => !ScanStatus.IsTerminal(t.Status))) return;
 
         // The runner uploads a tool's output before it reports the tool as done, so a finished
@@ -115,6 +125,79 @@ public static class ScanRunPipeline
         run.ReportStatus = status;
         run.ReportError = error;
         await dbContext.SaveChangesAsync(cancellationToken);
+    }
+
+    /// <summary>
+    /// Applies a job's progress to its scan task and run, without saving. Returns the run's id, or null when the
+    /// job is not part of a scan.
+    /// </summary>
+    public static async Task<int?> ApplyTaskStatusAsync(AppDbContext dbContext, int? taskId, string status,
+        string? error = null, string? commitSha = null, CancellationToken cancellationToken = default)
+    {
+        if (taskId == null) return null;
+        var task = await dbContext.ScanRunTasks.FirstOrDefaultAsync(t => t.Id == taskId, cancellationToken);
+        if (task == null) return null;
+
+        task.Status = status;
+        task.Error = status == ScanStatus.Failed ? error : null;
+        if (status == ScanStatus.Running) task.StartedAt = DateTime.UtcNow;
+        else task.FinishedAt = DateTime.UtcNow;
+
+        commitSha = NormalizeCommitSha(commitSha);
+        if (commitSha != null) task.CommitSha = commitSha;
+
+        var run = await dbContext.ScanRuns.Include(r => r.Tasks).FirstAsync(r => r.Id == task.ScanRunId, cancellationToken);
+        run.RecomputeStatus();
+
+        if (commitSha != null && status == ScanStatus.Succeeded && run.RepositoryId.HasValue)
+        {
+            var repository = await dbContext.ProjectRepositories
+                .FirstOrDefaultAsync(r => r.Id == run.RepositoryId.Value, cancellationToken);
+            if (repository != null)
+            {
+                repository.LastScannedCommit = commitSha;
+                repository.LastScannedAt = DateTime.UtcNow;
+            }
+        }
+
+        return run.Id;
+    }
+
+    /// <summary>
+    /// Puts a failed task back in the queue and the later stages back to waiting, without saving, so the run is
+    /// aggregated and reported on again. Returns false while the run's report is being generated.
+    /// </summary>
+    public static async Task<bool> TryReopenTaskAsync(AppDbContext dbContext, int taskId, CancellationToken cancellationToken = default)
+    {
+        var run = await dbContext.ScanRuns.Include(r => r.Tasks)
+            .FirstAsync(r => r.Tasks.Any(t => t.Id == taskId), cancellationToken);
+        if (run.ReportStatus is ScanStatus.Queued or ScanStatus.Running) return false;
+
+        var task = run.Tasks.Single(t => t.Id == taskId);
+        task.Status = ScanStatus.Queued;
+        task.Error = null;
+        task.StartedAt = null;
+        task.FinishedAt = null;
+        task.ParseStatus = ScanStatus.Pending;
+        task.ParseError = null;
+        task.AssetsFound = null;
+        task.FindingsFound = null;
+
+        run.AggregateStatus = ScanStatus.Pending;
+        run.AssetsFound = null;
+        run.FindingsFound = null;
+        run.ReportStatus = ScanStatus.Pending;
+        run.ReportId = null;
+        run.ReportError = null;
+        run.RecomputeStatus();
+        return true;
+    }
+
+    private static string? NormalizeCommitSha(string? sha)
+    {
+        if (string.IsNullOrWhiteSpace(sha)) return null;
+        sha = sha.Trim().ToLowerInvariant();
+        return sha.Length is >= 7 and <= 64 && sha.All(Uri.IsHexDigit) ? sha : null;
     }
 
     /// <summary>Records that a scan task's output was handed to the parser.</summary>

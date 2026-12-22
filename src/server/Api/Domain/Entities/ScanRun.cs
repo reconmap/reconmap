@@ -19,7 +19,6 @@ public static class ScanStatus
 
     public static bool IsTerminal(string status) => status is Succeeded or Failed or Skipped;
 
-    public static readonly string[] TaskStatuses = [Queued, Running, Succeeded, Failed];
 }
 
 [Table("scan_run")]
@@ -113,6 +112,12 @@ public class ScanRunTask
 
     /// <summary>The commit the runner scanned, for repository scans.</summary>
     [MaxLength(64)] public string? CommitSha { get; set; }
+
+    /// <summary>The latest job that ran this task. Only filled in when a single scan is requested.</summary>
+    [NotMapped] public int? JobId { get; set; }
+
+    /// <summary>The runner of that job, once one has claimed it.</summary>
+    [NotMapped] public string? RunnerName { get; set; }
 
     /// <summary>Status of parsing this task's output into assets and findings.</summary>
     [MaxLength(20)] public string ParseStatus { get; set; } = ScanStatus.Pending;

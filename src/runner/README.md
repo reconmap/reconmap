@@ -39,6 +39,10 @@ RMAP_KEYCLOAK_HOSTNAME=http://localhost:8080 RMAP_RUNNER_CLIENT_ID=admin-cli RMA
 
 The runner logs in to Keycloak with its client ID and secret, and renews its access token a minute before it expires, including while a long command is running. If Keycloak is unreachable, the runner keeps using the current token until it expires and retries on its next API call.
 
+## Jobs
+
+The runner claims queued jobs from the API and runs up to `maxConcurrentJobs` (default 5) at a time. It renews each job's lease while the command runs. If the lease is lost, or the API is unreachable for a whole lease, it kills the command and the processes it started. On `SIGINT` or `SIGTERM` it ends its commands, reports their jobs as failed and exits; a second signal exits at once.
+
 ## Logging & Error Handling
 
 During background boot and ping processes, the runner tracks the HTTP response status. If the REST API returns any non-2xx response (e.g., `401 Unauthorized` or `500 Internal Server Error`), the runner will capture the unexpected status code and log it under an Error severity.

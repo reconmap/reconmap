@@ -15,4 +15,8 @@ public static class HttpContextExtensions
         var username = context.User.FindFirst("preferred_username")?.Value;
         return !string.IsNullOrEmpty(username) && username.StartsWith("service-account-", StringComparison.Ordinal);
     }
+
+    /// <summary>The Keycloak client a service account belongs to, which identifies the runner; null for people.</summary>
+    public static string? GetRunnerClientId(this HttpContext context) =>
+        context.IsServiceAccount() ? context.User.FindFirst("azp")?.Value : null;
 }

@@ -78,8 +78,10 @@ db-shell:
 	$(DC) exec postgres psql -U $(POSTGRES_RECONMAP_USER) -d reconmap
 
 .PHONY: db-reset
+# Deletes all Reconmap data. Runs as the application user, so that it owns the new tables.
 db-reset:
-	cat ../../infra/postgres/initdb/sql/{01,02}*.sql | docker container exec -i $(DB_CONTAINER) psql -U postgres -d reconmap
+	{ echo 'DROP SCHEMA public CASCADE; CREATE SCHEMA public;'; cat ../../infra/postgres/initdb/sql/{01,02}*.sql; } | \
+		docker container exec -i $(DB_CONTAINER) psql -v ON_ERROR_STOP=1 --single-transaction -U $(POSTGRES_RECONMAP_USER) -d reconmap
 
 .PHONY: redis-shell
 redis-shell:

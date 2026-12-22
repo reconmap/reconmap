@@ -1,6 +1,5 @@
 using Microsoft.EntityFrameworkCore;
 using Reconmap.Api.Application.Services;
-using Reconmap.Api.Common.Messaging;
 using Reconmap.Api.Domain.Entities;
 using Reconmap.Api.Infrastructure.Persistence;
 
@@ -8,20 +7,6 @@ namespace tests.Application.Services;
 
 public class ScanRunPipelineTests
 {
-    private sealed class RecordingQueue : IMessageQueue
-    {
-        public List<(string Queue, object? Message)> Published { get; } = [];
-
-        public Task PublishAsync<T>(string queueName, T message)
-        {
-            Published.Add((queueName, message));
-            return Task.CompletedTask;
-        }
-
-        public Task SubscribeAsync<T>(string queueName, Func<T, Task> handler, CancellationToken cancellationToken) =>
-            Task.CompletedTask;
-    }
-
     private static readonly Guid TemplateId = TestIds.Of(70);
 
     private static async Task<(AppDbContext Db, ScanRun Run)> DbWithRun(bool withTemplate = true)

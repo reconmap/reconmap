@@ -1,8 +1,10 @@
 import type { ScanRun, ScanRunTask, ScanStageStatus } from "api/requests/scans";
 import { ReportsUrls } from "AppUrls";
+import RetryJobButton from "components/jobs/RetryJobButton";
 import { Fragment, type ReactNode, useCallback, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
+import { formatDuration } from "utilities/duration";
 import styles from "./ScanRunWorkflow.module.css";
 
 type NodeStatus = ScanStageStatus;
@@ -36,17 +38,6 @@ const edgeStatus = (from: NodeStatus, to: NodeStatus): Edge["status"] => {
     if (isDone(to)) return "done";
     if (from === "succeeded" && (to === "running" || to === "queued")) return "flowing";
     return "waiting";
-};
-
-const formatDuration = (start?: string, end?: string): string | null => {
-    if (!start) return null;
-    const ms = (end ? Date.parse(end) : Date.now()) - Date.parse(start);
-    if (!Number.isFinite(ms) || ms < 0) return null;
-    const seconds = Math.round(ms / 1000);
-    if (seconds < 60) return `${seconds}s`;
-    const minutes = Math.floor(seconds / 60);
-    if (minutes < 60) return `${minutes}m ${seconds % 60}s`;
-    return `${Math.floor(minutes / 60)}h ${minutes % 60}m`;
 };
 
 const StatusBadge = ({ status }: { status: NodeStatus }) => {
@@ -207,6 +198,11 @@ const ScanRunWorkflow = ({ run }: { run: ScanRun }) => {
                                                 <i className="fa-regular fa-clock" aria-hidden="true" /> {duration}
                                             </span>
                                         )}
+                                        {task.runnerName && (
+                                            <span title={t("Runner")}>
+                                                <i className="fa-solid fa-server" aria-hidden="true" /> {task.runnerName}
+                                            </span>
+                                        )}
                                         {task.argumentsAdapted && (
                                             <span className="tag is-warning is-light" title={t("The AI adapted the arguments of the catalog example for this target")}>
                                                 {t("Adapted by AI")}
@@ -215,6 +211,7 @@ const ScanRunWorkflow = ({ run }: { run: ScanRun }) => {
                                     </div>
                                     {task.rationale && <p className={styles.rationale}>{task.rationale}</p>}
                                     {task.error && <p className={styles.error}>{task.error}</p>}
+                                    {task.status === "failed" && task.jobId && <RetryJobButton jobId={task.jobId} />}
                                 </WorkflowNode>
                             </div>
                             <div className={`${styles.cell} ${styles.parseCell}`} style={row}>

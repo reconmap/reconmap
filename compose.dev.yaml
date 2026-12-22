@@ -20,6 +20,9 @@ services:
   postgres:
     ports:
       - "127.0.0.1:5432:5432"
+    volumes:
+      # Initialise new databases from the working tree, not from the SQL baked into the image.
+      - ./infra/postgres/initdb:/docker-entrypoint-initdb.d:ro
 
   redis:
     ports:

@@ -17,7 +17,7 @@ public sealed record ScanRunScheduleResult(ScanRun? Run, string? Error);
 
 /// <summary>
 /// Turns a target into a scan run: asks for tool recommendations, stores the run and its tasks,
-/// and queues one "once" command schedule per task for the runner to pick up.
+/// and queues one job per task for a runner to pick up.
 /// </summary>
 public static class ScanRunScheduler
 {
@@ -64,17 +64,15 @@ public static class ScanRunScheduler
         dbContext.ScanRuns.Add(run);
         await dbContext.SaveChangesAsync();
 
-        // The runner picks up "once" schedules; each one points back at its task so it can report progress.
+        // Each job points back at its task, whose status follows the job's.
         foreach (var task in run.Tasks)
         {
-            dbContext.CommandSchedules.Add(new CommandSchedule
+            dbContext.Jobs.Add(new Job
             {
-                CreatedById = spec.CreatedById,
                 CommandId = task.CommandId,
                 CommandUsageId = task.CommandUsageId,
                 ProjectId = run.ProjectId,
-                ArgumentValues = $"{task.ExecutablePath} {task.Arguments}".Trim(),
-                CronExpression = "once",
+                CommandLine = $"{task.ExecutablePath} {task.Arguments}".Trim(),
                 ScanRunTaskId = task.Id,
                 RepositoryId = spec.RepositoryId
             });

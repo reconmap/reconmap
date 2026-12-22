@@ -70,41 +70,6 @@ func RunnerPing(apiBaseUri string, clientId string, accessToken string) (*models
 	return nil, nil
 }
 
-func GetCommandsSchedules(apiBaseUri string, accessToken string) (*models.CommandSchedules, error) {
-	var apiUrl string = apiBaseUri + "/commands/schedules"
-
-	client := DefaultHTTPClient
-	req, err := http.NewRequest("GET", apiUrl, nil)
-	if err != nil {
-		return nil, err
-	}
-	req.Header.Add("Authorization", "Bearer "+accessToken)
-
-	response, err := client.Do(req)
-	if err != nil {
-		return nil, err
-	}
-
-	defer response.Body.Close()
-
-	if response.StatusCode < 200 || response.StatusCode >= 300 {
-		return nil, errors.New("unexpected status code from API: " + response.Status)
-	}
-
-	body, err := io.ReadAll(response.Body)
-	if err != nil {
-		return nil, err
-	}
-
-	var schedules *models.CommandSchedules = &models.CommandSchedules{}
-
-	if err = json.Unmarshal(body, schedules); err != nil {
-		return nil, err
-	}
-
-	return schedules, nil
-}
-
 func GetCommandUsageById(apiBaseUri string, accessToken string, id string) (*models.CommandUsage, error) {
 	var apiUrl string = apiBaseUri + "/commands/0/usages/" + id
 
@@ -140,4 +105,3 @@ func GetCommandUsageById(apiBaseUri string, accessToken string, id string) (*mod
 
 	return command, nil
 }
-

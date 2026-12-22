@@ -32,7 +32,7 @@ Every repository has its own authentication setting:
     * Bitbucket: a repository access token with read permission, with username `x-token-auth`.
 * **Runner's own git credentials**: the server stores nothing. The runner uses its host's git configuration: SSH keys and `known_hosts` for `git@` URLs, or a git credential helper for `https://` URLs. Use this when tokens should never leave the runner hosts.
 
-A runner fetches the token from `GET /api/repositories/{id}/clone-credentials` right before it clones. The API only answers runners (Keycloak service accounts), and only while a scan of that repository is queued. The runner passes the token to git through a credential helper set in git's environment. That helper only answers for the repository's own host, so the token never appears in command lines, the clone URL, `.git/config` or the logs, and is not sent on a redirect to another host.
+A runner fetches the token from `GET /api/repositories/{id}/clone-credentials` right before it clones. The API only answers runners (Keycloak service accounts), and only the one that is running a job for that repository, while it runs. The runner passes the token to git through a credential helper set in git's environment. That helper only answers for the repository's own host, so the token never appears in command lines, the clone URL, `.git/config` or the logs, and is not sent on a redirect to another host.
 
 Tokens are encrypted with the same Data Protection keys as the AI provider keys. If those keys are lost (for example, a new API container without the keys volume), tokens must be entered again.
 

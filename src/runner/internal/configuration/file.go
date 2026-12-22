@@ -17,6 +17,8 @@ type Config struct {
 	ReconmapApiConfig `json:"reconmapApi"`
 	ValidOrigins      string `json:"validOrigins"`
 	RunnerDirectory   string `json:"runnerDirectory"`
+	// MaxConcurrentJobs limits how many jobs run at once; 0 uses the default.
+	MaxConcurrentJobs int `json:"maxConcurrentJobs"`
 }
 
 const ConfigFileName string = "config-reconmapd.json"
@@ -33,7 +35,8 @@ func NewConfig() Config {
 		ReconmapApiConfig: ReconmapApiConfig{
 			BaseUri: "http://localhost:5510/api",
 		},
-		ValidOrigins:    "http://localhost:5500",
-		RunnerDirectory: homeDir,
+		ValidOrigins:      "http://localhost:5500",
+		RunnerDirectory:   homeDir,
+		MaxConcurrentJobs: 5,
 	}
 }

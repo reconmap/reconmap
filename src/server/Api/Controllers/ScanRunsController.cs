@@ -1,7 +1,6 @@
 using Reconmap.Api.Application.Commands;
 using Reconmap.Api.Application.Services;
 using Reconmap.Api.Common.Extensions;
-using Reconmap.Api.Common.Messaging;
 using Reconmap.Api.Domain.Entities;
 using Reconmap.Api.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Mvc;
@@ -17,21 +16,11 @@ public class CreateScanRunRequest
     public string Objective { get; set; } = ScanObjectives.FullReconnaissance;
 }
 
-public class UpdateScanRunTaskStatusRequest
-{
-    public string Status { get; set; } = string.Empty;
-    public string? Error { get; set; }
-
-    /// <summary>For repository scans: the commit the runner checked out.</summary>
-    public string? CommitSha { get; set; }
-}
-
 [Route("api/scans")]
 [ApiController]
 public class ScanRunsController(
     AppDbContext dbContext,
-    IToolRecommendationService recommendationService,
-    IMessageQueue messageQueue)
+    IToolRecommendationService recommendationService)
     : ControllerBase
 {
     [HttpGet]
@@ -57,7 +46,30 @@ public class ScanRunsController(
         if (run == null) return NotFound();
 
         run.Tasks = run.Tasks.OrderBy(t => t.Position).ToList();
+        await AddLatestJobsAsync(run.Tasks);
         return Ok(run);
+    }
+
+    private async Task AddLatestJobsAsync(List<ScanRunTask> tasks)
+    {
+        var taskIds = tasks.Select(t => (int?)t.Id).ToList();
+        var jobs = await dbContext.Jobs.AsNoTracking()
+            .Where(j => taskIds.Contains(j.ScanRunTaskId))
+            .OrderBy(j => j.Id)
+            .Select(j => new
+            {
+                j.Id,
+                j.ScanRunTaskId,
+                RunnerName = dbContext.Runners.Where(r => r.Id == j.RunnerId).Select(r => r.Name).FirstOrDefault()
+            })
+            .ToListAsync();
+
+        foreach (var task in tasks)
+        {
+            var job = jobs.LastOrDefault(j => j.ScanRunTaskId == task.Id);
+            task.JobId = job?.Id;
+            task.RunnerName = job?.RunnerName;
+        }
     }
 
     [HttpPost]
@@ -79,52 +91,5 @@ public class ScanRunsController(
         var run = result.Run;
 
         return Created($"/api/scans/{run.Id}", run);
-    }
-
-    /// <summary>
-    /// Called by the runner as it starts and finishes a scan task.
-    /// </summary>
-    [HttpPost("tasks/{taskId:int}/status")]
-    public async Task<IActionResult> UpdateTaskStatus(int taskId, [FromBody] UpdateScanRunTaskStatusRequest request)
-    {
-        if (!ScanStatus.TaskStatuses.Contains(request.Status)) return BadRequest("Invalid status.");
-
-        var task = await dbContext.ScanRunTasks.FirstOrDefaultAsync(t => t.Id == taskId);
-        if (task == null) return NotFound();
-
-        task.Status = request.Status;
-        task.Error = request.Status == ScanStatus.Failed ? request.Error : null;
-        if (request.Status == ScanStatus.Running) task.StartedAt = DateTime.UtcNow;
-        if (request.Status is ScanStatus.Succeeded or ScanStatus.Failed) task.FinishedAt = DateTime.UtcNow;
-
-        var commitSha = NormalizeCommitSha(request.CommitSha);
-        if (commitSha != null) task.CommitSha = commitSha;
-
-        var run = await dbContext.ScanRuns.Include(r => r.Tasks).FirstAsync(r => r.Id == task.ScanRunId);
-        run.RecomputeStatus();
-
-        if (commitSha != null && request.Status == ScanStatus.Succeeded && run.RepositoryId.HasValue)
-        {
-            var repository = await dbContext.ProjectRepositories.FirstOrDefaultAsync(r => r.Id == run.RepositoryId.Value);
-            if (repository != null)
-            {
-                repository.LastScannedCommit = commitSha;
-                repository.LastScannedAt = DateTime.UtcNow;
-            }
-        }
-
-        await dbContext.SaveChangesAsync();
-
-        // When this was the last tool to finish, the run moves on to aggregating and reporting.
-        await ScanRunPipeline.AdvanceAsync(dbContext, messageQueue, run.Id);
-
-        return NoContent();
-    }
-
-    private static string? NormalizeCommitSha(string? sha)
-    {
-        if (string.IsNullOrWhiteSpace(sha)) return null;
-        sha = sha.Trim().ToLowerInvariant();
-        return sha.Length is >= 7 and <= 64 && sha.All(Uri.IsHexDigit) ? sha : null;
     }
 }

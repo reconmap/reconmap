@@ -80,18 +80,18 @@ func TestTokenIsFetchedOnceByConcurrentCallers(t *testing.T) {
 	wg.Wait()
 }
 
-func TestRunScheduleUsesARenewedTokenAfterALongCommand(t *testing.T) {
+func TestRunJobUsesARenewedTokenAfterALongCommand(t *testing.T) {
 	source, clock, _ := newTestTokenSource(t)
-	app := newScanTestApp(t, &scanTestRecorder{}, nil)
+	app := newJobTestApp(t, &jobRecorder{}, nil)
 	app.accessToken = source.Token
 	app.Executor = &MockExecutor{ExecuteFunc: func(string, ...string) ([]byte, []byte, error) {
-		*clock = clock.Add(2 * time.Hour)
+		*clock = clock.Add(2 * time.Hour) // the first token expires
 		return []byte("output"), nil, nil
 	}}
 
 	var calls []string
-	app.reportTaskStatus = func(_, token string, _ int, status api.ScanTaskStatus) error {
-		calls = append(calls, status.Status+":"+token)
+	app.reportJobResult = func(_, token string, _ int, result api.JobResult) error {
+		calls = append(calls, result.Status+":"+token)
 		return nil
 	}
 	app.getUsage = func(_, token, id string) (*models.CommandUsage, error) {
@@ -103,12 +103,12 @@ func TestRunScheduleUsesARenewedTokenAfterALongCommand(t *testing.T) {
 		return nil
 	}
 
-	app.runSchedule(models.CommandSchedule{
-		ID: 1, CommandUsageId: "nmap", ProjectId: "project", ScanRunTaskId: 1,
-		CronExpression: "@daily", ArgumentValues: "nmap example.com",
-	}, "http://api.example")
+	if _, err := app.accessToken(); err != nil {
+		t.Fatal(err)
+	}
+	app.runJob(t.Context(), newJob("nmap example.com"), "")
 
-	expected := "[running:token-1 usage:token-2 upload:token-2 succeeded:token-2]"
+	expected := "[usage:token-2 upload:token-2 succeeded:token-2]"
 	if got := fmt.Sprint(calls); got != expected {
 		t.Errorf("expected %s, got %s", expected, got)
 	}

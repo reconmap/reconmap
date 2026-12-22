@@ -2,6 +2,7 @@ DROP VIEW IF EXISTS finding_template;
 DROP VIEW IF EXISTS project_template;
 DROP VIEW IF EXISTS user_info;
 DROP TABLE IF EXISTS user_api_token CASCADE;
+DROP TABLE IF EXISTS job CASCADE;
 DROP TABLE IF EXISTS runner CASCADE;
 DROP TABLE IF EXISTS notification CASCADE;
 DROP TABLE IF EXISTS comment CASCADE;
@@ -17,6 +18,7 @@ DROP TABLE IF EXISTS command_schedule CASCADE;
 DROP TABLE IF EXISTS task CASCADE;
 DROP TABLE IF EXISTS finding CASCADE;
 DROP TABLE IF EXISTS finding_category CASCADE;
+DROP TABLE IF EXISTS project_repository CASCADE;
 DROP TABLE IF EXISTS asset CASCADE;
 DROP TABLE IF EXISTS project_user CASCADE;
 DROP TABLE IF EXISTS vault CASCADE;
@@ -498,6 +500,36 @@ CREATE TABLE runner
     ip VARCHAR(100) NULL,
     listen_addr           VARCHAR(100) NULL
 );
+
+-- 25b. job
+CREATE TABLE job
+(
+    id                  SERIAL PRIMARY KEY,
+    status              VARCHAR(20)   NOT NULL DEFAULT 'queued',
+    project_id          UUID          NULL,
+    command_id          VARCHAR(100)  NULL,
+    command_usage_id    VARCHAR(100)  NULL,
+    command_line        VARCHAR(1000) NULL,
+    repository_id       UUID          NULL,
+    scan_run_task_id    INT           NULL,
+    command_schedule_id INT           NULL,
+    scheduled_for       TIMESTAMPTZ   NULL,
+    retry_of_id         INT           NULL UNIQUE,
+    runner_id           INT           NULL,
+    lease_expires_at    TIMESTAMPTZ   NULL,
+    error               TEXT          NULL,
+    created_at          TIMESTAMPTZ   NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    started_at          TIMESTAMPTZ   NULL,
+    finished_at         TIMESTAMPTZ   NULL,
+    UNIQUE (command_schedule_id, scheduled_for),
+    FOREIGN KEY (project_id) REFERENCES project(id) ON DELETE CASCADE,
+    FOREIGN KEY (scan_run_task_id) REFERENCES scan_run_task(id) ON DELETE CASCADE,
+    FOREIGN KEY (command_schedule_id) REFERENCES command_schedule(id) ON DELETE SET NULL,
+    FOREIGN KEY (retry_of_id) REFERENCES job(id) ON DELETE SET NULL,
+    FOREIGN KEY (runner_id) REFERENCES runner(id) ON DELETE SET NULL
+);
+CREATE INDEX job_status_idx ON job (status);
+CREATE INDEX job_runner_id_idx ON job (runner_id);
 
 -- 26. user_api_token
 CREATE TABLE user_api_token

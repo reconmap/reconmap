@@ -1,6 +1,7 @@
 package io
 
 import (
+	"context"
 	"os"
 	"os/exec"
 	"sync"
@@ -16,17 +17,19 @@ type ExecOptions struct {
 
 type Executor interface {
 	Execute(name string, args ...string) (stdout []byte, stderr []byte, err error)
-	ExecuteWith(opts ExecOptions, name string, args ...string) (stdout []byte, stderr []byte, err error)
+	// ExecuteWith runs a command until it ends or ctx is done, which kills it and the processes it started.
+	ExecuteWith(ctx context.Context, opts ExecOptions, name string, args ...string) (stdout []byte, stderr []byte, err error)
 }
 
 type DefaultExecutor struct{}
 
 func (e *DefaultExecutor) Execute(name string, args ...string) ([]byte, []byte, error) {
-	return e.ExecuteWith(ExecOptions{}, name, args...)
+	return e.ExecuteWith(context.Background(), ExecOptions{}, name, args...)
 }
 
-func (e *DefaultExecutor) ExecuteWith(opts ExecOptions, name string, args ...string) ([]byte, []byte, error) {
-	cmd := exec.Command(name, args...)
+func (e *DefaultExecutor) ExecuteWith(ctx context.Context, opts ExecOptions, name string, args ...string) ([]byte, []byte, error) {
+	cmd := exec.CommandContext(ctx, name, args...)
+	killGroupOnCancel(cmd)
 	cmd.Dir = opts.Dir
 	if len(opts.Env) > 0 {
 		cmd.Env = append(os.Environ(), opts.Env...)

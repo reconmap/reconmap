@@ -51,13 +51,13 @@ public class RepositoriesControllerTests
         string? username = null)
     {
         var controller = new RepositoriesController(db, new AssetUpsertService(db), Credentials,
-            recommendations ?? new StubRecommendations())
+            recommendations ?? new StubRecommendations(), new JobService(db, new RecordingQueue()))
         {
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
         };
         controller.HttpContext.Items["DbUser"] = new User { Id = 5 };
         if (username != null)
-            controller.HttpContext.User = new ClaimsPrincipal(new ClaimsIdentity([new Claim("preferred_username", username)], "test"));
+            controller.HttpContext.User = new ClaimsPrincipal(new ClaimsIdentity([new Claim("preferred_username", username), new Claim("azp", username.Replace("service-account-", ""))], "test"));
         return controller;
     }
 
@@ -187,7 +187,7 @@ public class RepositoriesControllerTests
     }
 
     [Fact]
-    public async Task CreateScan_QueuesACodeAuditWhoseSchedulesPointAtTheRepository()
+    public async Task CreateScan_QueuesACodeAuditWhoseJobsPointAtTheRepository()
     {
         using var db = await DbWithProject();
         var repository = await Create(db, NewRequest());
@@ -201,14 +201,14 @@ public class RepositoriesControllerTests
         var run = await db.ScanRuns.Include(r => r.Tasks).SingleAsync();
         Assert.Equal(repository.Id, run.RepositoryId);
         Assert.Equal(repository.Url, run.Target);
-        var schedules = await db.CommandSchedules.ToListAsync();
-        Assert.Equal(2, schedules.Count);
-        Assert.All(schedules, s => Assert.Equal(repository.Id, s.RepositoryId));
-        Assert.All(schedules, s => Assert.DoesNotContain("://", s.ArgumentValues));
+        var jobs = await db.Jobs.ToListAsync();
+        Assert.Equal(2, jobs.Count);
+        Assert.All(jobs, j => Assert.Equal(repository.Id, j.RepositoryId));
+        Assert.All(jobs, j => Assert.DoesNotContain("://", j.CommandLine));
     }
 
     [Fact]
-    public async Task GetCloneCredentials_IsOnlyForRunnersWithAPendingSchedule()
+    public async Task GetCloneCredentials_IsOnlyForTheRunnerOfARunningJob()
     {
         using var db = await DbWithProject();
         var repository = await Create(db, new CreateRepositoryRequest
@@ -220,7 +220,13 @@ public class RepositoriesControllerTests
         var runner = CreateController(db, username: "service-account-runner-1");
         Assert.IsType<ForbidResult>(await runner.GetCloneCredentials(repository.Id));
 
+        db.Runners.AddRange(new Runner { Id = 1, ClientId = "runner-1" }, new Runner { Id = 2, ClientId = "runner-2" });
         await CreateController(db).CreateScan(repository.Id, null);
+        Assert.IsType<ForbidResult>(await runner.GetCloneCredentials(repository.Id));
+
+        await new JobService(db, new RecordingQueue()).ClaimAsync(1);
+        Assert.IsType<ForbidResult>(
+            await CreateController(db, username: "service-account-runner-2").GetCloneCredentials(repository.Id));
 
         var ok = Assert.IsType<OkObjectResult>(await runner.GetCloneCredentials(repository.Id));
         var creds = Assert.IsType<RepositoryCloneCredentials>(ok.Value);
@@ -230,7 +236,7 @@ public class RepositoriesControllerTests
     }
 
     [Fact]
-    public async Task DeleteOne_RemovesPendingSchedulesForTheRepository()
+    public async Task DeleteOne_CancelsQueuedJobsOfTheRepository()
     {
         using var db = await DbWithProject();
         var repository = await Create(db, NewRequest());
@@ -239,6 +245,7 @@ public class RepositoriesControllerTests
         Assert.IsType<NoContentResult>(await CreateController(db).DeleteOne(repository.Id));
 
         Assert.Empty(db.ProjectRepositories);
-        Assert.Empty(db.CommandSchedules);
+        Assert.All(db.Jobs, j => Assert.Equal(JobStatus.Cancelled, j.Status));
+        Assert.Equal(ScanStatus.Failed, (await db.ScanRuns.SingleAsync()).Status);
     }
 }

@@ -35,6 +35,50 @@ DROP TABLE IF EXISTS vault;
 
 Data exports that still contain a `vault` section can be imported: that section is skipped.
 
+### Job leasing
+
+Runners now get their work from a queue of jobs. When you upgrade to the first version that has it:
+
+1. Stop all runners and upgrade them together with the API and the `opa` image. An older runner cannot run scans any more, but it would still run recurring schedules, which the API now queues too, so those commands would run twice.
+2. Create the `job` table before starting the API:
+
+```sql
+CREATE TABLE job
+(
+    id                  SERIAL PRIMARY KEY,
+    status              VARCHAR(20)   NOT NULL DEFAULT 'queued',
+    project_id          UUID          NULL,
+    command_id          VARCHAR(100)  NULL,
+    command_usage_id    VARCHAR(100)  NULL,
+    command_line        VARCHAR(1000) NULL,
+    repository_id       UUID          NULL,
+    scan_run_task_id    INT           NULL,
+    command_schedule_id INT           NULL,
+    scheduled_for       TIMESTAMPTZ   NULL,
+    retry_of_id         INT           NULL UNIQUE,
+    runner_id           INT           NULL,
+    lease_expires_at    TIMESTAMPTZ   NULL,
+    error               TEXT          NULL,
+    created_at          TIMESTAMPTZ   NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    started_at          TIMESTAMPTZ   NULL,
+    finished_at         TIMESTAMPTZ   NULL,
+    UNIQUE (command_schedule_id, scheduled_for),
+    FOREIGN KEY (project_id) REFERENCES project(id) ON DELETE CASCADE,
+    FOREIGN KEY (scan_run_task_id) REFERENCES scan_run_task(id) ON DELETE CASCADE,
+    FOREIGN KEY (command_schedule_id) REFERENCES command_schedule(id) ON DELETE SET NULL,
+    FOREIGN KEY (retry_of_id) REFERENCES job(id) ON DELETE SET NULL,
+    FOREIGN KEY (runner_id) REFERENCES runner(id) ON DELETE SET NULL
+);
+CREATE INDEX job_status_idx ON job (status);
+CREATE INDEX job_runner_id_idx ON job (runner_id);
+```
+
+If you create it as the `postgres` user, also give it to the user the API connects with: `ALTER TABLE job OWNER TO <POSTGRES_RECONMAP_USER>;`.
+
+3. Check your recurring schedules. Cron expressions are now evaluated in UTC instead of the runner's time zone, and `@every` expressions are no longer supported: the API logs a warning for each schedule it cannot run.
+
+One-off commands that were waiting for a runner are queued as jobs automatically.
+
 ### Keycloak 26.8.2 and later
 
 From Keycloak 26.8.2 the Admin REST API only accepts tokens that carry the `kc-admin-api` client scope, which adds the Admin API audience to the token. Without it, the Reconmap API cannot create runners or read user details, and its logs show `HTTP 401 Unauthorized` errors from Keycloak calls such as `PostClients` or `GetUsersByUserId`.

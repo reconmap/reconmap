@@ -1,5 +1,5 @@
 vi.mock("react-i18next", () => ({
-    useTranslation: () => [(key) => key],
+    useTranslation: () => Object.assign([(key) => key], { t: (key) => key }),
 }));
 
 vi.mock("api/runners.js", () => ({
@@ -8,8 +8,15 @@ vi.mock("api/runners.js", () => ({
     useDeleteRunnerMutation: () => ({ mutate: vi.fn() }),
 }));
 
+vi.mock("api/jobs", () => ({
+    useJobsQuery: vi.fn(() => ({ data: [] })),
+    useRetryJobMutation: () => ({ mutate: vi.fn() }),
+    useCancelJobMutation: () => ({ mutate: vi.fn() }),
+}));
+
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen } from "@testing-library/react";
+import { useJobsQuery } from "api/jobs";
 import { useRunnersQuery } from "api/runners";
 import { MemoryRouter } from "react-router";
 import RunnersListPage from "./RunnersListPage";
@@ -56,4 +63,21 @@ it("opens the new runner dialog when New runner is clicked", () => {
     fireEvent.click(screen.getByRole("button", { name: "New runner…" }));
 
     expect(HTMLDialogElement.prototype.showModal).toHaveBeenCalled();
+});
+
+it("shows what each runner is running", () => {
+    (useRunnersQuery as any).mockReturnValue({
+        data: [{ id: 1, name: "busy" }, { id: 2, name: "idle" }],
+        isLoading: false,
+        isFetching: false,
+        refetch: vi.fn(),
+    });
+    (useJobsQuery as any).mockImplementation(({ status }) => ({
+        data: status === "running" ? [{ id: 7, status: "running", runnerId: 1, commandName: "Nmap" }] : [],
+    }));
+
+    renderPage();
+
+    expect(screen.getByRole("link", { name: "busy" }).closest("tr")).toHaveTextContent("Nmap");
+    expect(screen.getByRole("link", { name: "idle" }).closest("tr")).not.toHaveTextContent("Nmap");
 });

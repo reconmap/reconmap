@@ -98,3 +98,34 @@ test_non_members_cannot_access_project_repositories if {
 		"method": "GET",
 	}
 }
+
+test_jobs_are_listed_by_everyone_but_changed_by_project_members_only if {
+	data.reconmap.authz.allow with input as {
+		"user": {"role": "user", "member_project_ids": ["p1"]},
+		"resource": {},
+		"resource_type": "jobs",
+		"method": "GET",
+	}
+
+	data.reconmap.authz.allow with input as {
+		"user": {"role": "user", "member_project_ids": ["p1"]},
+		"resource": {"project_id": "p1"},
+		"resource_type": "jobs",
+		"method": "POST",
+	}
+
+	not data.reconmap.authz.allow with input as {
+		"user": {"role": "user", "member_project_ids": ["p1"]},
+		"resource": {"project_id": "p2"},
+		"resource_type": "jobs",
+		"method": "POST",
+	}
+
+	# Claiming a job carries no project, so only runners (administrators) can do it.
+	not data.reconmap.authz.allow with input as {
+		"user": {"role": "user", "member_project_ids": ["p1"]},
+		"resource": {},
+		"resource_type": "jobs",
+		"method": "POST",
+	}
+}

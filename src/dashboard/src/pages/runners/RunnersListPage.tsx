@@ -1,6 +1,8 @@
 import { useDeleteRunnerMutation, useRunnersQuery } from "api/runners";
+import { useJobsQuery } from "api/jobs";
 import NativeButton from "components/forms/NativeButton";
 import NativeButtonGroup from "components/forms/NativeButtonGroup";
+import JobsTable from "components/jobs/JobsTable";
 import RunnerModalDialog from "components/runners/RunnerModalDialog";
 import Breadcrumb from "components/ui/Breadcrumb";
 import CreateButton from "components/ui/buttons/CreateButton";
@@ -26,6 +28,7 @@ const RunnersListPage = () => {
     const [isRunnerDialogOpen, setIsRunnerDialogOpen] = useState(false);
     const { confirm, confirmDialog } = useConfirm();
     const { data: runners, isLoading, isFetching, refetch } = useRunnersQuery();
+    const { data: runningJobs } = useJobsQuery({ status: "running", limit: 100 });
     const deleteRunnerMutation = useDeleteRunnerMutation();
 
     const columns = [
@@ -57,6 +60,13 @@ const RunnersListPage = () => {
                     <Link to={`/runners/${runner.id}`}>{runner.name}</Link>
                 </>
             ),
+        },
+        {
+            header: "Current jobs",
+            cell: (runner) => {
+                const jobs = runningJobs?.filter((job) => job.runnerId === runner.id) ?? [];
+                return jobs.length === 0 ? "-" : jobs.map((job) => job.commandName ?? job.commandLine).join(", ");
+            },
         },
         {
             header: "Hostname",
@@ -122,6 +132,9 @@ const RunnersListPage = () => {
         <PageTitleHeader title={t("Runners")} />
 
         <NativeTable columns={columns} rows={isLoading ? null : runners} rowId={(runner) => runner.id}></NativeTable>
+
+        <h2 className="title is-4 mt-5">{t("Jobs")}</h2>
+        <JobsTable emptyMessage={t("No jobs yet.")} />
         <RunnerModalDialog isOpen={isRunnerDialogOpen} onClose={() => setIsRunnerDialogOpen(false)} />
         {confirmDialog}
     </>

@@ -112,7 +112,7 @@ func TestCredentialHelperOnlyAnswersForTheRepositoryHost(t *testing.T) {
 	}
 }
 
-func TestRunScheduleClonesRepositoryAndRunsCommandInsideIt(t *testing.T) {
+func TestRunJobClonesRepositoryAndRunsCommandInsideIt(t *testing.T) {
 	requireGit(t)
 	env := gitEnv(t)
 	for _, kv := range env {
@@ -134,10 +134,10 @@ func TestRunScheduleClonesRepositoryAndRunsCommandInsideIt(t *testing.T) {
 	app.accessToken = func() (string, error) { return "token", nil }
 	app.Executor = &sharedio.DefaultExecutor{}
 
-	var statuses []api.ScanTaskStatus
+	var results []api.JobResult
 	var uploads []api.CommandOutput
-	app.reportTaskStatus = func(_, _ string, _ int, status api.ScanTaskStatus) error {
-		statuses = append(statuses, status)
+	app.reportJobResult = func(_, _ string, _ int, result api.JobResult) error {
+		results = append(results, result)
 		return nil
 	}
 	app.getUsage = func(_, _, id string) (*models.CommandUsage, error) {
@@ -153,20 +153,18 @@ func TestRunScheduleClonesRepositoryAndRunsCommandInsideIt(t *testing.T) {
 		}
 		return &models.RepositoryCloneCredentials{Url: source, AuthType: "none"}, nil
 	}
-	server := newDeleteServer(t)
-
 	// The "tool" lists the checkout into its report file, proving it ran inside the clone.
-	app.runSchedule(models.CommandSchedule{
-		ID: 9, CommandId: "fake", CommandUsageId: "fake-sarif", ProjectId: "p1", ScanRunTaskId: 50,
-		CronExpression: "once", RepositoryId: "repo-1",
-		ArgumentValues: `sh -c "pwd > results.sarif; ls >> results.sarif"`,
-	}, server.URL)
+	app.runJob(t.Context(), models.Job{
+		ID: 9, LeaseSeconds: 300, CommandUsageId: "fake-sarif", ProjectId: "p1", ScanRunTaskId: 50,
+		RepositoryId: "repo-1",
+		CommandLine:  `sh -c "pwd > results.sarif; ls >> results.sarif"`,
+	}, "")
 
-	if len(statuses) != 2 || statuses[1].Status != api.ScanTaskSucceeded {
-		t.Fatalf("unexpected statuses: %+v", statuses)
+	if len(results) != 1 || results[0].Status != api.JobSucceeded {
+		t.Fatalf("unexpected results: %+v", results)
 	}
-	if statuses[1].CommitSha != head {
-		t.Errorf("reported commit %q, want %q", statuses[1].CommitSha, head)
+	if results[0].CommitSha != head {
+		t.Errorf("reported commit %q, want %q", results[0].CommitSha, head)
 	}
 	if len(uploads) != 1 {
 		t.Fatalf("expected one upload, got %d", len(uploads))
@@ -188,7 +186,7 @@ func TestRunScheduleClonesRepositoryAndRunsCommandInsideIt(t *testing.T) {
 	}
 }
 
-func TestRunScheduleFailsWhenCloneFails(t *testing.T) {
+func TestRunJobFailsWhenCloneFails(t *testing.T) {
 	requireGit(t)
 	env := gitEnv(t)
 	for _, kv := range env {
@@ -196,21 +194,19 @@ func TestRunScheduleFailsWhenCloneFails(t *testing.T) {
 		t.Setenv(k, v)
 	}
 
-	rec := &scanTestRecorder{}
-	app := newScanTestApp(t, rec, nil)
+	rec := &jobRecorder{}
+	app := newJobTestApp(t, rec, nil)
 	app.Executor = &sharedio.DefaultExecutor{}
 	app.getCloneCredentials = func(_, _, _ string) (*models.RepositoryCloneCredentials, error) {
 		return &models.RepositoryCloneCredentials{Url: filepath.Join(t.TempDir(), "missing"), AuthType: "none"}, nil
 	}
-	server := newDeleteServer(t)
+	app.runJob(t.Context(), models.Job{
+		ID: 10, LeaseSeconds: 300, CommandUsageId: "fake", ProjectId: "p1", ScanRunTaskId: 51,
+		RepositoryId: "repo-1", CommandLine: "true",
+	}, "")
 
-	app.runSchedule(models.CommandSchedule{
-		ID: 10, CommandId: "fake", CommandUsageId: "fake", ProjectId: "p1", ScanRunTaskId: 51,
-		CronExpression: "once", RepositoryId: "repo-1", ArgumentValues: "true",
-	}, server.URL)
-
-	if len(rec.statuses) != 2 || !strings.HasPrefix(rec.statuses[1], "51:failed:git clone failed") {
-		t.Errorf("unexpected statuses: %v", rec.statuses)
+	if len(rec.results) != 1 || !strings.HasPrefix(rec.results[0], "10:failed:git clone failed") {
+		t.Errorf("unexpected results: %v", rec.results)
 	}
 	if len(rec.uploads) != 0 {
 		t.Errorf("nothing should be uploaded, got %v", rec.uploads)

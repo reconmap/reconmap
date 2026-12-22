@@ -6,6 +6,7 @@ const STATUS_CLASSES: Record<string, string> = {
     succeeded: "is-success",
     failed: "is-danger",
     partial: "is-warning",
+    cancelled: "is-light",
 };
 
 const ScanStatusTag = ({ status }: { status: string }) => {
@@ -16,6 +17,7 @@ const ScanStatusTag = ({ status }: { status: string }) => {
         succeeded: t("Succeeded"),
         failed: t("Failed"),
         partial: t("Partially failed"),
+        cancelled: t("Cancelled"),
     };
 
     return <span className={`tag ${STATUS_CLASSES[status] ?? "is-light"}`}>{labels[status] ?? status}</span>;
