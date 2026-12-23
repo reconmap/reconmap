@@ -38,7 +38,7 @@
         <PackageReference Include="Serilog.Sinks.Console" Version="6.1.2" />
         <PackageReference Include="StackExchange.Redis" Version="3.5.15" />
         <PackageReference Include="Swashbuckle.AspNetCore.SwaggerUI" Version="10.3.1" />
-        <PackageReference Include="YamlDotNet" Version="18.1.1" />
+        <PackageReference Include="YamlDotNet" Version="18.1.2" />
     </ItemGroup>
 
   <ItemGroup>
