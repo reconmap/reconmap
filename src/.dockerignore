@@ -2,6 +2,7 @@
 # Everything else in this directory is excluded from the build context.
 api
 dashboard
+proto
 cli
 
 # Local build artifacts and logs

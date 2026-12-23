@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"reconmap/runner/internal/protocol"
 	"sync"
 	"testing"
 	"time"
@@ -90,8 +91,8 @@ func TestRunJobUsesARenewedTokenAfterALongCommand(t *testing.T) {
 	}}
 
 	var calls []string
-	app.reportJobResult = func(_, token string, _ int, result api.JobResult) error {
-		calls = append(calls, result.Status+":"+token)
+	app.reportJobResult = func(result *protocol.JobResult) error {
+		calls = append(calls, result.GetStatus().String())
 		return nil
 	}
 	app.getUsage = func(_, token, id string) (*models.CommandUsage, error) {
@@ -108,7 +109,7 @@ func TestRunJobUsesARenewedTokenAfterALongCommand(t *testing.T) {
 	}
 	app.runJob(t.Context(), newJob("nmap example.com"), "")
 
-	expected := "[usage:token-2 upload:token-2 succeeded:token-2]"
+	expected := "[usage:token-2 upload:token-2 STATUS_SUCCEEDED]"
 	if got := fmt.Sprint(calls); got != expected {
 		t.Errorf("expected %s, got %s", expected, got)
 	}

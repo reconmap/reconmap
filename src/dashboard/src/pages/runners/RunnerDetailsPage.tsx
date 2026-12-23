@@ -140,7 +140,7 @@ const RunnerDetailsPage = () => {
             <JobsTable runnerId={runner.id} emptyMessage={t("This runner has not run any jobs yet.")} />
 
             {terminalAllowed && terminalVisibility &&
-                <CommandTerminal runnerIp={runner.ip} runnerPort={runner.listenAddr} commands={[]} />
+                <CommandTerminal runnerIp={runner.ip} runnerPort={runner.listenAddr} />
             }
             {confirmDialog}
         </div>

@@ -1,0 +1,101 @@
+syntax = "proto3";
+
+// The runner channel: messages between reconmapd and the API's /api/runners/channel WebSocket.
+// Each binary WebSocket frame holds one message.
+package reconmap.runner.v1;
+
+option csharp_namespace = "Reconmap.Api.Infrastructure.Runners.Protocol";
+option go_package = "reconmap/runner/internal/protocol";
+
+// A request from the runner. The API answers each one with a ServerMessage.
+message RunnerMessage {
+  // Chosen by the runner, not 0, and unique among its unanswered requests.
+  uint64 request_id = 1;
+
+  oneof payload {
+    Boot boot = 2;
+    Ping ping = 3;
+    ClaimJob claim_job = 4;
+    RenewLease renew_lease = 5;
+    JobResult job_result = 6;
+  }
+}
+
+message ServerMessage {
+  // The request being answered, or 0 when the API speaks first (job_available).
+  uint64 request_id = 1;
+
+  oneof payload {
+    // The request was carried out and there is nothing to return.
+    Ack ack = 2;
+    // Answers claim_job.
+    Job job = 3;
+    // Answers claim_job when nothing is queued.
+    NoJob no_job = 4;
+    // Answers renew_lease and job_result when the job is no longer the runner's. It must stop working on it.
+    JobLost job_lost = 5;
+    // The request failed.
+    Error error = 6;
+    // A job was queued. Runners with a free slot should claim it.
+    JobAvailable job_available = 7;
+  }
+}
+
+// Sent once, when the runner process starts.
+message Boot {
+  string version = 1;
+  string hostname = 2;
+  string arch = 3;
+  string cpu = 4;
+  string memory = 5;
+  string os = 6;
+  string ip = 7;
+  string listen_addr = 8;
+}
+
+message Ping {}
+
+message ClaimJob {}
+
+message RenewLease {
+  int32 job_id = 1;
+}
+
+message JobResult {
+  enum Status {
+    STATUS_UNSPECIFIED = 0;
+    STATUS_SUCCEEDED = 1;
+    STATUS_FAILED = 2;
+  }
+
+  int32 job_id = 1;
+  Status status = 2;
+  // Only for failed jobs.
+  string error = 3;
+  // For repository scans: the commit the runner checked out.
+  string commit_sha = 4;
+}
+
+message Ack {}
+
+message NoJob {}
+
+message JobLost {}
+
+message JobAvailable {}
+
+message Error {
+  string message = 1;
+}
+
+// A command leased to the runner, which must renew the lease before lease_seconds pass.
+// Ids that do not apply are empty, or 0 for scan_run_task_id.
+message Job {
+  int32 id = 1;
+  string command_line = 2;
+  string command_usage_id = 3;
+  string project_id = 4;
+  string repository_id = 5;
+  int32 scan_run_task_id = 6;
+  int32 lease_seconds = 7;
+}

@@ -4,20 +4,15 @@ import "@xterm/xterm/css/xterm.css";
 import { useAuth } from "contexts/AuthContext";
 import { useEffect, useRef, useState } from "react";
 import { hasRunnerTerminalAccess } from "services/auth";
+import { decodeServerMessage, encodeInput, encodeResize, TERMINAL_SUBPROTOCOL } from "services/runner/terminalProtocol";
 
-const textEncoder = new TextEncoder();
-
-const arrayBufferToString = (buf) => {
-    return String.fromCharCode.apply(null, new Uint8Array(buf) as any);
-};
-
-const CommandTerminal = ({ runnerIp, runnerPort, commands }: any) => {
+const CommandTerminal = ({ runnerIp, runnerPort }: { runnerIp: string; runnerPort: string }) => {
     const terminalEl = useRef<any>(null);
     const [terminalTitle, setTerminalTitle] = useState("Terminal");
     const { user } = useAuth();
     const terminalAllowed = hasRunnerTerminalAccess(user);
 
-    const [wsError, setWsError] = useState<any>(null);
+    const [connectionFailed, setConnectionFailed] = useState(false);
 
     useEffect(() => {
         if (!terminalAllowed || !user?.access_token) {
@@ -34,50 +29,45 @@ const CommandTerminal = ({ runnerIp, runnerPort, commands }: any) => {
         let webSocket: WebSocket | null = null;
         let disposed = false;
 
+        const send = (message: Uint8Array<ArrayBuffer>) => {
+            if (webSocket?.readyState === WebSocket.OPEN) webSocket.send(message);
+        };
+        term.onData((data) => send(encodeInput(data)));
+        term.onResize((size) => send(encodeResize(size.rows, size.cols)));
+        term.onTitleChange(setTerminalTitle);
+
         const connectTerminal = () => {
             const scheme = window.location.protocol === "https:" ? "wss" : "ws";
             const runnerServiceUrl = `${scheme}://${runnerIp}${runnerPort}`;
             const socket = new WebSocket(`${runnerServiceUrl}/term`, [
-                "reconmap-terminal",
+                TERMINAL_SUBPROTOCOL,
                 `bearer.${user.access_token}`,
             ]);
             webSocket = socket;
             socket.binaryType = "arraybuffer";
 
-            term.onData((data) => {
-                socket.send(textEncoder.encode("\x00" + data));
-            });
-
-            term.onResize((event) => {
-                socket.send(textEncoder.encode("\x01" + JSON.stringify({ cols: event.cols, rows: event.rows })));
-            });
-
-            term.onTitleChange((title) => {
-                setTerminalTitle(title);
-            });
-
             socket.onopen = () => {
                 setTerminalTitle("Connected!");
-
-                commands.forEach((command) => {
-                    socket.send(textEncoder.encode("\x00" + command + "\r\n"));
-                });
+                setConnectionFailed(false);
 
                 fitAddon.fit();
+                // Every connection starts a new shell, which has to be told the size even if it did not change.
+                send(encodeResize(term.rows, term.cols));
                 term.focus();
             };
 
             socket.onmessage = (event) => {
-                if (event.data instanceof ArrayBuffer) {
-                    term.write(arrayBufferToString(event.data));
-                } else {
-                    console.debug(event.data);
+                const message = decodeServerMessage(event.data);
+                if (message.case === "output") {
+                    term.write(message.value);
+                } else if (message.case === "error") {
+                    term.writeln(`\r\n${message.value}`);
                 }
             };
 
             socket.onerror = (event) => {
                 console.error(event);
-                setWsError(event);
+                setConnectionFailed(true);
                 socket.close();
             };
 
@@ -97,7 +87,7 @@ const CommandTerminal = ({ runnerIp, runnerPort, commands }: any) => {
             webSocket?.close();
             term.dispose();
         };
-    }, [runnerIp, runnerPort, commands, terminalAllowed, user?.access_token]);
+    }, [runnerIp, runnerPort, terminalAllowed, user?.access_token]);
 
     if (!terminalAllowed) {
         return (
@@ -109,19 +99,17 @@ const CommandTerminal = ({ runnerIp, runnerPort, commands }: any) => {
 
     return (
         <div>
-            {wsError != null ?
+            {connectionFailed && (
                 <article className="message is-danger">
                     <div className="message-body">
                         <strong>Unable to establish connection to the Reconmap runner.</strong> Please review the
                         web socket connection settings.
                     </div>
                 </article>
-                :
-                <>
-                    <h4>{terminalTitle}</h4>
-                    <div ref={terminalEl}></div>
-                </>
-            }
+            )}
+            <h4>{terminalTitle}</h4>
+            {/* Always rendered: the terminal lives in this element while it reconnects. */}
+            <div ref={terminalEl}></div>
         </div>
     );
 };

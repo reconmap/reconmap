@@ -12,6 +12,10 @@ import (
 	"go.uber.org/zap"
 )
 
+// terminalSubprotocol names the messages of proto/reconmap/runner/v1/terminal.proto. Change its version when a
+// dashboard and a runner of different versions could no longer understand each other.
+const terminalSubprotocol = "reconmap-terminal.v2"
+
 // UpgradeRequest converts http connection to a websocket one.
 func UpgradeRequest(w http.ResponseWriter, r *http.Request) (*websocket.Conn, error) {
 	config, err := sharedconfig.ReadConfig[configuration.Config](configuration.ConfigFileName)
@@ -20,7 +24,7 @@ func UpgradeRequest(w http.ResponseWriter, r *http.Request) (*websocket.Conn, er
 	}
 	requestUpgrader := upgrader
 	requestUpgrader.CheckOrigin = validOrigin(config.ValidOrigins)
-	requestUpgrader.Subprotocols = []string{"reconmap-terminal"}
+	requestUpgrader.Subprotocols = []string{terminalSubprotocol}
 	conn, err := requestUpgrader.Upgrade(w, r, nil)
 	if err != nil {
 		logger.Error("Unable to upgrade connection", zap.Error(err))

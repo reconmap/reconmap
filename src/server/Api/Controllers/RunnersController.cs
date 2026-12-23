@@ -83,46 +83,6 @@ public class RunnersController(AppDbContext dbContext, IRunnerService runnerServ
         return Ok(runner);
     }
 
-    [HttpPatch("{clientId:guid}/ping")]
-    [ProducesResponseType(StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> PatchRunner(Guid clientId)
-    {
-        var runner = await dbContext.Runners.Where(a => a.ClientId == clientId.ToString()).FirstOrDefaultAsync();
-        if (runner == null) return NotFound();
-
-        runner.LastPingAt = DateTime.UtcNow;
-        dbContext.Update(runner);
-        await dbContext.SaveChangesAsync();
-
-        return Accepted();
-    }
-
-    [HttpPatch("{clientId:guid}/boot")]
-    [ProducesResponseType(StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> BootRunner(Guid clientId, [FromBody] Dictionary<string, object> body)
-    {
-        var runner = await dbContext.Runners.Where(a => a.ClientId == clientId.ToString()).FirstOrDefaultAsync();
-        if (runner == null) return NotFound();
-
-        runner.LastBootAt = DateTime.UtcNow;
-        runner.LastPingAt = DateTime.UtcNow;
-        runner.Version = body["version"]?.ToString();
-        runner.Hostname = body["hostname"]?.ToString();
-        runner.Arch = body["arch"]?.ToString();
-        runner.Cpu = body["cpu"]?.ToString();
-        runner.Memory = body["memory"]?.ToString();
-        runner.Os = body["os"]?.ToString();
-        runner.Ip = body["ip"]?.ToString();
-        runner.ListenAddr = body["listen_addr"]?.ToString();
-
-        dbContext.Update(runner);
-        await dbContext.SaveChangesAsync();
-
-        return Accepted();
-    }
-
     [HttpDelete("{id:int}")]
     [Audit(AuditActions.Deleted, "Runner")]
     public async Task<IActionResult> DeleteOne(int id)

@@ -37,8 +37,7 @@ public static class ApiTagCatalog
         ["Webhooks"] = "Outgoing HTTP callbacks fired on platform events.",
         ["Integrations"] = "Issue trackers and other third-party services findings can be published to.",
         ["System"] = "Instance-wide settings and status: upload limits, custom fields, AI and mail settings, health and usage.",
-        ["Import and export"] = "Bulk export and import of platform data.",
-        ["Real-time"] = "WebSocket endpoint for live updates."
+        ["Import and export"] = "Bulk export and import of platform data."
     };
 
     private static readonly Dictionary<string, ApiResource> Resources = new()
@@ -56,6 +55,7 @@ public static class ApiTagCatalog
         ["CommandUsages"] = new("Commands", "command usage", "command usages"),
         ["CommandSchedules"] = new("Commands", "command schedule", "command schedules"),
         ["Runners"] = new("Runners", "runner", "runners"),
+        ["RunnerChannel"] = new("Runners", "runner channel", "runner channels"),
         ["Jobs"] = new("Jobs", "job", "jobs"),
         ["ScanRuns"] = new("Scans", "scan run", "scan runs"),
         ["Repositories"] = new("Repositories", "repository", "repositories"),
@@ -74,8 +74,7 @@ public static class ApiTagCatalog
         ["AzureDevopsIntegrations"] = new("Integrations", "Azure DevOps integration", "Azure DevOps integrations"),
         ["System"] = new("System", "system setting", "system settings"),
         ["SystemData"] = new("Import and export", "data export", "data exports"),
-        ["SystemDataImport"] = new("Import and export", "data import", "data imports"),
-        ["Ws"] = new("Real-time", "WebSocket connection", "WebSocket connections")
+        ["SystemDataImport"] = new("Import and export", "data import", "data imports")
     };
 
     /// <summary>
@@ -90,16 +89,11 @@ public static class ApiTagCatalog
         ["Assets.Enrich"] = "Get AI recommendations for an asset",
         ["Commands.UploadOutput"] = "Upload and process command output",
         ["Commands.RecommendTools"] = "Recommend tools with AI",
-        ["Runners.PatchRunner"] = "Record runner heartbeat",
-        ["Runners.BootRunner"] = "Register runner boot",
-        ["Jobs.Claim"] = "Claim the next queued job (runners only)",
-        ["Jobs.RenewLease"] = "Renew the lease of a running job (runners only)",
-        ["Jobs.ReportResult"] = "Report the result of a job (runners only)",
+        ["RunnerChannel.Connect"] = "Open the runner channel (WebSocket, runners only)",
         ["Jobs.Retry"] = "Retry a failed job",
         ["Jobs.Cancel"] = "Cancel a queued job",
         ["Searches.GetRecents"] = "List recent searches",
         ["Notifications.GetStream"] = "Stream notifications (server-sent events)",
-        ["Ws.Get"] = "Open a WebSocket connection",
         ["Users.ExecuteAction"] = "Run an administrative action on a user",
         ["System.GetStatus"] = "Get system health",
         ["System.Get"] = "List exportable entities",

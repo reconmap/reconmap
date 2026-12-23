@@ -1,14 +1,15 @@
 package internal
 
 import (
-	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
+	"math"
 	"net/http"
 	"os"
 	"os/exec"
 	"reconmap/runner/internal/configuration"
+	"reconmap/runner/internal/protocol"
+	"sync"
 	"syscall"
 	"unsafe"
 
@@ -16,6 +17,7 @@ import (
 	"github.com/gorilla/websocket"
 	sharedconfig "github.com/reconmap/shared-lib/pkg/configuration"
 	"go.uber.org/zap"
+	"google.golang.org/protobuf/proto"
 )
 
 const (
@@ -28,24 +30,33 @@ var upgrader = websocket.Upgrader{
 }
 
 type windowSize struct {
-	Rows uint16 `json:"rows"`
-	Cols uint16 `json:"cols"`
+	Rows uint16
+	Cols uint16
 	X    uint16
 	Y    uint16
 }
 
-func tryWriteMessage(conn *websocket.Conn, messageType int, data []byte) {
-	if err := conn.WriteMessage(messageType, data); err != nil {
+// terminalConn sends messages to the browser. It is safe for concurrent use, unlike the connection it wraps.
+type terminalConn struct {
+	*websocket.Conn
+	writeMu sync.Mutex
+}
+
+func (c *terminalConn) send(message *protocol.TerminalServerMessage) error {
+	data, err := proto.Marshal(message)
+	if err != nil {
+		return err
+	}
+	c.writeMu.Lock()
+	defer c.writeMu.Unlock()
+	return c.WriteMessage(websocket.BinaryMessage, data)
+}
+
+func (c *terminalConn) trySendError(reason string) {
+	message := &protocol.TerminalServerMessage{Payload: &protocol.TerminalServerMessage_Error{Error: reason}}
+	if err := c.send(message); err != nil {
 		logger.Error("Unable to write message", zap.Error(err))
 	}
-}
-
-func tryWriteTextMessage(conn *websocket.Conn, str string) {
-	tryWriteMessage(conn, websocket.TextMessage, []byte(str))
-}
-
-func tryWriteBinaryMessage(conn *websocket.Conn, data []byte) {
-	tryWriteMessage(conn, websocket.BinaryMessage, data)
 }
 
 func handleWebsocket(w http.ResponseWriter, r *http.Request) {
@@ -63,11 +74,12 @@ func handleWebsocket(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	conn, err := UpgradeRequest(w, r)
+	wsConn, err := UpgradeRequest(w, r)
 	if err != nil {
 		logger.Error(err)
 		return
 	}
+	conn := &terminalConn{Conn: wsConn}
 
 	l := logger.With("remoteaddr", r.RemoteAddr)
 
@@ -83,7 +95,10 @@ func handleWebsocket(w http.ResponseWriter, r *http.Request) {
 	ttyFile, err := pty.Start(cmd)
 	if err != nil {
 		l.Error("Unable to start pty/cmd", zap.Error(err))
-		tryWriteTextMessage(conn, err.Error())
+		conn.trySendError(err.Error())
+		if err := conn.Close(); err != nil {
+			l.Error("Couldn't close connection", zap.Error(err))
+		}
 		return
 	}
 	defer func() {
@@ -113,7 +128,7 @@ func handleWebsocket(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func sendTtyBuffer(l *zap.SugaredLogger, ttyFile *os.File, conn *websocket.Conn) {
+func sendTtyBuffer(l *zap.SugaredLogger, ttyFile *os.File, conn *terminalConn) {
 	for {
 		buf := make([]byte, bufferSizeBytes)
 		read, err := ttyFile.Read(buf)
@@ -121,12 +136,16 @@ func sendTtyBuffer(l *zap.SugaredLogger, ttyFile *os.File, conn *websocket.Conn)
 			l.Errorf("unable to read from tty (%w)", err)
 			return
 		}
-		tryWriteBinaryMessage(conn, buf[:read])
+		message := &protocol.TerminalServerMessage{Payload: &protocol.TerminalServerMessage_Output{Output: buf[:read]}}
+		if err := conn.send(message); err != nil {
+			l.Errorf("unable to write to the browser: %v", err)
+			return
+		}
 	}
 }
 
-func receiveWsBuffer(l *zap.SugaredLogger, conn *websocket.Conn, ttyFile *os.File) error {
-	messageType, reader, err := conn.NextReader()
+func receiveWsBuffer(l *zap.SugaredLogger, conn *terminalConn, ttyFile *os.File) error {
+	messageType, data, err := conn.ReadMessage()
 	if err != nil {
 		if websocket.IsCloseError(err,
 			websocket.CloseNormalClosure,   // Normal.
@@ -135,54 +154,45 @@ func receiveWsBuffer(l *zap.SugaredLogger, conn *websocket.Conn, ttyFile *os.Fil
 			return fmt.Errorf("received closed error (%w)", err)
 		}
 
-		return fmt.Errorf("Unable to grab next reader (%w)", err)
+		return fmt.Errorf("unable to read the next message (%w)", err)
 	}
 
-	if messageType == websocket.CloseMessage {
-		return errors.New("close message received")
-	}
-
-	if messageType == websocket.TextMessage {
-		tryWriteTextMessage(conn, "Unexpected text message")
+	if messageType != websocket.BinaryMessage {
+		conn.trySendError("Unexpected text message")
 		return errors.New("unexpected text message")
 	}
 
-	dataTypeBuf := make([]byte, 1)
-	read, err := reader.Read(dataTypeBuf)
-	if err != nil {
-		tryWriteTextMessage(conn, "Unable to read message type from reader")
-		return fmt.Errorf("unable to read message type from reader (%w)", err)
+	message := &protocol.TerminalClientMessage{}
+	if err := proto.Unmarshal(data, message); err != nil {
+		conn.trySendError("Unable to decode message")
+		return fmt.Errorf("unable to decode message (%w)", err)
 	}
 
-	if read != 1 {
-		return fmt.Errorf("unexpected number of bytes read (%d)", read)
-	}
-
-	switch dataTypeBuf[0] {
-	case 0:
-		bytesWritten, err := io.Copy(ttyFile, reader)
-		if err != nil {
-			l.Errorf("Error after copying %d bytes", bytesWritten)
+	switch payload := message.GetPayload().(type) {
+	case *protocol.TerminalClientMessage_Input:
+		if _, err := ttyFile.Write(payload.Input); err != nil {
+			l.Errorf("unable to write to tty (%v)", err)
 		}
-	case 1:
-		winSize, err := tryDecodeWindowSize(reader)
+	case *protocol.TerminalClientMessage_Resize:
+		winSize, err := toWindowSize(payload.Resize)
 		if err != nil {
-			tryWriteTextMessage(conn, "Error decoding resize message: "+err.Error())
+			conn.trySendError("Invalid resize message: " + err.Error())
 			return err
 		}
 		resizeTerminal(l, winSize, ttyFile)
 	default:
-		l.Error("Unknown data type", zap.Uint8("dataType", dataTypeBuf[0]))
+		l.Warn("ignoring a terminal message this runner does not understand")
 	}
 
 	return nil
 }
 
-func tryDecodeWindowSize(reader io.Reader) (windowSize, error) {
-	winSize := windowSize{}
-	decoder := json.NewDecoder(reader)
-	err := decoder.Decode(&winSize)
-	return winSize, err
+func toWindowSize(size *protocol.TerminalSize) (windowSize, error) {
+	rows, cols := size.GetRows(), size.GetCols()
+	if rows == 0 || cols == 0 || rows > math.MaxUint16 || cols > math.MaxUint16 {
+		return windowSize{}, fmt.Errorf("terminal size out of range: %d rows, %d columns", rows, cols)
+	}
+	return windowSize{Rows: uint16(rows), Cols: uint16(cols)}, nil
 }
 
 // #nosec G103

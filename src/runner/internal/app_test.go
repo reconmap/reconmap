@@ -39,8 +39,8 @@ func TestGetSystemInfo(t *testing.T) {
 	if info.Os == "" {
 		t.Error("Expected Os to be populated")
 	}
-	if info.ListenAddress != "localhost:8080" {
-		t.Errorf("Expected ListenAddress to be localhost:8080, got %s", info.ListenAddress)
+	if info.ListenAddr != "localhost:8080" {
+		t.Errorf("Expected ListenAddr to be localhost:8080, got %s", info.ListenAddr)
 	}
 }
 

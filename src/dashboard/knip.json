@@ -4,6 +4,7 @@
     "bulma"
   ],
   "ignore": [
-    "src/models/**/*.ts"
+    "src/models/**/*.ts",
+    "src/services/runner/protocol/**"
   ]
 }

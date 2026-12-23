@@ -13,6 +13,7 @@ This is the main orchestration repository. It contains:
    - `src/runner/`: The Reconmap runner (`reconmapd`).
    - `src/cli/`: The Reconmap CLI (`rmap`).
    - `src/shared-lib/`: Shared Go libraries for CLI tools.
+   - `src/proto/`: Protobuf schemas of the runner's WebSocket messages. Run `make proto` after changing them; never edit the generated code.
 4. **Documentation**: MkDocs-based documentation in `docs/`.
 5. **Data & Seed Data**: JSON templates for initial imports in `data/imports/`, and model definitions in `data/model-definitions/`.
 

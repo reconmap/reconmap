@@ -101,6 +101,7 @@ nav:
   - Development:
       - development/index.md
       - Architecture: development/architecture.md
+      - Runner protocol: development/runner-protocol.md
       - OpenAPI document: development/openapi.md
       - MCP server development: development/mcp-server-development.md
       - Translations: development/translations.md

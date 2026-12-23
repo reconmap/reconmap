@@ -47,6 +47,7 @@ Report the results in your final response. If a check fails for a reason outside
 ## Files to leave alone
 
 - `node_modules/` and `build/` (generated output).
+- `src/services/runner/protocol/` (generated from `src/proto/` with `make proto` in the repository root).
 - `public/config.json` (the Makefile mounts `config.local.json` here at runtime; edit the source config, not the copy).
 
 ## Documentation

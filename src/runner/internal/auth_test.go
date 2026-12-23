@@ -96,7 +96,7 @@ func TestValidateTerminalTokenRejectsInvalidSignature(t *testing.T) {
 }
 
 func TestTerminalTokenFromProtocols(t *testing.T) {
-	token, err := terminalTokenFromProtocols([]string{"reconmap-terminal, bearer.test-token"})
+	token, err := terminalTokenFromProtocols([]string{"reconmap-terminal.v2, bearer.test-token"})
 	if err != nil || token != "test-token" {
 		t.Fatalf("expected terminal token, got %q, %v", token, err)
 	}

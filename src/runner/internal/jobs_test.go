@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"reconmap/runner/internal/protocol"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -32,9 +33,10 @@ func newJobTestApp(t *testing.T, rec *jobRecorder, execErr error) *App {
 		rec.executed = append(rec.executed, name+" "+strings.Join(args, "|"))
 		return []byte("<nmaprun/>"), nil, execErr
 	}}
-	app.renewJobLease = func(_, _ string, _ int) error { return nil }
-	app.reportJobResult = func(_, _ string, jobId int, result api.JobResult) error {
-		rec.results = append(rec.results, fmt.Sprintf("%d:%s:%s", jobId, result.Status, result.Error))
+	app.renewJobLease = func(int32) error { return nil }
+	app.reportJobResult = func(result *protocol.JobResult) error {
+		status := strings.ToLower(strings.TrimPrefix(result.GetStatus().String(), "STATUS_"))
+		rec.results = append(rec.results, fmt.Sprintf("%d:%s:%s", result.GetJobId(), status, result.GetError()))
 		return nil
 	}
 	app.getUsage = func(_, _, id string) (*models.CommandUsage, error) {
@@ -47,8 +49,8 @@ func newJobTestApp(t *testing.T, rec *jobRecorder, execErr error) *App {
 	return app
 }
 
-func newJob(commandLine string) models.Job {
-	return models.Job{ID: 1, CommandUsageId: "nmap-tcp-syn", ProjectId: "p1", ScanRunTaskId: 42, LeaseSeconds: 300, CommandLine: commandLine}
+func newJob(commandLine string) *protocol.Job {
+	return &protocol.Job{Id: 1, CommandUsageId: "nmap-tcp-syn", ProjectId: "p1", ScanRunTaskId: 42, LeaseSeconds: 300, CommandLine: commandLine}
 }
 
 func expect(t *testing.T, what string, got []string, expected ...string) {
@@ -88,7 +90,7 @@ func TestRunJobReportsExecutionFailure(t *testing.T) {
 func TestRunJobKeepsReportingTheResultWhileTheApiIsDown(t *testing.T) {
 	app := newJobTestApp(t, &jobRecorder{}, nil)
 	attempts := 0
-	app.reportJobResult = func(string, string, int, api.JobResult) error {
+	app.reportJobResult = func(*protocol.JobResult) error {
 		if attempts++; attempts < 3 {
 			return errors.New("connection refused")
 		}
@@ -104,7 +106,7 @@ func TestRunJobKeepsReportingTheResultWhileTheApiIsDown(t *testing.T) {
 
 func TestRunJobStopsTheCommandWhenItsLeaseIsLost(t *testing.T) {
 	tests := map[string]error{
-		"the API took the job away":           api.ErrJobLost,
+		"the API took the job away":           ErrJobLost,
 		"the API is unreachable for too long": errors.New("connection refused"),
 	}
 	for name, renewErr := range tests {
@@ -112,7 +114,7 @@ func TestRunJobStopsTheCommandWhenItsLeaseIsLost(t *testing.T) {
 			rec := &jobRecorder{}
 			app := newJobTestApp(t, rec, nil)
 			app.Executor = &sharedio.DefaultExecutor{}
-			app.renewJobLease = func(string, string, int) error { return renewErr }
+			app.renewJobLease = func(int32) error { return renewErr }
 			job := newJob("sleep 30")
 			job.LeaseSeconds = 1
 
@@ -147,7 +149,7 @@ func TestProcessJobsRecoversFromClaimErrorsAndLimitsConcurrency(t *testing.T) {
 	defer stop()
 
 	claims := 0
-	app.claimJob = func(string, string) (*models.Job, error) {
+	app.claimJob = func() (*protocol.Job, error) {
 		claims++ // only called by the claiming loop
 		if claims == 1 {
 			return nil, errors.New("the API is down")
@@ -156,8 +158,8 @@ func TestProcessJobsRecoversFromClaimErrorsAndLimitsConcurrency(t *testing.T) {
 			return nil, nil
 		}
 		job := newJob("echo")
-		job.ID = claims
-		return &job, nil
+		job.Id = int32(claims)
+		return job, nil
 	}
 	var running, peak atomic.Int32
 	app.Executor = &MockExecutor{ExecuteFunc: func(string, ...string) ([]byte, []byte, error) {
@@ -168,11 +170,11 @@ func TestProcessJobsRecoversFromClaimErrorsAndLimitsConcurrency(t *testing.T) {
 	}}
 	app.uploadOutput = func(string, string, api.CommandOutput) error { return nil }
 	var mu sync.Mutex
-	done := map[int]bool{}
-	app.reportJobResult = func(_, _ string, jobId int, _ api.JobResult) error {
+	done := map[int32]bool{}
+	app.reportJobResult = func(result *protocol.JobResult) error {
 		mu.Lock()
 		defer mu.Unlock()
-		if done[jobId] = true; len(done) == jobs {
+		if done[result.GetJobId()] = true; len(done) == jobs {
 			stop()
 		}
 		return nil
@@ -194,17 +196,47 @@ func TestStoppingTheRunnerFailsItsJobs(t *testing.T) {
 	app.Executor = &sharedio.DefaultExecutor{}
 	ctx, stop := context.WithCancel(t.Context())
 	claimed := false
-	app.claimJob = func(string, string) (*models.Job, error) {
+	app.claimJob = func() (*protocol.Job, error) {
 		if claimed {
 			return nil, nil
 		}
 		claimed = true
 		time.AfterFunc(50*time.Millisecond, stop)
-		job := newJob("sleep 30")
-		return &job, nil
+		return newJob("sleep 30"), nil
 	}
 
 	app.processJobs(ctx, "", 1)
 
 	expect(t, "results", rec.results, "1:failed:"+errRunnerStopped.Error())
+}
+
+func TestProcessJobsClaimsWhenTheApiSaysAJobIsAvailable(t *testing.T) {
+	app := newJobTestApp(t, &jobRecorder{}, nil)
+	app.pollInterval = time.Hour
+	signal := make(chan struct{}, 1)
+	app.jobAvailable = signal
+	ctx, stop := context.WithCancel(t.Context())
+	defer stop()
+
+	claims := 0
+	app.claimJob = func() (*protocol.Job, error) {
+		if claims++; claims == 1 {
+			signal <- struct{}{} // Queued just after the runner was told there was nothing.
+		} else {
+			stop()
+		}
+		return nil, nil
+	}
+
+	ended := make(chan struct{})
+	go func() {
+		defer close(ended)
+		app.processJobs(ctx, "", 1)
+	}()
+
+	select {
+	case <-ended:
+	case <-time.After(5 * time.Second):
+		t.Fatal("the signal did not trigger a claim")
+	}
 }

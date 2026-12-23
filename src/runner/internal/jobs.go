@@ -6,13 +6,13 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"reconmap/runner/internal/protocol"
 	"strings"
 	"sync"
 	"time"
 
 	"github.com/reconmap/shared-lib/pkg/api"
 	sharedio "github.com/reconmap/shared-lib/pkg/io"
-	"github.com/reconmap/shared-lib/pkg/models"
 )
 
 const (
@@ -25,7 +25,8 @@ const (
 var errRunnerStopped = errors.New("the runner was stopped while running this job")
 
 // processJobs claims jobs from the API and runs up to maxConcurrentJobs at a time, until ctx is done
-// and the jobs it was running have ended. A failed claim is retried at the next poll.
+// and the jobs it was running have ended. It claims when the API says a job was queued and when a job ends.
+// The poll covers signals that got lost, and retries failed claims.
 func (app *App) processJobs(ctx context.Context, restApiUrl string, maxConcurrentJobs int) {
 	var running sync.WaitGroup
 	defer running.Wait()
@@ -42,8 +43,8 @@ func (app *App) processJobs(ctx context.Context, restApiUrl string, maxConcurren
 				return
 			}
 
-			job, err := app.claimNext(restApiUrl)
-			if err != nil {
+			job, err := app.claimNext()
+			if err != nil && !errors.Is(err, errChannelClosed) {
 				app.Logger.Errorf("unable to claim a job: %v", err)
 			}
 			if job == nil {
@@ -59,7 +60,7 @@ func (app *App) processJobs(ctx context.Context, restApiUrl string, maxConcurren
 					default:
 					}
 				}()
-				app.runJob(ctx, *job, restApiUrl)
+				app.runJob(ctx, job, restApiUrl)
 			})
 		}
 	}
@@ -72,50 +73,57 @@ func (app *App) processJobs(ctx context.Context, restApiUrl string, maxConcurren
 		case <-ctx.Done():
 			return
 		case <-pollTicker.C:
+		case <-app.jobAvailable:
 		case <-slotFreed:
 		}
 	}
 }
 
-func (app *App) claimNext(restApiUrl string) (*models.Job, error) {
-	accessToken, err := app.accessToken()
-	if err != nil {
+// claimNext renews the access token if needed before claiming, because the job's command reads it from the
+// environment and its output is uploaded with it.
+func (app *App) claimNext() (*protocol.Job, error) {
+	if _, err := app.accessToken(); err != nil {
 		return nil, err
 	}
-	return app.claimJob(restApiUrl, accessToken)
+	return app.claimJob()
 }
 
 // runJob runs a claimed job and reports its result. If the lease is lost, the command is killed and nothing
 // is reported: by then the API has failed the job, and someone may be running it again.
-func (app *App) runJob(ctx context.Context, job models.Job, restApiUrl string) {
-	app.Logger.Infof("running job %d (%s)", job.ID, job.CommandLine)
+func (app *App) runJob(ctx context.Context, job *protocol.Job, restApiUrl string) {
+	app.Logger.Infof("running job %d (%s)", job.GetId(), job.GetCommandLine())
 
-	jobCtx, release := app.holdLease(ctx, job, restApiUrl)
+	jobCtx, release := app.holdLease(ctx, job)
 	defer release()
 
 	commitSha, err := app.executeJob(jobCtx, job, restApiUrl)
-	if errors.Is(context.Cause(jobCtx), api.ErrJobLost) {
-		app.Logger.Errorf("job %d was stopped because its lease was lost", job.ID)
+	if errors.Is(context.Cause(jobCtx), ErrJobLost) {
+		app.Logger.Errorf("job %d was stopped because its lease was lost", job.GetId())
 		return
 	}
 
-	result := api.JobResult{Status: api.JobSucceeded, CommitSha: commitSha}
+	result := &protocol.JobResult{
+		JobId:     job.GetId(),
+		Status:    protocol.JobResult_STATUS_SUCCEEDED,
+		CommitSha: commitSha,
+	}
 	if err != nil {
 		if ctx.Err() != nil {
 			err = errRunnerStopped
 		}
-		app.Logger.Errorf("job %d failed with '%s'", job.ID, err)
-		result = api.JobResult{Status: api.JobFailed, Error: err.Error(), CommitSha: commitSha}
+		app.Logger.Errorf("job %d failed with '%s'", job.GetId(), err)
+		result.Status = protocol.JobResult_STATUS_FAILED
+		result.Error = jobErrorText(err)
 	}
-	app.reportResult(jobCtx, job, restApiUrl, result)
+	app.reportResult(jobCtx, result)
 }
 
 // holdLease renews the job's lease until release is called. The returned context is cancelled, with
-// api.ErrJobLost as its cause, when the API takes the job away or could not be reached for a whole lease.
-func (app *App) holdLease(ctx context.Context, job models.Job, restApiUrl string) (context.Context, func()) {
-	lease := time.Duration(job.LeaseSeconds) * time.Second
+// ErrJobLost as its cause, when the API takes the job away or could not be reached for a whole lease.
+func (app *App) holdLease(ctx context.Context, job *protocol.Job) (context.Context, func()) {
+	lease := time.Duration(job.GetLeaseSeconds()) * time.Second
 	jobCtx, cancel := context.WithCancelCause(ctx)
-	expiry := time.AfterFunc(lease, func() { cancel(api.ErrJobLost) })
+	expiry := time.AfterFunc(lease, func() { cancel(ErrJobLost) })
 
 	go func() {
 		ticker := time.NewTicker(max(lease/renewalsPerLease, time.Millisecond))
@@ -128,15 +136,15 @@ func (app *App) holdLease(ctx context.Context, job models.Job, restApiUrl string
 			}
 
 			requestedAt := time.Now()
-			err := app.renewLease(restApiUrl, job.ID)
+			err := app.renewJobLease(job.GetId())
 			switch {
 			case err == nil:
 				expiry.Reset(lease - time.Since(requestedAt))
-			case errors.Is(err, api.ErrJobLost):
+			case errors.Is(err, ErrJobLost):
 				cancel(err)
 				return
 			default:
-				app.Logger.Warnf("unable to renew the lease of job %d: %v", job.ID, err)
+				app.Logger.Warnf("unable to renew the lease of job %d: %v", job.GetId(), err)
 			}
 		}
 	}()
@@ -147,27 +155,16 @@ func (app *App) holdLease(ctx context.Context, job models.Job, restApiUrl string
 	}
 }
 
-func (app *App) renewLease(restApiUrl string, jobId int) error {
-	accessToken, err := app.accessToken()
-	if err != nil {
-		return err
-	}
-	return app.renewJobLease(restApiUrl, accessToken, jobId)
-}
-
 // reportResult keeps trying to deliver the result for as long as the lease is held, so that a brief API
 // outage does not turn a finished job into a lost one.
-func (app *App) reportResult(jobCtx context.Context, job models.Job, restApiUrl string, result api.JobResult) {
+func (app *App) reportResult(jobCtx context.Context, result *protocol.JobResult) {
 	for {
-		accessToken, err := app.accessToken()
-		if err == nil {
-			err = app.reportJobResult(restApiUrl, accessToken, job.ID, result)
-		}
+		err := app.reportJobResult(result)
 		if err == nil {
 			return
 		}
-		app.Logger.Errorf("unable to report the result of job %d: %v", job.ID, err)
-		if errors.Is(err, api.ErrJobLost) {
+		app.Logger.Errorf("unable to report the result of job %d: %v", result.GetJobId(), err)
+		if errors.Is(err, ErrJobLost) {
 			return
 		}
 
@@ -181,19 +178,19 @@ func (app *App) reportResult(jobCtx context.Context, job models.Job, restApiUrl 
 
 // executeJob runs the job's command and uploads its output. For repository jobs the command runs
 // inside a fresh clone, and the cloned commit is returned.
-func (app *App) executeJob(ctx context.Context, job models.Job, restApiUrl string) (string, error) {
+func (app *App) executeJob(ctx context.Context, job *protocol.Job, restApiUrl string) (string, error) {
 	// A command line with unreplaced placeholders (e.g. "{{{Host}}}") or no executable must never be run.
-	if strings.Contains(job.CommandLine, "{{{") {
-		return "", fmt.Errorf("command line has unresolved placeholders: %s", job.CommandLine)
+	if strings.Contains(job.GetCommandLine(), "{{{") {
+		return "", fmt.Errorf("command line has unresolved placeholders: %s", job.GetCommandLine())
 	}
-	parts := splitCommandLine(job.CommandLine)
+	parts := splitCommandLine(job.GetCommandLine())
 	if len(parts) == 0 {
-		return "", fmt.Errorf("job %d has no command to run", job.ID)
+		return "", fmt.Errorf("job %d has no command to run", job.GetId())
 	}
 
 	var workDir, commitSha string
-	if job.RepositoryId != "" {
-		repo, err := app.cloneRepository(ctx, restApiUrl, job.RepositoryId)
+	if job.GetRepositoryId() != "" {
+		repo, err := app.cloneRepository(ctx, restApiUrl, job.GetRepositoryId())
 		if repo != nil {
 			defer os.RemoveAll(repo.Dir)
 		}
@@ -216,8 +213,8 @@ func (app *App) executeJob(ctx context.Context, job models.Job, restApiUrl strin
 	return commitSha, app.uploadJobOutput(job, restApiUrl, workDir, commitSha, stdout)
 }
 
-func (app *App) uploadJobOutput(job models.Job, restApiUrl string, workDir string, commitSha string, stdout []byte) error {
-	if job.CommandUsageId == "" || job.ProjectId == "" {
+func (app *App) uploadJobOutput(job *protocol.Job, restApiUrl string, workDir string, commitSha string, stdout []byte) error {
+	if job.GetCommandUsageId() == "" || job.GetProjectId() == "" {
 		return nil
 	}
 
@@ -225,9 +222,9 @@ func (app *App) uploadJobOutput(job models.Job, restApiUrl string, workDir strin
 	if err != nil {
 		return err
 	}
-	usage, err := app.getUsage(restApiUrl, accessToken, job.CommandUsageId)
+	usage, err := app.getUsage(restApiUrl, accessToken, job.GetCommandUsageId())
 	if err != nil {
-		return fmt.Errorf("unable to look up command usage %s: %w", job.CommandUsageId, err)
+		return fmt.Errorf("unable to look up command usage %s: %w", job.GetCommandUsageId(), err)
 	}
 
 	var content []byte
@@ -249,10 +246,10 @@ func (app *App) uploadJobOutput(job models.Job, restApiUrl string, workDir strin
 
 	output := api.CommandOutput{
 		CommandUsageId: usage.ID,
-		ProjectId:      job.ProjectId,
-		RepositoryId:   job.RepositoryId,
+		ProjectId:      job.GetProjectId(),
+		RepositoryId:   job.GetRepositoryId(),
 		CommitSha:      commitSha,
-		ScanRunTaskId:  job.ScanRunTaskId,
+		ScanRunTaskId:  int(job.GetScanRunTaskId()),
 		FileName:       fileName,
 		Content:        content,
 	}

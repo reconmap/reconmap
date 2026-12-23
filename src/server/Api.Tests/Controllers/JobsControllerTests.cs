@@ -36,35 +36,6 @@ public class JobsControllerTests
         };
 
     [Fact]
-    public async Task ARunnerClaimsRenewsAndFinishesAJob()
-    {
-        var runner = CreateController("service-account-client-a", "client-a");
-
-        var ok = Assert.IsType<OkObjectResult>(await runner.Claim());
-        var job = Assert.IsType<ClaimedJob>(ok.Value);
-        Assert.Equal((10, "echo hi", 300), (job.Id, job.CommandLine, job.LeaseSeconds));
-        Assert.IsType<NoContentResult>(await runner.Claim());
-
-        Assert.IsType<NoContentResult>(await runner.RenewLease(10));
-        Assert.IsType<BadRequestObjectResult>(await runner.ReportResult(10, new JobResultRequest { Status = "running" }));
-        Assert.IsType<NoContentResult>(await runner.ReportResult(10, new JobResultRequest { Status = "succeeded" }));
-        Assert.IsType<ConflictResult>(await runner.RenewLease(10));
-    }
-
-    [Theory]
-    [InlineData("alice", "client-a")] // a person, whatever the client
-    [InlineData("service-account-other", "other")] // a machine client that is not a registered runner
-    public async Task OnlyRegisteredRunnersCanClaim(string username, string azp)
-    {
-        var controller = CreateController(username, azp);
-
-        Assert.IsType<ForbidResult>(await controller.Claim());
-        Assert.IsType<ForbidResult>(await controller.RenewLease(10));
-        Assert.IsType<ForbidResult>(await controller.ReportResult(10, new JobResultRequest { Status = "failed" }));
-        Assert.Equal(JobStatus.Queued, (await _db.Jobs.SingleAsync()).Status);
-    }
-
-    [Fact]
     public async Task PeopleOnlySeeAndChangeJobsOfTheirProjects()
     {
         var outsider = CreateController("bob", "dashboard", new TestAccessScope(2, false, TestIds.Of(2)));

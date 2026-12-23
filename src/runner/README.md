@@ -20,7 +20,7 @@ The `/term` endpoint creates an interactive shell and is restricted to Keycloak
 headers. Deploy the endpoint behind TLS in production and ensure the proxy
 forwards `Sec-WebSocket-Protocol` unchanged.
 
-Browser clients authenticate with the `reconmap-terminal` WebSocket protocol
+Browser clients authenticate with the `reconmap-terminal.v2` WebSocket protocol
 and a `bearer.<access-token>` protocol value. Query-string tokens are not
 supported.
 
@@ -41,8 +41,10 @@ The runner logs in to Keycloak with its client ID and secret, and renews its acc
 
 ## Jobs
 
+The runner keeps a WebSocket open to the API (`/api/runners/channel`) and exchanges protobuf messages on it; see [Runner protocol](../../docs/pages/development/runner-protocol.md). If the connection drops, it reconnects after 1 to 30 seconds.
+
 The runner claims queued jobs from the API and runs up to `maxConcurrentJobs` (default 5) at a time. It renews each job's lease while the command runs. If the lease is lost, or the API is unreachable for a whole lease, it kills the command and the processes it started. On `SIGINT` or `SIGTERM` it ends its commands, reports their jobs as failed and exits; a second signal exits at once.
 
 ## Logging & Error Handling
 
-During background boot and ping processes, the runner tracks the HTTP response status. If the REST API returns any non-2xx response (e.g., `401 Unauthorized` or `500 Internal Server Error`), the runner will capture the unexpected status code and log it under an Error severity.
+The runner logs why a connection to the API failed or ended, including the HTTP status when the API refuses it (`401 Unauthorized` for an invalid token, `403 Forbidden` when no runner is registered with its client ID), and any request the API answers with an error.

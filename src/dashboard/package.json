@@ -2,6 +2,7 @@
   "name": "@reconmap/app",
   "type": "module",
   "dependencies": {
+    "@bufbuild/protobuf": "^2.17.0",
     "@fortawesome/fontawesome-free": "^7.3.1",
     "@tanstack/react-query": "^5.108.7",
     "@xterm/addon-fit": "^0.11.0",

@@ -8,6 +8,7 @@ GO_MODULES := src/cli src/runner src/shared-lib
 help:
 	@echo "build       build the Go programs (rmap, reconmapd)"
 	@echo "tests       run Go, .NET and dashboard tests"
+	@echo "proto       regenerate the code of the protobuf schemas in src/proto"
 	@echo "lint        lint Go modules and the dashboard"
 	@echo "up / down   start / stop the local Docker Compose stack"
 	@echo "docs-serve  serve the documentation locally"
@@ -23,6 +24,10 @@ tests:
 	for m in $(GO_MODULES); do $(MAKE) -C $$m tests; done
 	cd src/server && dotnet test
 	$(MAKE) -C src/dashboard tests
+
+.PHONY: proto
+proto:
+	$(MAKE) -C src/proto
 
 .PHONY: lint
 lint:

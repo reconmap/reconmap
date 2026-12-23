@@ -1,0 +1,33 @@
+syntax = "proto3";
+
+// The browser terminal: messages between the dashboard and reconmapd's /term WebSocket.
+// Each binary WebSocket frame holds one message.
+package reconmap.runner.v1;
+
+option csharp_namespace = "Reconmap.Api.Infrastructure.Runners.Protocol";
+option go_package = "reconmap/runner/internal/protocol";
+
+// Sent by the dashboard.
+message TerminalClientMessage {
+  oneof payload {
+    // Keystrokes and pasted text, as UTF-8 bytes.
+    bytes input = 1;
+    TerminalSize resize = 2;
+  }
+}
+
+// Sent by the runner.
+message TerminalServerMessage {
+  oneof payload {
+    // Raw terminal output. A multi-byte character can be split between two messages.
+    bytes output = 1;
+    // Why the runner is about to close the terminal.
+    string error = 2;
+  }
+}
+
+// In characters. Both values must be between 1 and 65535.
+message TerminalSize {
+  uint32 rows = 1;
+  uint32 cols = 2;
+}

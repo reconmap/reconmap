@@ -32,4 +32,10 @@ The runner rejects upgrades with a missing or different `Origin` header. Configu
 
 Expose a runner terminal through a TLS-terminating reverse proxy in production and access it with `wss://`. Do not expose the runner's plain HTTP listener to untrusted networks. The dashboard passes the access token in the `Sec-WebSocket-Protocol` handshake header, not in the URL; reverse proxies must forward that header unchanged.
 
-The terminal protocol is `reconmap-terminal` plus a `bearer.<access-token>` protocol value. Integrations using the former `?token=` URL parameter must migrate before upgrading.
+The terminal's WebSocket subprotocol is `reconmap-terminal.v2`, plus a `bearer.<access-token>` protocol value. Integrations using the former `?token=` URL parameter must migrate before upgrading.
+
+## Messages
+
+Each binary WebSocket frame holds one protobuf message: `TerminalClientMessage` from the browser (keystrokes or a new window size) and `TerminalServerMessage` from the runner (output or an error). See [Runner protocol](../../development/runner-protocol.md).
+
+The former `reconmap-terminal` protocol, whose frames started with a `0x00` or `0x01` byte, is no longer accepted: the runner answers `401 Unauthorized`. Upgrade the dashboard and the runners together, and reload open dashboard tabs.

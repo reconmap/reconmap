@@ -8,6 +8,7 @@ using Reconmap.Api.Infrastructure.Http;
 using Reconmap.Api.Infrastructure.Persistence;
 using Reconmap.Api.Infrastructure.Redis;
 using Reconmap.Api.Infrastructure.Messaging;
+using Reconmap.Api.Infrastructure.Runners;
 using Reconmap.Api.Infrastructure.WebSockets;
 using Amazon.S3;
 using Reconmap.Api.Application.CommandParsers;
@@ -80,7 +81,8 @@ services.AddSingleton<Reconmap.Api.Infrastructure.Keycloak.IKeycloakUserCache, R
 services.AddSingleton<Reconmap.Api.Infrastructure.Keycloak.IKeycloakUserDirectory, Reconmap.Api.Infrastructure.Keycloak.KeycloakUserDirectory>();
 
 services.AddTransient<IClaimsTransformation, RoleClaimsTransformation>();
-services.AddSingleton<WebSocketConnectionManager>();
+services.AddSingleton<RunnerChannel>();
+services.AddScoped<RunnerMessageHandler>();
 services.AddSingleton<Reconmap.Api.Infrastructure.Sse.SseConnectionManager>();
 services.AddScoped<SystemUsageService>();
 services.AddScoped<IAuditService, AuditService>();

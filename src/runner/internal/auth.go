@@ -109,7 +109,7 @@ func terminalTokenFromProtocols(headerValues []string) (string, error) {
 	for _, headerValue := range headerValues {
 		for _, protocol := range strings.Split(headerValue, ",") {
 			protocol = strings.TrimSpace(protocol)
-			if protocol == "reconmap-terminal" {
+			if protocol == terminalSubprotocol {
 				terminalProtocolRequested = true
 			}
 			if strings.HasPrefix(protocol, "bearer.") {
@@ -121,7 +121,7 @@ func terminalTokenFromProtocols(headerValues []string) (string, error) {
 		}
 	}
 	if !terminalProtocolRequested {
-		return "", errors.New("missing reconmap-terminal protocol")
+		return "", errors.New("missing " + terminalSubprotocol + " protocol")
 	}
 	if bearerToken != "" {
 		return bearerToken, nil

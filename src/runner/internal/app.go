@@ -7,6 +7,7 @@ import (
 	"os/signal"
 	"reconmap/runner/internal/build"
 	"reconmap/runner/internal/configuration"
+	"reconmap/runner/internal/protocol"
 	"runtime"
 	"strings"
 	"syscall"
@@ -39,10 +40,13 @@ type App struct {
 	// accessToken returns a valid token for the API; call it before each request.
 	accessToken func() (string, error)
 
-	// API calls made while running jobs; replaceable in tests.
-	claimJob            func(apiBaseUri, accessToken string) (*models.Job, error)
-	renewJobLease       func(apiBaseUri, accessToken string, jobId int) error
-	reportJobResult     func(apiBaseUri, accessToken string, jobId int, result api.JobResult) error
+	channel      *serverChannel
+	jobAvailable <-chan struct{}
+
+	// Requests made to the API while running jobs; replaceable in tests. The first three use the channel.
+	claimJob            func() (*protocol.Job, error)
+	renewJobLease       func(jobId int32) error
+	reportJobResult     func(result *protocol.JobResult) error
 	getUsage            func(apiBaseUri, accessToken, usageId string) (*models.CommandUsage, error)
 	uploadOutput        func(apiBaseUri, accessToken string, output api.CommandOutput) error
 	getCloneCredentials func(apiBaseUri, accessToken, repositoryId string) (*models.RepositoryCloneCredentials, error)
@@ -55,16 +59,21 @@ func NewApp() App {
 	muxRouter := mux.NewRouter()
 	muxRouter.HandleFunc("/term", handleWebsocket)
 
+	accessToken := newTokenSource(fetchAccessToken).Token
+	channel := newServerChannel(accessToken)
+
 	return App{
 		muxRouter:           muxRouter,
 		Logger:              logging.GetLoggerInstance(),
 		Executor:            &sharedio.DefaultExecutor{},
-		accessToken:         newTokenSource(fetchAccessToken).Token,
-		pollInterval:        10 * time.Second,
+		accessToken:         accessToken,
+		channel:             channel,
+		jobAvailable:        channel.jobAvailable,
+		pollInterval:        time.Minute,
 		reportRetryInterval: 5 * time.Second,
-		claimJob:            api.ClaimJob,
-		renewJobLease:       api.RenewJobLease,
-		reportJobResult:     api.ReportJobResult,
+		claimJob:            channel.claimJob,
+		renewJobLease:       channel.renewJobLease,
+		reportJobResult:     channel.reportJobResult,
 		getUsage:            api.GetCommandUsageById,
 		uploadOutput:        api.UploadCommandOutput,
 		getCloneCredentials: api.GetRepositoryCloneCredentials,
@@ -83,7 +92,7 @@ func GetLocalIP() net.IP {
 	return localAddress.IP
 }
 
-func (app *App) getSystemInfo(listenAddress string) api.SystemInfo {
+func (app *App) getSystemInfo(listenAddress string) *protocol.Boot {
 	hostname, err := os.Hostname()
 	if err != nil {
 		hostname = "unknown"
@@ -101,15 +110,15 @@ func (app *App) getSystemInfo(listenAddress string) api.SystemInfo {
 		memStr = fmt.Sprintf("%.2fGB", float64(vmStat.Total)/(1024*1024*1024))
 	}
 
-	return api.SystemInfo{
-		Version:       build.BuildVersion,
-		Hostname:      hostname,
-		Arch:          runtime.GOARCH,
-		Os:            runtime.GOOS,
-		CPU:           cpuStr,
-		Memory:        memStr,
-		IpAddress:     GetLocalIP().String(),
-		ListenAddress: listenAddress,
+	return &protocol.Boot{
+		Version:    build.BuildVersion,
+		Hostname:   hostname,
+		Arch:       runtime.GOARCH,
+		Os:         runtime.GOOS,
+		Cpu:        cpuStr,
+		Memory:     memStr,
+		Ip:         GetLocalIP().String(),
+		ListenAddr: listenAddress,
 	}
 }
 
@@ -159,12 +168,16 @@ func (app *App) Run(listenAddress string) error {
 		return err
 	}
 
-	accessToken, err := app.accessToken()
-	if err != nil {
+	// Fail now if the credentials are wrong, instead of retrying in the background.
+	if _, err := app.accessToken(); err != nil {
 		return err
 	}
 
 	restApiUrl := config.ReconmapApiConfig.BaseUri
+	channelUrl, err := channelURL(restApiUrl)
+	if err != nil {
+		return err
+	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
@@ -179,30 +192,13 @@ func (app *App) Run(listenAddress string) error {
 		app.processJobs(ctx, restApiUrl, maxConcurrentJobs)
 	}()
 
-	ticker := time.NewTicker(1 * time.Minute)
-	defer ticker.Stop()
-
+	// The channel outlives ctx, because the jobs that end on shutdown report their results through it.
+	channelCtx, closeChannel := context.WithCancel(context.Background())
+	defer closeChannel()
+	channelClosed := make(chan struct{})
 	go func() {
-		systemInfo := app.getSystemInfo(listenAddress)
-		app.Logger.Info("sending boot event to API")
-		_, err := api.RunnerBoot(restApiUrl, config.ClientID, accessToken, &systemInfo)
-		if err != nil {
-			app.Logger.Error("unable to send boot notification", zap.Error(err))
-		}
-	}()
-	go func() {
-		for range ticker.C {
-			app.Logger.Info("sending ping event to API")
-			accessToken, err := app.accessToken()
-			if err != nil {
-				app.Logger.Error("unable to send ping notification", zap.Error(err))
-				continue
-			}
-			_, err = api.RunnerPing(restApiUrl, config.ClientID, accessToken)
-			if err != nil {
-				app.Logger.Error("unable to send ping notification", zap.Error(err))
-			}
-		}
+		defer close(channelClosed)
+		app.channel.run(channelCtx, channelUrl, app.getSystemInfo(listenAddress))
 	}()
 
 	go func() {
@@ -215,6 +211,8 @@ func (app *App) Run(listenAddress string) error {
 	stop() // A second signal ends the process at once.
 	app.Logger.Info("Reconmap runner stopping...")
 	<-jobsEnded
+	closeChannel()
+	<-channelClosed
 
 	return nil
 }

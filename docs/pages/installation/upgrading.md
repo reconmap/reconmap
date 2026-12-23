@@ -80,7 +80,9 @@ CREATE INDEX job_runner_id_idx ON job (runner_id);
 
 If you create it as the `postgres` user, also give it to the user the API connects with: `ALTER TABLE job OWNER TO <POSTGRES_RECONMAP_USER>;`.
 
-3. Check your recurring schedules. Cron expressions are now evaluated in UTC instead of the runner's time zone, and `@every` expressions are no longer supported: the API logs a warning for each schedule it cannot run.
+3. If the API is behind a reverse proxy, allow WebSocket upgrades on `/api/runners/channel`. Runners [connect to it](../administration/runners/index.md#connection-to-the-api) to get their jobs.
+4. Upgrade the dashboard at the same time, and reload open tabs: the browser terminal uses a new protocol.
+5. Check your recurring schedules. Cron expressions are now evaluated in UTC instead of the runner's time zone, and `@every` expressions are no longer supported: the API logs a warning for each schedule it cannot run.
 
 One-off commands that were waiting for a runner are queued as jobs automatically.
 

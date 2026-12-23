@@ -5,6 +5,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"reconmap/runner/internal/protocol"
 	"strings"
 	"testing"
 
@@ -134,9 +135,9 @@ func TestRunJobClonesRepositoryAndRunsCommandInsideIt(t *testing.T) {
 	app.accessToken = func() (string, error) { return "token", nil }
 	app.Executor = &sharedio.DefaultExecutor{}
 
-	var results []api.JobResult
+	var results []*protocol.JobResult
 	var uploads []api.CommandOutput
-	app.reportJobResult = func(_, _ string, _ int, result api.JobResult) error {
+	app.reportJobResult = func(result *protocol.JobResult) error {
 		results = append(results, result)
 		return nil
 	}
@@ -154,13 +155,13 @@ func TestRunJobClonesRepositoryAndRunsCommandInsideIt(t *testing.T) {
 		return &models.RepositoryCloneCredentials{Url: source, AuthType: "none"}, nil
 	}
 	// The "tool" lists the checkout into its report file, proving it ran inside the clone.
-	app.runJob(t.Context(), models.Job{
-		ID: 9, LeaseSeconds: 300, CommandUsageId: "fake-sarif", ProjectId: "p1", ScanRunTaskId: 50,
+	app.runJob(t.Context(), &protocol.Job{
+		Id: 9, LeaseSeconds: 300, CommandUsageId: "fake-sarif", ProjectId: "p1", ScanRunTaskId: 50,
 		RepositoryId: "repo-1",
 		CommandLine:  `sh -c "pwd > results.sarif; ls >> results.sarif"`,
 	}, "")
 
-	if len(results) != 1 || results[0].Status != api.JobSucceeded {
+	if len(results) != 1 || results[0].Status != protocol.JobResult_STATUS_SUCCEEDED {
 		t.Fatalf("unexpected results: %+v", results)
 	}
 	if results[0].CommitSha != head {
@@ -200,8 +201,8 @@ func TestRunJobFailsWhenCloneFails(t *testing.T) {
 	app.getCloneCredentials = func(_, _, _ string) (*models.RepositoryCloneCredentials, error) {
 		return &models.RepositoryCloneCredentials{Url: filepath.Join(t.TempDir(), "missing"), AuthType: "none"}, nil
 	}
-	app.runJob(t.Context(), models.Job{
-		ID: 10, LeaseSeconds: 300, CommandUsageId: "fake", ProjectId: "p1", ScanRunTaskId: 51,
+	app.runJob(t.Context(), &protocol.Job{
+		Id: 10, LeaseSeconds: 300, CommandUsageId: "fake", ProjectId: "p1", ScanRunTaskId: 51,
 		RepositoryId: "repo-1", CommandLine: "true",
 	}, "")
 
