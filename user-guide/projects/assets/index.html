@@ -1082,6 +1082,34 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#scope" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Scope
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Scope">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#how-scans-skip-assets" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How scans skip assets
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#adding-assets" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3937,6 +3965,34 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#scope" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Scope
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Scope">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#how-scans-skip-assets" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How scans skip assets
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#adding-assets" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4010,11 +4066,57 @@
 <h2 id="types-are-free-form">Types are free-form</h2>
 <p>Every asset has an optional <strong>type</strong> (for example <code>hostname</code>, <code>port</code>, <code>url</code>, <code>parameter</code>, <code>file</code>, <code>code_location</code>, <code>package</code>, <code>secret</code> or <code>container_image</code>). The type is only a label that picks the icon and helps you filter. It is not a closed list, so you can type any type and tools can use their own. The form suggests the common ones.</p>
 <p>Tools can also attach arbitrary <strong>attributes</strong> to an asset (for example the port number, protocol, service and version of a port, or the HTTP status of a path). They are shown on the asset's page.</p>
+<h2 id="scope">Scope</h2>
+<p>Every asset has a <strong>scope</strong>, and an optional <strong>note</strong> with the reason for it:</p>
+<table>
+<thead>
+<tr>
+<th>Scope</th>
+<th>API value</th>
+<th>Scans</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Pending review</td>
+<td><code>pending_review</code></td>
+<td>Allowed. This is the default, also for assets found by tools.</td>
+</tr>
+<tr>
+<td>In scope</td>
+<td><code>in_scope</code></td>
+<td>Allowed.</td>
+</tr>
+<tr>
+<td>Out of scope</td>
+<td><code>out_of_scope</code></td>
+<td>Skipped.</td>
+</tr>
+</tbody>
+</table>
+<p>Set it when you create an asset, or later with <strong>Change</strong> on the <strong>Assets</strong> tab or <strong>Change scope</strong> on the asset's page. An asset that is pending review follows its closest ancestor that has a decision, so taking a host out of scope also takes out its ports and paths. To make an exception, give the nested asset its own scope. Finding an asset again in a later scan does not change its scope.</p>
+<h3 id="how-scans-skip-assets">How scans skip assets</h3>
+<p>The scope is checked when a scan starts and again when a runner picks up each command. This includes retries, recurring schedules and commands run by hand in a project, so a change also applies to commands that are already queued.</p>
+<ul>
+<li><strong>The target is out of scope:</strong> the scan is not started, or the queued job fails with the reason. A host name or address covers all its ports and URLs. A range such as <code>10.0.0.0/24</code> covers every address in it. A URL covers everything below it. A repository covers its scans.</li>
+<li><strong>The target is a range that contains out-of-scope addresses:</strong> they are added to the tool's own exclusions (Nmap, Masscan, naabu, Nuclei and httpx). Tools that cannot exclude addresses are not run on that range.</li>
+</ul>
+<p>If several assets match a target, the most specific one decides. If equally specific assets disagree, the target is out of scope.</p>
+<div class="admonition warning">
+<p class="admonition-title">What is not detected</p>
+<p>Scope is matched by name and address, on the command line. Keep these limits in mind:</p>
+<ul>
+<li>Host names are not resolved: taking <code>10.0.0.5</code> out of scope does not stop a scan of a host name that points to it.</li>
+<li>Subdomains are not covered by their parent domain unless they are nested under it in the asset tree.</li>
+<li>A scan of a whole host is not narrowed when only one of its ports or paths is out of scope.</li>
+<li>Tools that follow links, redirects or DNS records can still reach other hosts.</li>
+</ul>
+</div>
 <h2 id="adding-assets">Adding assets</h2>
 <ul>
 <li><strong>Automatically</strong>: output parsers (Nmap, Subfinder, testssl, CycloneDX and the AI parser) create assets, including their hierarchy, when a command result is processed. Assets are identified by their name under their parent, so the same finding in a later scan only updates its <em>last seen</em> time and merges its attributes.</li>
 <li><strong>Manually</strong>: click <strong>New asset</strong> and choose the name, an optional parent and the type.</li>
-<li><strong>API</strong>: <code>POST /api/assets</code> creates an asset, <code>POST /api/assets/ensure</code> creates it only if it does not exist yet under the same parent, <code>PUT /api/assets/{id}</code> edits or moves it, and <code>GET /api/assets?projectId=...</code> lists the assets of a project (add <code>parentId=...</code> for the children of a node, <code>rootsOnly=true</code> for the top level, or <code>type=...</code> to filter). An asset cannot be moved under itself or one of its own descendants.</li>
+<li><strong>API</strong>: <code>POST /api/assets</code> creates an asset, <code>POST /api/assets/ensure</code> creates it only if it does not exist yet under the same parent, <code>PUT /api/assets/{id}</code> edits or moves it (<code>scope</code> and <code>scopeNote</code> are kept when you leave them out), and <code>GET /api/assets?projectId=...</code> lists the assets of a project (add <code>parentId=...</code> for the children of a node, <code>rootsOnly=true</code> for the top level, or <code>type=...</code> to filter). An asset cannot be moved under itself or one of its own descendants.</li>
 </ul>
 <h2 id="code-repositories">Code repositories</h2>
 <p>Git repositories added on the project's <strong>Repositories</strong> tab are also assets, of type <code>repository</code>. Findings from scans of a repository are attached to its asset. See <a href="../repositories/">Code repositories</a>.</p>
@@ -4040,7 +4142,7 @@
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 22, 2026 20:47:30 UTC">December 22, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 23, 2026 20:02:08 UTC">December 23, 2026</span>
   </span>
 
     
