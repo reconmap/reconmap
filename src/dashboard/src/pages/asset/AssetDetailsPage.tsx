@@ -3,6 +3,9 @@ import { useAssetQuery, useAssetsQuery, useDeleteAssetMutation } from "api/asset
 import { useFindingsQuery } from "api/findings";
 import { useProjectQuery } from "api/projects";
 import AssetBadge from "components/asset/AssetBadge";
+import AssetScopeBadge from "components/asset/AssetScopeBadge";
+import AssetScopeDialog from "components/asset/AssetScopeDialog";
+import NativeButton from "components/forms/NativeButton";
 import { assetPath } from "models/assetTree";
 import RestrictedComponent from "components/logic/RestrictedComponent";
 import TimestampsSection from "components/ui/TimestampsSection";
@@ -21,6 +24,7 @@ import { useTranslation } from "react-i18next";
 const AssetDetailsPage = () => {
     const [t] = useTranslation();
     const { confirm, confirmDialog } = useConfirm();
+    const [isScopeDialogOpen, setScopeDialogOpen] = useState(false);
     const navigate = useNavigate();
     const { assetId } = useParams() as any;
     const { data: asset } = useAssetQuery(assetId);
@@ -71,6 +75,11 @@ const AssetDetailsPage = () => {
                     <span>{asset.name}</span>
                 </Breadcrumb>
                 <RestrictedComponent roles={["administrator", "superuser", "user"]}>
+                    {savedProject && !savedProject.archived && (
+                        <NativeButton type="button" onClick={() => setScopeDialogOpen(true)}>
+                            Change scope
+                        </NativeButton>
+                    )}
                     <DeleteButton onClick={handleDelete} />
                 </RestrictedComponent>
             </div>
@@ -82,6 +91,9 @@ const AssetDetailsPage = () => {
                         <div>
                             <h4>Type</h4>
                             <Badge color={asset.type === "hostname" ? "green" : "blue"}>{asset.type ?? "-"}</Badge>
+                            <h4>Scope</h4>
+                            <AssetScopeBadge path={[...ancestors, asset]} />
+                            {asset.scopeNote && <p>{asset.scopeNote}</p>}
                             {asset.source && (
                                 <>
                                     <h4>Discovered by</h4>
@@ -136,6 +148,7 @@ const AssetDetailsPage = () => {
                     />
                 </div>
             </article>
+            {isScopeDialogOpen && <AssetScopeDialog asset={asset} onClose={() => setScopeDialogOpen(false)} />}
             {confirmDialog}
         </div>
     );

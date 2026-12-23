@@ -7,6 +7,7 @@ executable: nuclei
 dockerImage: projectdiscovery/nuclei
 targetTypes: [url, domain, hostname, ip]
 deniedArgs: ["-l", "-list", "-resume", "-config", "-o", "-output", "-me", "-markdown-export", "-je", "-json-export", "-jle", "-jsonl-export", "-iserver", "-interactsh-server", "-code", "-file", "-headless", "-sresp", "-store-resp", "-srd", "-store-resp-dir", "-ud", "-update-template-dir"]
+excludeArg: "-exclude-hosts"
 usages:
   - id: nuclei-recommended
     description: Run the community templates rated low severity or higher.

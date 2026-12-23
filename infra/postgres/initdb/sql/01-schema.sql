@@ -204,6 +204,9 @@ CREATE TABLE asset
     source          VARCHAR(100) NULL,
     attributes      JSONB        NULL,
     tags            JSONB        NULL,
+    scope           VARCHAR(20)  NOT NULL DEFAULT 'pending_review'
+        CHECK (scope IN ('in_scope', 'out_of_scope', 'pending_review')),
+    scope_note      TEXT         NULL,
     FOREIGN KEY (parent_id) REFERENCES asset (id) ON DELETE CASCADE,
     FOREIGN KEY (project_id) REFERENCES project (id) ON DELETE CASCADE
 );

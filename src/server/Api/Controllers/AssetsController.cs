@@ -30,12 +30,23 @@ public class AssetsController(AppDbContext dbContext, IAiService aiService, IAss
         public Guid? ParentId { get; set; }
         public string? Attributes { get; set; }
         public string? Tags { get; set; }
+
+        /// <summary>in_scope, out_of_scope or pending_review. Left unchanged when missing.</summary>
+        public string? Scope { get; set; }
+
+        /// <summary>Left unchanged when missing; an empty text removes it.</summary>
+        public string? ScopeNote { get; set; }
     }
+
+    private const string InvalidScopeError = "Invalid scope. Use in_scope, out_of_scope or pending_review.";
 
     [HttpPost]
     [Audit(AuditActions.Created, "Asset")]
     public async Task<IActionResult> CreateOne(Asset asset)
     {
+        if (!AssetScope.All.Contains(asset.Scope)) return BadRequest(InvalidScopeError);
+        asset.ScopeNote = NullIfBlank(asset.ScopeNote);
+
         dbContext.Assets.Add(asset);
         await dbContext.SaveChangesAsync();
 
@@ -118,6 +129,8 @@ public class AssetsController(AppDbContext dbContext, IAiService aiService, IAss
         if (request.ParentId.HasValue && !await CanReparentAsync(asset, request.ParentId.Value))
             return BadRequest("Invalid parent");
 
+        if (request.Scope != null && !AssetScope.All.Contains(request.Scope)) return BadRequest(InvalidScopeError);
+
         if (request.Name != null)
         {
             var name = request.Name.Trim();
@@ -129,6 +142,8 @@ public class AssetsController(AppDbContext dbContext, IAiService aiService, IAss
         asset.ParentId = request.ParentId;
         asset.Attributes = request.Attributes;
         asset.Tags = request.Tags;
+        if (request.Scope != null) asset.Scope = request.Scope;
+        if (request.ScopeNote != null) asset.ScopeNote = NullIfBlank(request.ScopeNote);
 
         try
         {
@@ -143,6 +158,8 @@ public class AssetsController(AppDbContext dbContext, IAiService aiService, IAss
 
         return Ok(asset);
     }
+
+    private static string? NullIfBlank(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
     /// <summary>A node can move to another node of its project, but never under itself or its own descendants.</summary>
     private async Task<bool> CanReparentAsync(Asset asset, Guid newParentId)

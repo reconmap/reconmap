@@ -37,6 +37,13 @@ public class Asset : TimestampedEntity
 
     [Column(TypeName = "jsonb")] public string? Tags { get; set; }
 
+    /// <summary>One of <see cref="AssetScope"/>. Scans skip assets that are out of scope.</summary>
+    [MaxLength(20)]
+    public string Scope { get; set; } = AssetScope.PendingReview;
+
+    /// <summary>The reason for the scope decision, or any note about it.</summary>
+    public string? ScopeNote { get; set; }
+
     /// <summary>Children found alongside this node by a parser; only used while ingesting, never persisted directly.</summary>
     [NotMapped]
     [JsonIgnore]

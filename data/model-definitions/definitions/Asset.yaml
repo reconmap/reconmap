@@ -35,6 +35,15 @@ properties:
     description: Arbitrary tool-specific data as a JSON object (e.g. port, protocol, service, version).
   tags:
     nullable: true
+  scope:
+    type: string
+    enum: [in_scope, out_of_scope, pending_review]
+    default: pending_review
+    description: Whether the asset may be tested. Scans skip assets that are out of scope.
+  scope_note:
+    type: string
+    nullable: true
+    description: The reason for the scope decision, or any note about it.
 required:
 - project_id
 - created_at

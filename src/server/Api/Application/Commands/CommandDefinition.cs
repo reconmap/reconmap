@@ -23,6 +23,9 @@ public class CommandDefinition
     /// <summary>Arguments that adapted command lines must never contain (exact token or <c>--flag=</c> prefix).</summary>
     public string[] DeniedArgs { get; set; } = [];
 
+    /// <summary>The flag that takes a comma-separated list of addresses to skip when scanning a range, if the tool has one.</summary>
+    public string? ExcludeArg { get; set; }
+
     public List<CommandUsageDefinition> Usages { get; set; } = [];
 
     /// <summary>The file this definition was loaded from, for error messages.</summary>

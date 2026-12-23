@@ -79,14 +79,25 @@ public sealed class JobService(AppDbContext dbContext, IMessageQueue messageQueu
         });
     }
 
-    /// <summary>Leases the oldest queued job to the runner, or returns null when there is none.</summary>
+    /// <summary>
+    /// Leases the oldest queued job to the runner, or returns null when there is none. Jobs that would reach an
+    /// out-of-scope asset fail instead: this is the last check before a command runs, whatever queued it.
+    /// </summary>
     public async Task<Job?> ClaimAsync(int runnerId, CancellationToken cancellationToken = default)
     {
-        for (var attempt = 0; attempt < MaxConflictRetries; attempt++)
+        var conflicts = 0;
+        while (conflicts < MaxConflictRetries)
         {
             var job = await dbContext.Jobs.Where(j => j.Status == JobStatus.Queued)
                 .OrderBy(j => j.Id).FirstOrDefaultAsync(cancellationToken);
             if (job == null) return null;
+
+            var outOfScope = await ApplyScopeAsync(job, cancellationToken);
+            if (outOfScope != null)
+            {
+                if (!await CloseAsync(job, JobStatus.Failed, outOfScope, null, cancellationToken)) conflicts++;
+                continue;
+            }
 
             job.Status = JobStatus.Running;
             job.RunnerId = runnerId;
@@ -96,9 +107,38 @@ public sealed class JobService(AppDbContext dbContext, IMessageQueue messageQueu
                 cancellationToken: cancellationToken);
 
             if (await TrySaveAsync(cancellationToken)) return job;
+            conflicts++;
         }
 
         return null; // Other runners keep winning; this one asks again on its next poll.
+    }
+
+    /// <summary>
+    /// Applies the project's current scope to the job's command line, without saving.
+    /// Returns the reason when the job must not run.
+    /// </summary>
+    private async Task<string?> ApplyScopeAsync(Job job, CancellationToken cancellationToken)
+    {
+        if (job.ProjectId == null) return null;
+        var scope = await ScanScope.LoadAsync(dbContext, job.ProjectId.Value, cancellationToken);
+
+        if (job.RepositoryId.HasValue)
+        {
+            var assetId = await dbContext.ProjectRepositories.Where(r => r.Id == job.RepositoryId)
+                .Select(r => r.AssetId).FirstOrDefaultAsync(cancellationToken);
+            var reason = scope.FindBlockReason(assetId);
+            if (reason != null) return reason;
+        }
+
+        var scoped = scope.Apply(job.CommandId, job.CommandLine);
+        if (scoped.Error != null) return scoped.Error;
+        if (scoped.CommandLine == job.CommandLine) return null;
+
+        job.CommandLine = scoped.CommandLine;
+        var task = await dbContext.ScanRunTasks.FirstOrDefaultAsync(t => t.Id == job.ScanRunTaskId, cancellationToken);
+        if (task != null) // The scan page shows the exact command that runs.
+            task.Arguments = scoped.CommandLine![(task.ExecutablePath?.Length ?? 0)..].Trim();
+        return null;
     }
 
     /// <summary>Extends the runner's lease. False means the job is no longer the runner's and it must stop.</summary>

@@ -280,4 +280,42 @@ public class JobServiceTests
         Assert.Equal(running.Id, Assert.Single(await _jobs.ListAsync(RunnerA, null, null, 20)).Id);
         Assert.Equal(queued.Id, Assert.Single(await _jobs.ListAsync(null, JobStatus.Queued, null, 20)).Id);
     }
+
+    [Fact]
+    public async Task Claim_FailsJobsOnOutOfScopeAssetsAndHandsOutTheNext()
+    {
+        var run = await AddRunWithJobs(tasks: 1);
+        var blocked = await _db.Jobs.SingleAsync();
+        blocked.CommandLine = "nmap -oX - example.com";
+        _db.Assets.Add(new Asset { ProjectId = TestIds.Of(1), Name = "example.com", Scope = AssetScope.OutOfScope });
+        var next = await AddJob();
+
+        Assert.Equal(next.Id, (await _jobs.ClaimAsync(RunnerA))!.Id);
+
+        Assert.Equal(JobStatus.Failed, blocked.Status);
+        Assert.Contains("out of scope", blocked.Error);
+        Assert.Null(blocked.RunnerId);
+        Assert.Equal(ScanStatus.Failed, run.Status);
+
+        // Once the asset is back in scope, the job can be retried.
+        (await _db.Assets.SingleAsync()).Scope = AssetScope.InScope;
+        await _db.SaveChangesAsync();
+        Assert.Null(await _jobs.RetryAsync(blocked));
+        Assert.Equal("nmap -oX - example.com", (await _jobs.ClaimAsync(RunnerA))!.CommandLine);
+    }
+
+    [Fact]
+    public async Task Claim_ExcludesAssetsTakenOutOfScopeAfterTheScanWasQueued()
+    {
+        var run = await AddRunWithJobs(tasks: 1);
+        run.Tasks[0].ExecutablePath = "nmap";
+        var job = await _db.Jobs.SingleAsync();
+        job.CommandId = "nmap";
+        job.CommandLine = "nmap 10.0.0.0/24";
+        _db.Assets.Add(new Asset { ProjectId = TestIds.Of(1), Name = "10.0.0.5", Scope = AssetScope.OutOfScope });
+        await _db.SaveChangesAsync();
+
+        Assert.Equal("nmap 10.0.0.0/24 --exclude 10.0.0.5", (await _jobs.ClaimAsync(RunnerA))!.CommandLine);
+        Assert.Equal("10.0.0.0/24 --exclude 10.0.0.5", run.Tasks[0].Arguments);
+    }
 }

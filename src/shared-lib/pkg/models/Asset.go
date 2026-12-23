@@ -9,4 +9,6 @@ type Asset struct {
 	Source string `json:"source"`
 	Attributes string `json:"attributes"`
 	Tags string `json:"tags"`
+	Scope string `json:"scope"`
+	ScopeNote string `json:"scope_note"`
 }

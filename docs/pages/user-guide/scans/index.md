@@ -25,6 +25,8 @@ Each objective only uses catalog examples that list it and whose tool supports t
 - *Web scan*, *Network scan*, *DNS enumeration* and *SSL/TLS check* for URLs, domains, hostnames and IPs.
 - *Code audit*, *Secrets scan*, *Dependency audit* and *IaC audit* for code repositories.
 
+A target that is [out of scope](../projects/assets.md#scope) in the project is not scanned, and out-of-scope addresses are excluded from scanned ranges. Tools skipped for this reason are named in the scan's strategy.
+
 If no tool supports the chosen objective for the target type, the scan is not started and the reason is shown.
 
 ## How tools are chosen

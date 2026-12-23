@@ -71,6 +71,7 @@ public static class CommandCatalog
             DockerImage = file.DockerImage,
             TargetTypes = file.TargetTypes?.Select(t => t.ToLowerInvariant()).ToArray() ?? [],
             DeniedArgs = file.DeniedArgs?.ToArray() ?? [],
+            ExcludeArg = string.IsNullOrWhiteSpace(file.ExcludeArg) ? null : file.ExcludeArg.Trim(),
             SourceFile = sourceFile
         };
 
@@ -117,6 +118,9 @@ public static class CommandCatalog
             foreach (var type in command.TargetTypes.Where(t => !CommandTargetTypes.All.Contains(t)))
                 yield return $"{where}: unknown target type '{type}'";
 
+            if (command.ExcludeArg != null && !command.ExcludeArg.StartsWith('-'))
+                yield return $"{where}: excludeArg '{command.ExcludeArg}' is not a flag";
+
             foreach (var usage in command.Usages)
             {
                 var u = $"{where}: usage '{usage.Id}'";
@@ -156,6 +160,7 @@ public static class CommandCatalog
         public string? DockerImage { get; set; }
         public List<string>? TargetTypes { get; set; }
         public List<string>? DeniedArgs { get; set; }
+        public string? ExcludeArg { get; set; }
         public List<UsageFile>? Usages { get; set; }
     }
 

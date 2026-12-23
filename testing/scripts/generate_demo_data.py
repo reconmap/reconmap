@@ -500,6 +500,8 @@ def generate_assets(project, ids):
             "Tags": json.dumps(tags if tags is not None else random.choice(tags_pool)),
             "FirstSeenAt": now,
             "LastSeenAt": now,
+            "Scope": "pending_review",
+            "ScopeNote": None,
         }
         assets.append(asset)
         return asset
@@ -539,6 +541,12 @@ def generate_assets(project, ids):
         ip = add(network["Name"].rsplit(".", 1)[0] + f".{last_octet}", "ip_address", network,
                  {"os": random.choice(["Linux 5.x", "Windows Server 2019", "FreeBSD 13"])}, "nmap")
         add_ports(ip, "nmap", ip["Name"])
+
+    # Everything nested under these inherits their scope, except what has its own.
+    root["Scope"] = network["Scope"] = "in_scope"
+    host["Scope"] = ip["Scope"] = "out_of_scope"
+    host["ScopeNote"] = "Hosted by a third party that did not authorise testing"
+    ip["ScopeNote"] = "Fragile production system, excluded by the client"
 
     repo = add(f"git.{domain}/platform/backend", "repository", tags=["code"])
     manifest = add("package.json", "file", repo, source="syft", tags=[])

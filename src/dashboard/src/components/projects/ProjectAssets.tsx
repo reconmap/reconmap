@@ -4,6 +4,9 @@ import { useAssetsQuery, useDeleteAssetMutation } from "api/assets";
 import RestrictedComponent from "components/logic/RestrictedComponent";
 import AssetModalDialog from "components/asset/AssetModalDialog";
 import AssetBadge from "components/asset/AssetBadge";
+import AssetScopeBadge from "components/asset/AssetScopeBadge";
+import AssetScopeDialog from "components/asset/AssetScopeDialog";
+import NativeButton from "components/forms/NativeButton";
 import Tags from "components/ui/Tags";
 import TabToolbar from "components/ui/TabToolbar";
 import CreateButton from "components/ui/buttons/CreateButton";
@@ -13,13 +16,16 @@ import useBoolean from "hooks/useBoolean";
 import { buildAssetTree, type AssetNode } from "models/assetTree";
 import { Link } from "react-router";
 
-type VisibleRow = { node: AssetNode; depth: number };
+type VisibleRow = { node: AssetNode; depth: number; path: AssetNode[] };
 
-const visibleRows = (nodes: AssetNode[], collapsed: Set<string>, depth = 0): VisibleRow[] =>
-    nodes.flatMap((node) => [
-        { node, depth },
-        ...(collapsed.has(node.id) ? [] : visibleRows(node.children, collapsed, depth + 1)),
-    ]);
+const visibleRows = (nodes: AssetNode[], collapsed: Set<string>, ancestors: AssetNode[] = []): VisibleRow[] =>
+    nodes.flatMap((node) => {
+        const path = [...ancestors, node];
+        return [
+            { node, depth: ancestors.length, path },
+            ...(collapsed.has(node.id) ? [] : visibleRows(node.children, collapsed, path)),
+        ];
+    });
 
 const countDescendants = (node: AssetNode): number =>
     node.children.reduce((total, child) => total + 1 + countDescendants(child), 0);
@@ -29,6 +35,7 @@ const ProjectAssets = ({ project }: any) => {
     const { data: assets, isLoading, refetch } = useAssetsQuery({ projectId: project.id });
     const deleteAssetMutation = useDeleteAssetMutation();
     const { confirm, confirmDialog } = useConfirm();
+    const [scopeAsset, setScopeAsset] = useState<AssetNode | null>(null);
     const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
 
     const tree = useMemo(() => buildAssetTree(Array.isArray(assets?.data) ? assets.data : []), [assets]);
@@ -93,6 +100,26 @@ const ProjectAssets = ({ project }: any) => {
             ),
         },
         {
+            header: "Scope",
+            cell: ({ node, path }: VisibleRow) => (
+                <>
+                    <AssetScopeBadge path={path} />{" "}
+                    {!project.archived && (
+                        <RestrictedComponent roles={["administrator", "superuser", "user"]}>
+                            <NativeButton
+                                type="button"
+                                className="button is-small"
+                                aria-label={`Change scope of ${node.name}`}
+                                onClick={() => setScopeAsset(node)}
+                            >
+                                Change
+                            </NativeButton>
+                        </RestrictedComponent>
+                    )}
+                </>
+            ),
+        },
+        {
             header: "Last seen",
             cell: ({ node }: VisibleRow) => <>{node.lastSeenAt ? new Date(String(node.lastSeenAt)).toLocaleString() : "-"}</>,
         },
@@ -124,6 +151,7 @@ const ProjectAssets = ({ project }: any) => {
                 }
             />
             <NativeTable rows={isLoading ? null : rows} rowId={({ node }: VisibleRow) => node.id} columns={columns} />
+            {scopeAsset && <AssetScopeDialog key={scopeAsset.id} asset={scopeAsset} onClose={() => setScopeAsset(null)} />}
             {confirmDialog}
         </section>
     );

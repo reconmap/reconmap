@@ -135,4 +135,35 @@ public class ScanRunsControllerTests
         Assert.Null(tasks[1].RunnerName);
         Assert.NotNull(tasks[1].JobId);
     }
+
+    [Fact]
+    public async Task CreateOne_RefusesAnOutOfScopeTarget()
+    {
+        using var db = await DbWithProject();
+        db.Assets.Add(new Asset { ProjectId = TestIds.Of(1), Name = "example.com", Scope = AssetScope.OutOfScope });
+        await db.SaveChangesAsync();
+
+        Assert.IsType<UnprocessableEntityObjectResult>(await CreateController(db, TwoTools()).CreateOne(NewRequest()));
+        Assert.Empty(db.ScanRuns);
+        Assert.Empty(db.Jobs);
+    }
+
+    [Fact]
+    public async Task CreateOne_SkipsToolsThatCannotExcludeOutOfScopeAddresses()
+    {
+        using var db = await DbWithProject();
+        db.Assets.Add(new Asset { ProjectId = TestIds.Of(1), Name = "10.0.0.5", Scope = AssetScope.OutOfScope });
+        await db.SaveChangesAsync();
+        var plan = TwoTools();
+        foreach (var tool in plan.Recommendations) tool.Arguments = tool.Arguments!.Replace("example.com", "10.0.0.0/24");
+        var request = NewRequest();
+        request.Target = "10.0.0.0/24";
+
+        Assert.IsType<CreatedResult>(await CreateController(db, plan).CreateOne(request));
+
+        var run = await db.ScanRuns.Include(r => r.Tasks).SingleAsync();
+        Assert.Equal("-oX - 10.0.0.0/24 --exclude 10.0.0.5", Assert.Single(run.Tasks).Arguments);
+        Assert.Contains("testssl was skipped", run.Strategy);
+        Assert.Equal("nmap -oX - 10.0.0.0/24 --exclude 10.0.0.5", (await db.Jobs.SingleAsync()).CommandLine);
+    }
 }

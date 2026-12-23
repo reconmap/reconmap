@@ -13,6 +13,8 @@ const AssetModalDialog = ({ project, isOpen, onSubmit, onCancel }: any) => {
         name: null,
         type: "hostname",
         parentId: null,
+        scope: "pending_review",
+        scopeNote: "",
     };
     const [asset, setAsset] = useState<any>(emptyAsset);
     const createAssetMutation = useCreateAssetMutation();

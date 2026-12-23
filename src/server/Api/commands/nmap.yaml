@@ -9,6 +9,7 @@ dockerImage: instrumentisto/nmap
 targetTypes: [url, domain, hostname, ip]
 # Reading targets from files or picking random hosts would scan something other than the requested target.
 deniedArgs: ["-iL", "-iR", "--excludefile", "--datadir", "--servicedb", "--versiondb", "--script-args-file", "--resume", "-oN", "-oG", "-oS", "-oA", "--stylesheet"]
+excludeArg: "--exclude"
 usages:
   - id: nmap-tcp-syn
     description: Scan the 1000 most common TCP ports.

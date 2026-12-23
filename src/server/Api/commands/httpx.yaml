@@ -7,6 +7,7 @@ executable: httpx
 dockerImage: projectdiscovery/httpx
 targetTypes: [url, domain, hostname, ip]
 deniedArgs: ["-l", "-list", "-o", "-output", "-config", "-srd", "-store-response-dir", "-sr", "-store-response"]
+excludeArg: "-exclude"
 usages:
   - id: httpx-fingerprint
     description: Probe the target and report status, title, web server and detected technologies.

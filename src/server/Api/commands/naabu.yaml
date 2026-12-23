@@ -7,6 +7,7 @@ executable: naabu
 dockerImage: projectdiscovery/naabu
 targetTypes: [url, domain, hostname, ip]
 deniedArgs: ["-list", "-l", "-exclude-file", "-ef", "-o", "-output", "-config"]
+excludeArg: "-exclude-hosts"
 usages:
   - id: naabu-top-ports
     description: Find open ports among the 1000 most common.

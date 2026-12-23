@@ -84,6 +84,7 @@ executable: nmap                  # what the runner executes; the AI can never c
 dockerImage: instrumentisto/nmap  # informational only
 targetTypes: [url, domain, hostname, ip]   # also: code_repo
 deniedArgs: ["-iL", "-iR", "--datadir"]    # never allowed in AI-adapted arguments
+excludeArg: "--exclude"           # optional; how the tool skips addresses in a range
 usages:
   - id: nmap-tcp-syn              # unique across the whole catalog
     description: Scan the 1000 most common TCP ports.
@@ -99,6 +100,7 @@ usages:
 | Field | Meaning |
 |---|---|
 | `targetTypes` | Target types the tool can be pointed at: `url`, `domain`, `hostname`, `ip`, `code_repo`. Code repository tools run inside a fresh clone of the repository. |
+| `excludeArg` | The flag that takes a comma-separated list of addresses and ranges to skip. Reconmap uses it to keep [out-of-scope assets](../projects/assets.md#scope) out of scanned ranges. A tool without it is not run on a range that contains out-of-scope addresses. |
 | `objectives` | Scan objectives the example serves: *Web scan*, *Network scan*, *DNS enumeration*, *SSL/TLS check*, *Code audit*, *Secrets scan*, *Dependency audit*, *IaC audit*. *Full reconnaissance* uses every example that has at least one objective. An example with no objectives is never used by scans. |
 | `phase` | Orders the tasks of a scan: `recon` (passive), `discovery`, `enumeration`, `vulnerability`, `analysis` (code). |
 | `default` | The examples the rule-based plan runs when no AI provider is configured, or when the AI returns nothing usable. Keep it to one baseline example per tool. |

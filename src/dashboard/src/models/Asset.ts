@@ -8,6 +8,8 @@ interface AssetInterface {
 	source?: string;
 	attributes?: string;
 	tags?: string;
+	scope?: string;
+	scope_note?: string;
 }
 
 

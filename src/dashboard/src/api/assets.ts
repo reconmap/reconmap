@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { requestAsset, requestAssetDelete, requestAssetEnsure, requestAssetPost, requestAssets } from "./requests/assets";
+import { requestAsset, requestAssetDelete, requestAssetEnsure, requestAssetPost, requestAssets, requestAssetUpdate } from "./requests/assets";
 import useInvalidatingMutation from "./useInvalidatingMutation";
 
 const useAssetQuery = (assetId: string) => {
@@ -30,4 +30,7 @@ const useDeleteAssetMutation = () => {
 
 const useCreateAssetMutation = () => useInvalidatingMutation([["assets"]], (asset: any) => requestAssetPost(asset));
 
-export { requestAssetEnsure, useAssetQuery, useAssetsQuery, useCreateAssetMutation, useDeleteAssetMutation };
+const useUpdateAssetMutation = () =>
+    useInvalidatingMutation([["assets"]], ({ id, ...asset }: any) => requestAssetUpdate(id, asset));
+
+export { requestAssetEnsure, useAssetQuery, useAssetsQuery, useCreateAssetMutation, useDeleteAssetMutation, useUpdateAssetMutation };

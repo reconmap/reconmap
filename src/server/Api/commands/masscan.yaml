@@ -6,6 +6,7 @@ tags: [scanner, ports, network]
 executable: masscan
 targetTypes: [ip]
 deniedArgs: ["-iL", "--includefile", "--excludefile", "-c", "--conf", "-oX", "-oG", "-oJ", "-oB", "--echo"]
+excludeArg: "--exclude"
 usages:
   - id: masscan-full-tcp
     description: Sweep all TCP ports of an IP address at 1000 packets per second (needs root).

@@ -209,4 +209,24 @@ public class AssetsControllerTests
         Assert.Equal("leaked-env", saved.Type);
         Assert.Equal("{\"size\":12}", saved.Attributes);
     }
+
+    [Fact]
+    public async Task Scope_IsValidatedAndOnlyChangesWhenSent()
+    {
+        using var db = CreateDbContext();
+        var controller = new AssetsController(db, new FakeAiService(), new AssetUpsertService(db));
+        controller.ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() };
+
+        Assert.IsType<BadRequestObjectResult>(await controller.CreateOne(new Asset { ProjectId = TestIds.Of(1), Name = "a", Scope = "maybe" }));
+        await controller.CreateOne(new Asset { ProjectId = TestIds.Of(1), Name = "a" });
+        var asset = await db.Assets.SingleAsync();
+        Assert.Equal(AssetScope.PendingReview, asset.Scope);
+
+        Assert.IsType<BadRequestObjectResult>(await controller.UpdateOne(asset.Id, new AssetsController.UpdateAssetRequest { Scope = "maybe" }));
+        await controller.UpdateOne(asset.Id, new AssetsController.UpdateAssetRequest { Scope = AssetScope.OutOfScope, ScopeNote = " Third party " });
+        await controller.UpdateOne(asset.Id, new AssetsController.UpdateAssetRequest { Name = "b" });
+        await new AssetUpsertService(db).UpsertAsync(TestIds.Of(1), null, new Asset { Name = "b" }, "nmap");
+
+        Assert.Equal((AssetScope.OutOfScope, "Third party"), (asset.Scope, asset.ScopeNote));
+    }
 }

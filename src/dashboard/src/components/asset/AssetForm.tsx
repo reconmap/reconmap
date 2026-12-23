@@ -6,6 +6,7 @@ import NativeInput from "components/forms/NativeInput";
 import NativeSelect from "components/forms/NativeSelect";
 import AssetTypeHints from "models/assetTypes";
 import { assetPath } from "models/assetTree";
+import AssetScopeFields from "./AssetScopeFields";
 
 const AssetForm = ({ newAsset, onFormSubmit, assetSetter: setAsset }: any) => {
     const { data: assets } = useAssetsQuery({ projectId: newAsset.projectId });
@@ -77,6 +78,7 @@ const AssetForm = ({ newAsset, onFormSubmit, assetSetter: setAsset }: any) => {
                         </>
                     }
                 />
+                <AssetScopeFields scope={newAsset.scope} scopeNote={newAsset.scopeNote} onChange={onFormChange} />
                 <FormField
                     label="Tags"
                     control={<NativeInput name="tags" placeholder="e.g. linux,production" onChange={onFormChange} />}

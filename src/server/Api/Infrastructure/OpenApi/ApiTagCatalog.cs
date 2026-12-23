@@ -18,7 +18,7 @@ public static class ApiTagCatalog
         ["Tasks"] = "Work items inside projects. A task can be backed by a command that a runner executes.",
         ["Findings"] = "Vulnerabilities and other security findings, with triage, remediation and statistics.",
         ["Finding categories"] = "Categories used to classify findings.",
-        ["Assets"] = "Targets in scope (hosts, URLs, networks, applications…) attached to projects.",
+        ["Assets"] = "Hosts, URLs, networks, applications… of a project, and whether each one is in scope.",
         ["Attachments"] = "Files uploaded to projects, tasks, findings and other entities.",
         ["Comments"] = "Discussion threads on projects, tasks and findings.",
         ["Commands"] = "Security tool definitions that runners execute, with their output parsers, usages and schedules.",

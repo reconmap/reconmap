@@ -248,4 +248,17 @@ public class RepositoriesControllerTests
         Assert.All(db.Jobs, j => Assert.Equal(JobStatus.Cancelled, j.Status));
         Assert.Equal(ScanStatus.Failed, (await db.ScanRuns.SingleAsync()).Status);
     }
+
+    [Fact]
+    public async Task CreateScan_RefusesARepositoryWhoseAssetIsOutOfScope()
+    {
+        using var db = await DbWithProject();
+        var repository = await Create(db, NewRequest("git@gitlab.com:acme/api.git"));
+        var asset = await db.Assets.SingleAsync();
+        asset.Scope = AssetScope.OutOfScope;
+        await db.SaveChangesAsync();
+
+        Assert.IsType<UnprocessableEntityObjectResult>(await CreateController(db).CreateScan(repository.Id, null));
+        Assert.Empty(db.Jobs);
+    }
 }
