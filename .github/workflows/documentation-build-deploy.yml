@@ -32,14 +32,8 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: 3.x
-      - run: echo "cache_id=$(date --utc '+%V')" >> $GITHUB_ENV 
-
-      - uses: actions/cache@v6
-        with:
-          key: mkdocs-material-${{ env.cache_id }}
-          path: .cache
-          restore-keys: |
-            mkdocs-material-
       - run: pip install -r requirements.txt
-      - run: mkdocs gh-deploy --force
+      - run: make docs-build
+      - name: Publish to the gh-pages branch
+        run: ghp-import --no-jekyll --push --force --message "Deploy ${GITHUB_SHA}" site
 

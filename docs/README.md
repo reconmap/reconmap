@@ -16,7 +16,7 @@ Pages live in `pages/`, in one folder per section:
 | `development/` | Architecture and contributor guides |
 | `about/` | Community and legal |
 
-The menu is defined under `nav` in `mkdocs.yml`: add every new page to it. When you move or remove a page, add its old path to `redirect_maps` in the same file so existing links keep working. `make docs-build` warns about broken links and pages missing from the menu.
+The menu is defined under `nav` in `zensical.toml`: add every new page to it. When you move or remove a page, add its old path to `project.plugins.redirects.redirect_maps` in the same file so existing links keep working. `make docs-build` fails on broken links and anchors. It does not detect pages missing from the menu.
 
 ## Screenshots
 
@@ -41,6 +41,8 @@ It first imports the demo data with `testing/scripts/populate_demo.sh`, unless i
 To cover a new page, add an entry to the `screenshots` list in the script. Three images are not generated and must be updated by hand: the two-factor authentication steps (`auth-process-step2-setup-mfa.png`, `auth-process-step3-verify-mfa.png`) and `example-pentest-report-pdf.png`.
 
 ## Dependencies
+
+The site is built with [Zensical](https://zensical.org), which `make` installs from `requirements.txt`. You need:
 
 - Python
 - PIP

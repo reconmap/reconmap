@@ -1,7 +1,7 @@
 
 .PHONY: docs-serve
 docs-serve: deps-install
-	mkdocs serve --livereload
+	zensical serve
 
 .PHONY: deps-install
 deps-install:
@@ -9,5 +9,5 @@ deps-install:
 
 .PHONY: docs-build
 docs-build:
-	mkdocs build
+	zensical build --clean --strict
 

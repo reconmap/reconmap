@@ -20,7 +20,7 @@ Welcome! This guide helps you set up and contribute to the Reconmap ecosystem.
 - `data/`: Data-related files and seed data.
     - `imports/`: Seed data for fresh installations.
     - `model-definitions/`: Database and model definitions.
-- `docs/`: Product documentation (MkDocs).
+- `docs/`: Product documentation (Zensical).
 - `infra/`: Infrastructure files (K8s, Docker).
 
 ## Local Stack Setup
@@ -66,12 +66,12 @@ From the repository root, `make build` builds all Go tools (`rmap`, `reconmapd`)
 
 ## Documentation
 
-We use MkDocs for our documentation. To run locally:
+We use [Zensical](https://zensical.org) for our documentation. To run locally:
 
 ```bash
 cd docs
 pip install -r requirements.txt
-mkdocs serve
+zensical serve
 ```
 
 ## Contributing
