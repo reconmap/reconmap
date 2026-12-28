@@ -17,6 +17,7 @@ Choose the model that powers the [AI features](../../user-guide/ai-features.md) 
 - **LLMTR** — a prepaid OpenAI-compatible LLM gateway reached with a single API key; the default model is `qwen/qwen3.8-flash`
 - **Infer by Flow7** — an OpenAI-compatible API reached with a single API key that covers GPT, Claude, Gemini and Grok models, each with up to four routes (Low cost, Balanced, Stable, Official API) selected by a suffix on the model ID; the default model is `infer/claude-opus-5-5:low-cost`
 - **Atlara** — a local-first, OpenAI-compatible AI API reached with a single API key that covers open models (DeepSeek, GLM, Qwen) plus Claude, GPT and Gemini; the default model is `DeepSeek-V4.1-Flash`
+- **Hopscotch**: an OpenAI-compatible LLM router reached with a single API key; model identifiers use the `provider/model` form and the default model is `z-ai/glm-5.3`
 - **cheapaimodel** — an OpenAI-compatible LLM gateway reached with a single API key; the default model is `deepseek-v4-1-flash`
 
 ## Provider settings
@@ -29,6 +30,7 @@ Choose the model that powers the [AI features](../../user-guide/ai-features.md) 
 - **LLMTR**: Configure the API key and model name (e.g. `qwen/qwen3.8-flash`). Model identifiers use the `vendor/model` form (e.g. `anthropic/claude-sonnet-5.5`, `deepseek/deepseek-v4-pro`); the list of models is public at `https://llmtr.com/v1/models`.
 - **Infer by Flow7**: Configure the API key and model name (e.g. `infer/claude-opus-5-5:low-cost`). Model identifiers take the form `infer/<model>:<route>`, where the route is `low-cost`, `balanced`, `stable` or `official` (e.g. `infer/gpt-6.3-astra:low-cost`, `infer/claude-opus-5-5:stable`); the models and the price of each route are listed at `https://infer.flow7.org/models`.
 - **Atlara**: Configure the API key and model name (e.g. `DeepSeek-V4.1-Flash`). Model identifiers are case-sensitive and are entered exactly as listed at `https://atlara.ai/models` (e.g. `GLM-5.3`, `qwen/qwen3.8-27b`, `claude-haiku-5.5`).
+- **Hopscotch**: Configure the API key and model name (e.g. `z-ai/glm-5.3`). Model identifiers use the `provider/model` form and name the provider that serves the model (e.g. `google-aistudio/gemini-4-neon`, `moonshot-kimi/kimi-k3.1-pro`); a bare identifier such as `glm-5.3` is rejected. Create a key at `https://platform.hopscotchlabs.ai/keys`; the list of models is at `https://api.hopscotchlabs.ai/v1/models` and needs the key.
 - **cheapaimodel**: Configure the API key and model name (e.g. `deepseek-v4-1-flash`). Model identifiers are bare, without a `provider/` prefix (e.g. `glm-5.3`, `kimi-k3`).
 
 You can also set **Max output tokens**, which limits the length of each response.
@@ -152,6 +154,6 @@ Provider definitions in `ai-providers.json` can offer the same two price fields 
 
 - **Ollama on your own infrastructure:** all inference happens there and no data is sent to external services.
 - **OpenAI-compatible (custom endpoint):** data goes to the base URL you configure, which can be your own server or a hosted service.
-- **Azure OpenAI, OpenRouter, AnonRouter, Cheaper Inference, LLMTR, Infer by Flow7, Atlara and cheapaimodel:** tool output, finding descriptions and asset names are sent to that third-party provider for inference.
+- **Azure OpenAI, OpenRouter, AnonRouter, Cheaper Inference, LLMTR, Infer by Flow7, Atlara, Hopscotch and cheapaimodel:** tool output, finding descriptions and asset names are sent to that third-party provider for inference.
 
 Before using a third-party provider, make sure this complies with your organisation's data handling policies and the scope of work agreed with your client.
