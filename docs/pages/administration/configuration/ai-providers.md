@@ -155,6 +155,6 @@ Provider definitions in `ai-providers.json` can offer the same two price fields 
 - **Ollama on your own infrastructure:** all inference happens there and no data is sent to external services.
 - **OpenAI-compatible (custom endpoint):** data goes to the base URL you configure, which can be your own server or a hosted service.
 - **Azure OpenAI, OpenRouter, AnonRouter, Cheaper Inference, LLMTR, Infer by Flow7, Atlara and cheapaimodel:** tool output, finding descriptions and asset names are sent to that third-party provider for inference.
-- **AI API (aiapi.network):** tool output, finding descriptions and asset names are sent to AI API and to the independent AI provider that runs the request.
+- **AI API (aiapi.network):** tool output, finding descriptions and asset names are sent to AI API, which sends them to independent AI providers. They run the models or pass requests on to other companies.
 
 Before using a third-party provider, make sure this complies with your organisation's data handling policies and the scope of work agreed with your client.
