@@ -1,3 +1,6 @@
+using System.Net;
+using System.Text.Json;
+using Microsoft.Extensions.AI;
 using Reconmap.Api.Application.Services;
 using Reconmap.Api.Common;
 
@@ -112,6 +115,45 @@ public class AiChatClientFactoryTests
         var exception = await Assert.ThrowsAsync<InvalidOperationException>(() => factory.CreateAsync());
 
         Assert.Equal("Custom endpoint is not configured.", exception.Message);
+    }
+
+    [Theory]
+    [InlineData("AiApiNetwork", "deepseek-v4.1-flash", "none")]
+    [InlineData("AiApiNetwork", "glm-5.3-flash", "none")]
+    [InlineData("AiApiNetwork", "gpt-6.1-terra", "none")]
+    [InlineData("AiApiNetwork", "another-model", null)]
+    [InlineData("Atlara", "deepseek-v4.1-flash", null)]
+    public async Task CreateAsync_TurnsThinkingOffOnlyForKnownAiApiModels(string id, string model, string? expected)
+    {
+        using var listener = new HttpListener();
+        var port = Random.Shared.Next(20000, 60000);
+        listener.Prefixes.Add($"http://127.0.0.1:{port}/");
+        listener.Start();
+        var provider = new AiProviderDefinition
+        {
+            Id = id,
+            Name = id,
+            Adapter = "openai-compatible",
+            Endpoint = $"http://127.0.0.1:{port}/v1"
+        };
+        var factory = new AiChatClientFactory(new FakeSettingsService(new AiRuntimeSettings(
+            provider,
+            4000,
+            new Dictionary<string, string> { ["apiKey"] = "secret", ["model"] = model })));
+        var context = await factory.CreateAsync();
+
+        var reply = context.Client.GetResponseAsync(
+            "hello", new ChatOptions { MaxOutputTokens = context.MaxOutputTokens });
+        var http = await listener.GetContextAsync();
+        using var body = await JsonDocument.ParseAsync(http.Request.InputStream);
+        http.Response.ContentType = "application/json";
+        await http.Response.OutputStream.WriteAsync(
+            """{"id":"1","object":"chat.completion","created":1,"model":"m","choices":[{"index":0,"message":{"role":"assistant","content":"ok"},"finish_reason":"stop"}]}"""u8.ToArray());
+        http.Response.Close();
+
+        Assert.Equal("ok", (await reply).Text);
+        var effort = body.RootElement.TryGetProperty("reasoning_effort", out var value) ? value.GetString() : null;
+        Assert.Equal(expected, effort);
     }
 
     private sealed class FakeSettingsService(AiRuntimeSettings settings) : IAiSettingsService

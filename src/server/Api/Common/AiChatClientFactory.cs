@@ -78,11 +78,21 @@ public sealed class AiChatClientFactory(IAiSettingsService settingsService, IAiU
                 ? key
                 : UnusedApiKey;
 
-        return new OpenAIClient(
+        var model = GetRequired(settings, "model");
+        var client = new OpenAIClient(
                 new System.ClientModel.ApiKeyCredential(apiKey),
                 new OpenAIClientOptions { Endpoint = new Uri(endpoint) })
-            .GetChatClient(GetRequired(settings, "model"))
+            .GetChatClient(model)
             .AsIChatClient();
+
+        // These AI API models think by default and the thinking counts against the output limit,
+        // which can cut off the JSON answer. Other models may refuse the value, so they are left alone.
+        if (provider.Id == "AiApiNetwork" && model is ("deepseek-v4.1-flash" or "glm-5.3-flash" or "gpt-6.1-terra"))
+            return client.AsBuilder()
+                .ConfigureOptions(options => options.Reasoning ??= new ReasoningOptions { Effort = ReasoningEffort.None })
+                .Build();
+
+        return client;
     }
 
     private static string GetModelName(AiRuntimeSettings settings)
